@@ -2,6 +2,1122 @@
   "schemaVersion": 2,
   "cards": [
     {
+      "id": "dsa-bigo",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Big-O: How Work Grows",
+      "summary": "Finding a name in an unsorted list of 10 people is quick. In a list of 10 million, it is slow.\n\n**Big-O** describes **how the work grows as the input grows**. We call the input size `n`. It ignores exact seconds, because those depend on the machine.",
+      "bullets": [
+        "Checking every item once is `O(n)`: twice the items means twice the work.",
+        "Drop constants and small parts. `3n + 5` is simply `O(n)`.",
+        "**Interview:** state both **time** and **extra memory** for your solution, even if nobody asks."
+      ],
+      "code": "for (int x : list) {   // runs n times\n  if (x == target) return true;\n}\n// 10 items  -> up to 10 checks\n// 1000 items -> up to 1000 checks",
+      "codeLang": "java"
+    },
+    {
+      "id": "dsa-growth",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "The 5 Speeds You Will See Everywhere",
+      "summary": "Most code you write falls into one of five growth rates. Learn their order once and you can judge almost any solution.\n\nFrom fastest to slowest: `O(1)`, `O(log n)`, `O(n)`, `O(n log n)`, `O(n²)`.",
+      "bullets": [
+        "`O(log n)` means **cutting the problem in half** each step, like opening a dictionary in the middle.",
+        "`O(n²)` usually means a **loop inside a loop** over the same data.",
+        "**Interview:** if your first answer is `O(n²)`, expect the follow-up \"can you do better?\""
+      ],
+      "code": "Rough steps for n = 1,000,000\n\nO(1)        1\nO(log n)    20\nO(n)        1,000,000\nO(n log n)  20,000,000\nO(n^2)      1,000,000,000,000",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-array",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Arrays and Lists That Grow",
+      "summary": "A plain **array** is a row of boxes with a **fixed size**. Ask for 4 boxes and you can never fit a fifth.\n\nA **dynamic array**, like Java's `ArrayList`, hides this. When it is full, it **makes a bigger array, copies everything over**, then adds your item.",
+      "bullets": [
+        "Reading by position is `O(1)`, because the address can be calculated directly.",
+        "Most adds are instant. An add that triggers a copy costs `O(n)`.",
+        "**Interview:** if you know the size in advance, `new ArrayList<>(1000)` avoids repeated copying."
+      ],
+      "code": "Full:   [A][B][C][D]        add E?\nStep 1: make a bigger array\nStep 2: copy A B C D across\nStep 3: put E in the next free box\n        [A][B][C][D][E][ ][ ][ ]",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-1",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Why Adding to a List Is Still O(1)",
+      "summary": "Some adds trigger a slow copy. So why do we say adding is `O(1)`?\n\nBecause the list **doubles** (or grows by a similar factor), slow copies become rarer and rarer. Spread their cost over all the adds and each one is cheap. This average is called **amortized O(1)**.",
+      "bullets": [
+        "Think of a yearly travel pass: one big payment, but a tiny cost per trip.",
+        "Growing by a fixed `+10` is bad. Copies happen too often and each add averages `O(n)`.",
+        "**Interview:** say \"amortized `O(1)`, worst case `O(n)`\". Java's `ArrayList` grows by about 1.5x, not 2x, and the logic is the same."
+      ],
+      "code": "Adding 8 items, starting at size 1:\n\ncopies:  1 + 2 + 4 = 7\nwrites:  8\ntotal:   15 steps for 8 adds\n         about 2 per add -> O(1)",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-hash",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 5,
+      "title": "Hash Maps: Find Anything in One Step",
+      "summary": "A cloakroom gives you a ticket number, so staff walk straight to your coat. A **hash map** does the same with data.\n\nA **hash function** turns a key like `\"naman\"` into a number. That number picks a **bucket**, so there is no need to search the rest.",
+      "bullets": [
+        "Average lookup, insert and delete are all `O(1)`.",
+        "Two keys can land in the same bucket. This is a **collision**, and the map checks both.",
+        "**Interview:** worst case is `O(n)` if everything collides. Java's `HashMap` turns crowded buckets into trees to limit this."
+      ],
+      "code": "key \"naman\"\n  -> hash     = 734\n  -> 734 % 8  = 6\n  -> look in bucket 6 only\n\n[0][1][2][3][4][5][6][7]\n                   ^",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-merge",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 6,
+      "title": "Merge Sort: Split, Sort, Combine",
+      "summary": "Merging two **already sorted** piles of cards is easy: keep taking the smaller top card.\n\n**Merge sort** uses this trick. It splits the list in half until each piece has one item, then **merges the pieces back in order**.",
+      "bullets": [
+        "Always `O(n log n)`: about `log n` levels, with `n` work on each.",
+        "Needs `O(n)` extra space for arrays, to hold items while merging.",
+        "**Interview:** it is **stable**, meaning equal items keep their original order."
+      ],
+      "code": "split:  [5 2 8 1]\n        [5 2]   [8 1]\n        [5][2]  [8][1]\nmerge:  [2 5]   [1 8]\n        [1 2 5 8]",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-quick",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "Quick Sort: Pick a Pivot",
+      "summary": "Ask a class to line up by height. Pick one student: shorter people go left, taller go right. That student is now **in the right place**. Repeat for each side.\n\nThat is **quick sort**. The chosen item is the **pivot**.",
+      "bullets": [
+        "Average time is `O(n log n)`, and it sorts **in place** with little extra memory.",
+        "Bad pivots are the danger. If each pivot is the smallest item, time becomes `O(n²)`.",
+        "**Interview:** a **random pivot** makes the worst case very unlikely, but not impossible."
+      ],
+      "code": "[5 2 8 1 9]    pivot = 5\n\nsmaller: 2 1\nlarger:  8 9\n\n[2 1] 5 [8 9]   5 is done\nnow repeat on [2 1] and [8 9]",
+      "codeLang": "text"
+    },
+    {
+      "id": "dsa-2",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 8,
+      "title": "Quick Sort or Merge Sort?",
+      "summary": "Both average `O(n log n)`, so the choice depends on what you need.\n\nChoose **quick sort** for plain arrays in memory. It moves through nearby memory, which the CPU loads quickly. Choose **merge sort** when you need **stable order** or a **guaranteed** time.",
+      "bullets": [
+        "Merge sort suits **linked lists** and files too big for memory, since it reads data in sequence.",
+        "Stable matters when sorting twice: sort by name, then by city, and names stay in order inside each city.",
+        "**Interview:** Java uses both ideas: quick sort for `int[]`, and TimSort (a merge sort variant) for objects."
+      ],
+      "code": "             Quick       Merge\naverage      n log n     n log n\nworst        n^2         n log n\nextra space  log n       n\nstable       no          yes",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-process",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Process vs Thread",
+      "summary": "A **process** is a running program with its **own private memory**. Think of a house.\n\nA **thread** is a worker inside it. Threads in one process **share the same memory**, like people sharing one kitchen. Sharing is fast, but they can get in each other's way.",
+      "bullets": [
+        "If one process crashes, others usually keep running.",
+        "Threads are cheaper to create and can share data directly.",
+        "**Interview:** each thread has its own **stack** (its local variables). Threads share the **heap** (objects)."
+      ],
+      "code": "Process: your Java app\n|-- heap (shared objects)\n|-- Thread 1 -> own stack\n|-- Thread 2 -> own stack\n`-- Thread 3 -> own stack",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-race",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Race Conditions: When Timing Breaks Code",
+      "summary": "Two people see 1 seat left and both click Book. Both succeed, and the seat is sold twice.\n\nA **race condition** is a bug where the **result depends on who gets there first**. It happens when threads change shared data at the same time.",
+      "bullets": [
+        "`count++` looks like one step, but it is three: **read, add, write**.",
+        "These bugs are hard to catch because they appear only sometimes.",
+        "**Interview:** for a simple counter in Java, use `AtomicInteger`. For several related steps, use a lock."
+      ],
+      "code": "count = 5\n\nThread A reads 5\nThread B reads 5\nThread A writes 6\nThread B writes 6   <- should be 7\n\nOne update is lost.",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-lock",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Locks: One Thread at a Time",
+      "summary": "A single-person changing room has a latch. If it is locked, you wait.\n\nA **lock** (or **mutex**, for mutual exclusion) does this for code. Only the thread **holding the lock** may enter. The protected code is the **critical section**.",
+      "bullets": [
+        "Keep the critical section **short**. Everyone else is waiting.",
+        "Always release the lock, even if an error happens. That is why `unlock()` belongs in `finally`.",
+        "**Interview:** Java's `synchronized` releases automatically. `ReentrantLock` is manual, but adds options such as a timeout."
+      ],
+      "code": "lock.lock();\ntry {\n  seats--;        // critical section\n} finally {\n  lock.unlock();  // always runs\n}",
+      "codeLang": "java"
+    },
+    {
+      "id": "os-deadlock",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 4,
+      "title": "Deadlock: Everyone Waits Forever",
+      "summary": "Two people need a pen and a notebook. One grabs the pen, the other the notebook. Each waits for the other to let go. Nobody ever writes.\n\nThat is a **deadlock**: threads **wait for each other in a circle**, so none can continue.",
+      "bullets": [
+        "Nothing crashes. The app just **freezes**, often with low CPU use.",
+        "It usually needs **two or more locks**, taken in a different order.",
+        "**Interview:** to find one in Java, take a **thread dump** with `jstack`. It reports deadlocked threads."
+      ],
+      "code": "Thread 1: holds A, wants B\nThread 2: holds B, wants A\n\n   T1 --wants--> B\n   ^             |\n   |          held by\nheld by          v\n   A <--wants-- T2",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-1",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "The 4 Conditions for Deadlock",
+      "summary": "A deadlock needs **four things to be true at once**. They are called the **Coffman conditions**. Remove any one and deadlock cannot happen.\n\nThink of the pen and notebook: each item has one user, people hold one while waiting, nobody can snatch, and the waiting forms a circle.",
+      "bullets": [
+        "**Mutual exclusion:** only one thread can use a resource. **Hold and wait:** a thread keeps one while waiting for another.",
+        "**No preemption:** a resource cannot be taken away by force. **Circular wait:** A waits for B, and B waits for A.",
+        "**Interview:** name all four, then say which one you would break. That is the next card."
+      ],
+      "code": "Remember: M-H-N-C\n\nM  Mutual exclusion\nH  Hold and wait\nN  No preemption\nC  Circular wait\n\nAll 4 true -> deadlock is possible",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-order",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 6,
+      "title": "Prevent Deadlock with Lock Order",
+      "summary": "The easiest condition to break is **circular wait**.\n\nGive every lock a fixed position and make **all threads take locks in the same order**. If everyone must take A before B, nobody can hold B while waiting for A. No circle can form.",
+      "bullets": [
+        "For bank transfers, lock the account with the **smaller ID first**, whichever way the money moves.",
+        "The rule only works if **every** piece of code follows it.",
+        "**Interview:** \"I would use a global lock order\" is the usual answer to \"how do you prevent deadlock?\""
+      ],
+      "code": "// Transfer between accounts x and y\nfirst  = account with smaller id\nsecond = account with larger id\n\nlock(first)\n  lock(second)\n    move the money",
+      "codeLang": "text"
+    },
+    {
+      "id": "os-timeout",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "When You Can't Prevent Deadlock",
+      "summary": "Sometimes you do not control every lock. Then the goal is to **recover** instead of waiting forever.\n\nThe simplest way is a **timeout**: try for a short time, and if you fail, **release what you hold** and try again later.",
+      "bullets": [
+        "Wait a **random** short time before retrying, so two threads do not keep colliding.",
+        "Databases detect the circle, cancel one transaction, and let the other finish. Your app should **retry** the cancelled one.",
+        "**Interview:** many operating systems simply ignore rare deadlocks. This is nicknamed the **ostrich algorithm**."
+      ],
+      "code": "if (lockB.tryLock(1, SECONDS)) {\n  // got it: do the work, then unlock\n} else {\n  lockA.unlock();  // let go\n  // wait a little, then try again\n}",
+      "codeLang": "java"
+    },
+    {
+      "id": "dbms-index",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "What Is a Database Index?",
+      "summary": "To find \"deadlock\" in a textbook, you check the index at the back. You do not read every page.\n\nA **database index** works the same way. It is a **separate, organised structure** that points to where each row lives. Without one, the database may read the whole table: a **full table scan**.",
+      "bullets": [
+        "The primary key gets an index automatically.",
+        "Add indexes to columns you often use in `WHERE` or `JOIN`.",
+        "**Interview:** to see if a query uses an index, run it with `EXPLAIN`."
+      ],
+      "code": "SELECT * FROM users\nWHERE email = 'a@b.com';\n\nNo index:   check 1,000,000 rows\nWith index: a few page reads\n\nCREATE INDEX idx_email\nON users(email);",
+      "codeLang": "text"
+    },
+    {
+      "id": "dbms-hash",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Hash Index: Fast for Exact Matches",
+      "summary": "A **hash index** is a hash map stored by the database. It turns the value into a bucket number and jumps straight there.\n\nThat makes **exact matches** (`=`) very fast. But hashing **scatters values randomly**, so it knows nothing about order.",
+      "bullets": [
+        "Works for `email = 'a@b.com'`.",
+        "Cannot help with `age > 20` or `ORDER BY age`, because 21 and 22 may sit far apart.",
+        "**Interview:** \"why not use a hash index everywhere?\" Because it cannot do **ranges or sorting**."
+      ],
+      "code": "hash(20) -> bucket 7\nhash(21) -> bucket 2\nhash(22) -> bucket 9\n\nage = 21       one jump\nage 20 to 22   no order to follow",
+      "codeLang": "text"
+    },
+    {
+      "id": "dbms-btree",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "B+ Tree: A Sorted Index",
+      "summary": "Think of signs in a library: floor, then aisle, then shelf. Each sign narrows the search.\n\nA **B+ tree** works like this. **Upper levels only give directions.** The bottom level, called the **leaves**, holds the keys **in sorted order**, and each leaf **links to the next**.",
+      "bullets": [
+        "Each node holds hundreds of keys, so the tree stays **very short**.",
+        "Three or four levels can cover millions of rows, so a lookup needs only a few reads.",
+        "**Interview:** short matters because **each level may cost one disk read**."
+      ],
+      "code": "            [ 30 | 60 ]\n           /     |     \\\n   [10 20]->[30 45]->[60 75]\n\nFind 45: is it 30 or more, and\nunder 60? Take the middle leaf.",
+      "codeLang": "text"
+    },
+    {
+      "id": "dbms-1",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Why Databases Prefer B+ Trees",
+      "summary": "A hash index is great at one job: exact matches. A **B+ tree** does exact matches **and** ranges, sorting and prefixes.\n\nReal apps need all of these, so most SQL databases make the B+ tree family their **default index**.",
+      "bullets": [
+        "For a range, it **finds the start, then walks along the linked leaves**.",
+        "`ORDER BY` can be almost free, because the leaves are already sorted.",
+        "**Interview:** a hash lookup is `O(1)` and a tree is `O(log n)`, but in practice that is only 3 or 4 steps."
+      ],
+      "code": "WHERE age BETWEEN 20 AND 30\n\n1. Go down the tree to 20\n2. Walk right: 20 -> 23 -> 27 -> 30\n3. Next is 31, so stop",
+      "codeLang": "text"
+    },
+    {
+      "id": "dbms-cost",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 5,
+      "title": "Indexes Are Not Free",
+      "summary": "If a book's text changes, its index must change too. Databases have the same problem.\n\nEvery `INSERT` must also **update each index** on the table. So indexes make **reads faster but writes slower**, and they use storage.",
+      "bullets": [
+        "Five indexes on a table means up to **five extra updates** per insert.",
+        "An index on a column with few values, such as `is_active`, often helps little. It still matches a huge number of rows.",
+        "**Interview:** \"why not index every column?\" **Slower writes, more storage, little gain.**"
+      ],
+      "code": "INSERT INTO users ...\n\n  1. write the row\n  2. update index on id\n  3. update index on email\n  4. update index on city",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-cache",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "What Is a Cache?",
+      "summary": "You keep milk in the fridge instead of walking to the shop for each cup of tea. The fridge is a **cache**: a **small, fast, nearby copy** of something slow to fetch.\n\nIn an app, **Redis** often keeps popular data in memory, so the database is asked less often.",
+      "bullets": [
+        "**Cache hit:** the data is there, so it is fast. **Cache miss:** it is not, so ask the database.",
+        "**Hit rate** is hits divided by all requests. At 90%, the database sees only 1 in 10 reads.",
+        "**Interview:** cache data that is **read often and changes rarely**."
+      ],
+      "code": "100 requests, 90% hit rate\n\n90 -> cache      about 1 ms\n10 -> database   about 50 ms\n\naverage: about 6 ms, not 50 ms",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-ttl",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "TTL: Give Cached Data an Expiry Date",
+      "summary": "Milk goes off, and so does cached data. If a price changes in the database, the cache may still show the old one. That is **stale data**.\n\nA **TTL** (time to live) is an **expiry timer**. When it ends, the copy is removed and the next read gets a fresh one.",
+      "bullets": [
+        "**Short TTL:** fresher data, but more database work. **Long TTL:** the reverse.",
+        "You can also **delete the cached copy when the data changes**, and keep the TTL as a safety net.",
+        "**Interview:** choose the TTL by asking \"how old can this be before a user is harmed?\""
+      ],
+      "code": "SET price:42 \"499\" EX 60\n\n 0s   saved, price is 499\n30s   the database changes to 449\n31s   cache still says 499 (stale)\n60s   expired, next read gets 449",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-aside",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Cache-Aside, Step by Step",
+      "summary": "**Cache-aside** is the most common pattern. **Your app does the work**, and the cache sits to one side.\n\nCheck the cache first. If the data is missing, read the database, **save a copy in the cache**, then return it.",
+      "bullets": [
+        "Only data that someone asked for is cached, so no space is wasted.",
+        "If the cache is down, the app can still read the database, just more slowly.",
+        "**Interview:** on an update, write to the database, then **delete** the cached copy. The next read reloads it."
+      ],
+      "code": "user = cache.get(id);\nif (user == null) {          // miss\n  user = db.find(id);\n  cache.set(id, user, 60);   // 60s\n}\nreturn user;",
+      "codeLang": "java"
+    },
+    {
+      "id": "arch-through",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 4,
+      "title": "Write-Through: Update Both Together",
+      "summary": "With cache-aside, the cache can be old after an update. **Write-through** avoids most of that.\n\nEvery write goes **to the cache, which saves it to the database before replying**. Both now hold the new value.",
+      "bullets": [
+        "Reads after a write are **fresh and fast**.",
+        "Writes are **slower**, because two places must be updated before the user gets a reply.",
+        "**Interview:** its weakness is caching data that **nobody may ever read**. Adding a TTL helps."
+      ],
+      "code": "Write:\napp -> cache -> database\n                   |\napp <-- done ------+\n\nRead:\napp -> cache (already up to date)",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-1",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "Cache-Aside or Write-Through?",
+      "summary": "The difference is **when the cache gets filled**.\n\n**Cache-aside** fills it when someone **reads**. **Write-through** fills it when someone **writes**. Start with cache-aside, and use write-through when reads must be fresh right after a write.",
+      "bullets": [
+        "Product catalogue: many reads, few changes. Use **cache-aside**.",
+        "User settings that are read right after saving. Use **write-through**.",
+        "**Interview:** give the trade-off, not only the names: \"cache-aside is simpler, but the first read is slow and data can be stale.\""
+      ],
+      "code": "               Aside      Through\nfilled on      read       write\nfirst read     slow       fast\nwrites         normal     slower\nstale data     possible   less likely",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-stampede",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 6,
+      "title": "Cache Stampede: The Rush After Expiry",
+      "summary": "A shop opens its doors and the whole queue runs in at once.\n\nThe same thing happens when a **popular cached item expires**. Thousands of requests miss together and **all hit the database at once**. This is a **cache stampede**, or thundering herd.",
+      "bullets": [
+        "The database was sized for a few misses, not thousands, so it may slow down or crash.",
+        "One fix is a **lock**: the first request reloads the data, and the rest wait briefly.",
+        "**Interview:** another fix is to **serve the old copy** while one request refreshes it in the background."
+      ],
+      "code": "10:00:00  home page key expires\n10:00:00  5000 requests, 5000 misses\n10:00:00  5000 identical queries\n\nWith a lock:\n1 query, and 4999 short waits",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-jitter",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "Jitter: Stop Keys Expiring Together",
+      "summary": "You load 10,000 products into the cache at 9:00, each with a 1-hour TTL. At 10:00 they **all expire together**.\n\nThe fix is **jitter**: add a **small random amount** to each TTL. The expiries now spread out, and so does the reload work.",
+      "bullets": [
+        "It is one line of code and prevents a common cause of outages.",
+        "Jitter helps when **many keys** expire together. For **one hot key**, use a lock.",
+        "**Interview:** the same idea appears in **retries**: random delays stop clients from all returning at once."
+      ],
+      "code": "// Before: all expire at 60 min\nttl = 3600;\n\n// After: spread over 60 to 70 min\nttl = 3600 + random(0, 600);",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-scale",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Scaling: Bigger Machine or More Machines?",
+      "summary": "Your tea stall gets busy. You can buy a bigger stove, or open more stalls.\n\n**Vertical scaling** means a **bigger machine**. **Horizontal scaling** means **more machines** sharing the work.",
+      "bullets": [
+        "Vertical is simple, but there is a **size limit**, and one failure stops everything.",
+        "Horizontal can keep growing, but needs a **load balancer** to share out requests.",
+        "**Interview:** horizontal is easiest when servers are **stateless**: they keep no user data, so any server can handle any request."
+      ],
+      "code": "Vertical:    [ 4 CPU ] -> [ 64 CPU ]\n\nHorizontal:  load balancer\n             /     |     \\\n          [app]  [app]  [app]",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-shard",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Sharding: Split Data Across Servers",
+      "summary": "One cupboard cannot hold every file, so you use several: A to H, I to P, Q to Z.\n\n**Sharding** splits data the same way. Each server, called a **shard**, holds **a different part of the data**. A **shard key**, such as `user_id`, decides where each row goes.",
+      "bullets": [
+        "A good shard key spreads data **evenly** and appears in most queries.",
+        "A bad key creates a **hot spot**: one overloaded server while others sit idle.",
+        "**Interview:** the cost is that queries across shards, such as joins, become **harder and slower**."
+      ],
+      "code": "shard key = user_id\n\nuser 17 -> Server A\nuser 42 -> Server B\nuser 99 -> Server C\n\nFind user 42: ask only Server B",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-modulo",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Why hash % N Breaks When You Add a Server",
+      "summary": "How do you choose a server for a key? A simple way: hash the key, then take the **remainder** after dividing by the number of servers, `N`.\n\nIt works until `N` changes. Then **most keys point to a different server**.",
+      "bullets": [
+        "For a cache, moved keys mean misses. Suddenly **most requests hit the database**.",
+        "Going from 3 to 4 servers moves about **75%** of keys.",
+        "**Interview:** explain this problem first. It is the reason consistent hashing exists."
+      ],
+      "code": "hash   % 3   % 4\n 10     1     2    moved\n 11     2     3    moved\n 12     0     0    same\n 13     1     1    same\n 14     2     2    same\n 15     0     3    moved\n 16     1     0    moved\n\nOver many keys, 3 in 4 move",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-1",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Consistent Hashing: Move Fewer Keys",
+      "summary": "Imagine a round clock face. **Place each server at a point on the circle.** Hash each key to a point too, then **walk clockwise to the first server**. That server owns the key.\n\nAdd a server and it takes over only the stretch just before it. Other keys **stay where they are**.",
+      "bullets": [
+        "With `N` servers after the change, only about **1/N** of keys move.",
+        "If a server dies, its keys go to the next server clockwise.",
+        "**Interview:** Cassandra and Amazon's Dynamo design use this idea."
+      ],
+      "code": "Clock face, servers at 2, 6, 10\n\nkey at 3 -> walk on -> server 6\nkey at 7 -> walk on -> server 10\n\nAdd a server at 8:\nkey at 7 -> now server 8  (moved)\nkey at 3 -> still server 6",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-vnodes",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 5,
+      "title": "Virtual Nodes: Share the Load Fairly",
+      "summary": "With only three points on the circle, the gaps can be uneven. One unlucky server may own half of it.\n\nThe fix is **virtual nodes**: place **each server at many points** instead of one. Many small pieces average out, so every server gets a similar share.",
+      "bullets": [
+        "If a server fails, its load spreads over **many** servers, not one unlucky neighbour.",
+        "A stronger machine can be given **more points**, so it takes more keys.",
+        "**Interview:** \"what if the ring is unbalanced?\" Answer: **virtual nodes**."
+      ],
+      "code": "1 point each:\nA------------------B--C---\n(B owns a huge stretch)\n\nMany points each:\nA-C-B-A-B-C-A-C-B-A-B-C-B\n(shares are close to equal)",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-replica",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 6,
+      "title": "Replication: Keep More Than One Copy",
+      "summary": "If your only house key is lost, you are stuck. So you keep a spare.\n\n**Replication** keeps **the same data on several servers**. If one fails, another has a copy. Often one **leader** accepts writes and **followers** copy from it.",
+      "bullets": [
+        "Followers can also **serve reads**, which spreads the load.",
+        "Copying takes time. A follower that is slightly behind has **replication lag**.",
+        "**Interview:** do not mix them up. **Sharding** splits different data. **Replication** copies the same data."
+      ],
+      "code": "       writes\n         |\n      [Leader]\n      /      \\\n[Follower] [Follower]\n    ^          ^\n   reads      reads",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-partition",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "Network Partition: Servers Lose Contact",
+      "summary": "Two bank branches share one record book by phone. One day the line goes dead. Both are open, but **they cannot talk to each other**.\n\nThis is a **network partition**. The servers are running, but the link between them is broken.",
+      "bullets": [
+        "Each side **cannot tell** if the other has crashed or is just unreachable.",
+        "Causes include a cut cable, a failed switch or a wrong firewall rule.",
+        "**Interview:** you cannot opt out. In real networks, partitions **will happen**, so plan for them."
+      ],
+      "code": "Normal:\n[Server 1] <------> [Server 2]\n\nPartition:\n[Server 1] <--X X--> [Server 2]\n    ^                    ^\n  users                users",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-2",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 8,
+      "title": "CAP Theorem in Plain Words",
+      "summary": "The phone line between two bank branches is dead. A customer asks for their balance. You have two choices:\n\n**Refuse** until the line is back, so nobody gets a wrong answer. That is **consistency (C)**. Or **answer with what you have**, which may be old. That is **availability (A)**.\n\n**CAP** says that **during a partition (P), you cannot have both**.",
+      "bullets": [
+        "When the network is healthy, you can have both.",
+        "\"Pick 2 of 3\" is misleading. Partitions happen anyway, so the real choice is **C or A**.",
+        "**Interview:** here, C means every read sees the **latest write**. It is not the C in ACID."
+      ],
+      "code": "Partition happens. Then:\n\nCP: \"Sorry, try again later\"\n    (correct, but not available)\n\nAP: \"Your balance was 500\"\n    (available, but maybe old)",
+      "codeLang": "text"
+    },
+    {
+      "id": "sys-cpap",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 9,
+      "title": "CP or AP? Ask What Hurts More",
+      "summary": "Do not memorise a list. Ask one question: **is a wrong answer worse than no answer?**\n\nIf wrong is worse, choose **CP**. Think of payments or seat booking. If no answer is worse, choose **AP**. Think of a social feed or a like count.",
+      "bullets": [
+        "AP systems usually **catch up later**. Once the link returns, copies sync. This is **eventual consistency**.",
+        "Examples: ZooKeeper leans CP. Cassandra leans AP, though you can tune it per query.",
+        "**Interview:** one product can use both: CP for checkout and AP for reviews."
+      ],
+      "code": "Feature          Lean   Why\nPay for order    CP     no double pay\nBook a seat      CP     no double sale\nLike count       AP     old is fine\nProduct reviews  AP     old is fine",
+      "codeLang": "text"
+    },
+    {
+      "id": "ms-what",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Monolith vs Microservices",
+      "summary": "A **monolith** is one app that does everything, like a small shop run by one team. **Microservices** split the app into **small, separate services**, like a food court with many stalls.\n\nEach service can be changed, released and scaled on its own.",
+      "bullets": [
+        "A monolith is **simpler** to build, test and run. It is often the right place to start.",
+        "With microservices, a function call becomes a **network call**, which can be slow or fail.",
+        "**Interview:** avoid saying microservices are always better. They suit **many teams** or parts with **very different load**."
+      ],
+      "code": "Monolith:\n[ orders + payments + email ]\n\nMicroservices:\n[orders] --> [payments]\n    |\n    +-----> [email]",
+      "codeLang": "text"
+    },
+    {
+      "id": "ms-timeout",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Timeouts: Don't Wait Forever",
+      "summary": "You call a friend and they do not pick up. You hang up after a while. You do not hold the phone all day.\n\nA **timeout** is that limit for a network call. If there is no reply in time, **stop waiting and handle the failure**.",
+      "bullets": [
+        "While your code waits, it holds a **thread**. Too many waiting threads and your app stops responding.",
+        "Set the limit a bit above the normal slow case. If most calls take under 200 ms, try 500 ms.",
+        "**Interview:** a timeout does **not** mean the work failed. The payment may have gone through, and only the reply was lost."
+      ],
+      "code": "HttpRequest.newBuilder(uri)\n  .timeout(Duration.ofMillis(500))\n  .build();\n\nNo timeout: may wait a very long time\nTimeout:    fails after 500 ms",
+      "codeLang": "java"
+    },
+    {
+      "id": "ms-cascade",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Cascading Failure: One Slow Service Hurts All",
+      "summary": "One stalled car on a narrow road can block a whole city.\n\nIn a **cascading failure**, **one slow service makes its callers slow**, then their callers, until everything is stuck. The first problem may be small.",
+      "bullets": [
+        "**Slow is often worse than down.** A dead service usually fails at once, but a slow one ties up your threads.",
+        "Timeouts limit the damage. **Circuit breakers** stop the calls completely.",
+        "**Interview:** you can also give each dependency its own small thread pool. This is the **bulkhead** pattern."
+      ],
+      "code": "App has 200 threads.\nPayments now takes 30 s per call.\n10 calls arrive each second.\n\nAfter 20 s: 200 threads are waiting\nResult: even the home page is down",
+      "codeLang": "text"
+    },
+    {
+      "id": "ms-retry",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Retry Without Making It Worse",
+      "summary": "The line is busy, so you call again. Fine. But if a thousand people redial every second, the line never clears.\n\nGood retries **wait longer each time** (**exponential backoff**) and add a **random delay** (**jitter**), so clients do not all return together.",
+      "bullets": [
+        "Limit the number of tries. Three is common.",
+        "Retry only problems that may pass, such as a timeout. A **bad request** will fail every time.",
+        "**Interview:** retry only if repeating is safe. An **idempotent** action has the same result once or many times. For payments, send a unique request ID."
+      ],
+      "code": "Try 1  fails\n  wait 1 s + random\nTry 2  fails\n  wait 2 s + random\nTry 3  fails\n  stop and report the error",
+      "codeLang": "text"
+    },
+    {
+      "id": "arch-2",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "Circuit Breaker: Stop Calling, Fail Fast",
+      "summary": "When there is an electrical fault, the breaker at home trips. It cuts the power to protect the house.\n\nA **circuit breaker** in code watches calls to another service. After **too many failures**, it **stops sending calls** and returns an error or backup answer at once.",
+      "bullets": [
+        "Your app stays quick, because no threads are stuck waiting.",
+        "The struggling service gets **time to recover**.",
+        "**Interview:** always mention the **fallback**, such as showing cached data or \"recommendations unavailable\". In Java, **Resilience4j** is a common library."
+      ],
+      "code": "Without breaker:\ncall -> wait 5 s -> error\ncall -> wait 5 s -> error\n\nWith breaker open:\ncall -> fallback in about 1 ms",
+      "codeLang": "text"
+    },
+    {
+      "id": "ms-states",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 6,
+      "title": "The 3 States of a Circuit Breaker",
+      "summary": "The names feel backwards at first. Think of electricity: a **closed** circuit lets current flow, and an **open** one does not.\n\n**Closed:** normal, calls go through. **Open:** calls are blocked. **Half-open:** a **few test calls** are allowed, to see if the service is back.",
+      "bullets": [
+        "It opens when failures pass a limit, such as 50% of recent calls.",
+        "After a wait, it moves to half-open. Tests pass: **close**. Tests fail: **open** again.",
+        "**Interview:** half-open exists so that a recovering service is not hit by **full traffic at once**."
+      ],
+      "code": "CLOSED --too many failures--> OPEN\n\nOPEN --after a wait--> HALF-OPEN\n\nHALF-OPEN --tests pass--> CLOSED\nHALF-OPEN --tests fail--> OPEN",
+      "codeLang": "text"
+    },
+    {
+      "id": "doc-image",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Image vs Container",
+      "summary": "\"It works on my machine\" usually means the other machine has different versions or settings.\n\nDocker packs your app **with everything it needs** into an **image**. An image is like a recipe: fixed and reusable. A **container** is the dish: a **running copy** made from that image.",
+      "bullets": [
+        "One image can start **many containers**.",
+        "Changes made inside a container are **lost when it is removed**. Keep important data in a **volume**.",
+        "**Interview:** like Java, the image is the **class** and the container is the **object**."
+      ],
+      "code": "docker build -t shop .    # make image\ndocker run shop           # container 1\ndocker run shop           # container 2\ndocker ps                 # see running",
+      "codeLang": "text"
+    },
+    {
+      "id": "doc-vm",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Containers vs Virtual Machines",
+      "summary": "A **virtual machine** is like a separate house: it has its own **full operating system**. A **container** is like a flat in a building: private inside, but **sharing the building's foundations**.\n\nThat foundation is the **kernel**, the core of the operating system.",
+      "bullets": [
+        "Containers start in **about a second** and are often much smaller. VMs usually take longer to boot.",
+        "VMs are **more strongly isolated**, because each has its own kernel.",
+        "**Interview:** a container is a **normal process** that Linux keeps separate, using **namespaces** (what it can see) and **cgroups** (how much it can use)."
+      ],
+      "code": "VM:         app\n            full guest OS\n            hypervisor\n            hardware\n\nContainer:  app\n            shared host kernel\n            hardware",
+      "codeLang": "text"
+    },
+    {
+      "id": "doc-file",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Read Your First Dockerfile",
+      "summary": "A **Dockerfile** is a list of steps for building an image. Docker reads it **from top to bottom**.\n\nYou choose a starting image, copy files in, run setup commands, then say what to start.",
+      "bullets": [
+        "`FROM` picks the starting image. `COPY` adds your files.",
+        "`RUN` happens **while building**. `CMD` happens **when the container starts**.",
+        "**Interview:** \"`RUN` or `CMD`?\" `RUN` installs things into the image. `CMD` launches the app."
+      ],
+      "code": "FROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY target/shop.jar app.jar\nCMD [\"java\", \"-jar\", \"app.jar\"]",
+      "codeLang": "text"
+    },
+    {
+      "id": "doc-layers",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Layers: Why Order Matters",
+      "summary": "Docker saves the result of each step as a **layer**. On the next build, unchanged steps are **reused from cache**, which is almost instant.\n\nBut when one step changes, **every step after it runs again**. So put things that **rarely change first**.",
+      "bullets": [
+        "Your code changes often. Your **dependencies** change rarely.",
+        "So copy the dependency list and install, **then** copy the code.",
+        "**Interview:** \"your builds are slow, what do you check?\" Start with the **order of steps**, then `.dockerignore`."
+      ],
+      "code": "# Slow: any code edit reinstalls all\nCOPY . .\nRUN npm install\n\n# Fast: install is reused\nCOPY package*.json ./\nRUN npm install\nCOPY . .",
+      "codeLang": "text"
+    },
+    {
+      "id": "doc-1",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "Multi-Stage Builds: Ship Only What You Need",
+      "summary": "You need an oven to bake a cake, but you do not hand the oven to the guest.\n\nA **multi-stage build** uses one stage with **all the build tools**, then starts a clean stage and **copies in only the finished app**. The tools are left behind.",
+      "bullets": [
+        "Smaller images **download and deploy faster**.",
+        "Fewer programs inside means **fewer security holes**.",
+        "**Interview:** savings depend on the language. A Go app can shrink to tens of MB. Java still needs a runtime, so use a **JRE**, not the full JDK."
+      ],
+      "code": "FROM maven:3-eclipse-temurin-21 AS build\nWORKDIR /src\nCOPY . .\nRUN mvn package\n\nFROM eclipse-temurin:21-jre\nCOPY --from=build /src/target/shop.jar /\nCMD [\"java\", \"-jar\", \"/shop.jar\"]",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-why",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "Why Kubernetes Exists",
+      "summary": "Running one container is easy. Running 50 of them on 10 machines is not. What if one crashes at 3 a.m.?\n\n**Kubernetes** (K8s) is a **manager for containers**. You tell it **what you want**, such as \"keep 3 copies running\", and it keeps working to make that true.",
+      "bullets": [
+        "This is called **desired state**. Kubernetes compares it with reality and fixes the difference.",
+        "It restarts crashed containers, spreads them over machines, and rolls out new versions.",
+        "**Interview:** Docker **builds and runs** containers. Kubernetes **manages many** across machines."
+      ],
+      "code": "You say:   3 copies, please\nReality:   2 running (1 crashed)\nK8s:       starts 1 more\nReality:   3 running\n\n...and it keeps checking",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-pod",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Pod: The Smallest Unit",
+      "summary": "Kubernetes does not run containers directly. It wraps them in a **Pod**. Usually that is **one container per Pod**.\n\nPods are **temporary**. A dead Pod is not repaired. It is **replaced by a new one with a new IP address** (the Deployment card shows how).",
+      "bullets": [
+        "Containers in the same Pod share a network, so they can talk over `localhost`.",
+        "Do not keep important data inside a Pod. It goes away with the Pod.",
+        "**Interview:** a second container in a Pod is often a helper, called a **sidecar**, for tasks such as shipping logs."
+      ],
+      "code": "Pod  (IP 10.0.0.5)\n|-- container: shop-app\n`-- container: log-helper\n\nPod dies -> replacement Pod\n            (IP 10.0.0.9)",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-deploy",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Deployment: Keep N Copies Running",
+      "summary": "If you create a Pod by hand and its machine fails, it is simply gone.\n\nA **Deployment** fixes this. You tell it **which image** and **how many copies**. It keeps that number running and handles **updates** too.",
+      "bullets": [
+        "Updates replace a few Pods at a time, so the app stays up. This is a **rolling update**.",
+        "A bad release can be undone with `kubectl rollout undo`.",
+        "**Interview:** a Deployment manages a **ReplicaSet**, and that keeps the right number of Pods. You rarely touch the ReplicaSet yourself."
+      ],
+      "code": "# shortened\nkind: Deployment\nmetadata:\n  name: shop\nspec:\n  replicas: 3      # keep 3 running\n  template:\n    # ...which image to run",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-service",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 4,
+      "title": "Service: One Stable Address",
+      "summary": "Pods come and go, and their IPs change. So how does anyone reach your app?\n\nA **Service** is like a company's main phone number. **The number never changes**, and calls go to whoever is available. It finds Pods by their **labels**, such as `app: shop`.",
+      "bullets": [
+        "`ClusterIP` is reachable only **inside** the cluster. This is the default.",
+        "`NodePort` opens a port on every machine. `LoadBalancer` asks the cloud for a public address.",
+        "**Interview:** Service gets no traffic? First check that its **selector matches the Pod labels**."
+      ],
+      "code": "http://shop    <- never changes\n     |\n  [Service]  looks for app=shop\n   /   |   \\\n Pod  Pod  Pod   <- can change",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-1",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "How Pod, Deployment and Service Fit Together",
+      "summary": "Think of a restaurant. **Pods** are the cooks. The **Deployment** is the manager who makes sure enough cooks are working. The **Service** is the counter where customers order.\n\nThe manager and the counter **do not depend on each other**. Both simply work with the cooks.",
+      "bullets": [
+        "**Deployment** answers: \"are enough copies running?\"",
+        "**Service** answers: \"how do I reach them?\"",
+        "**Interview:** a common mistake is saying traffic flows through the Deployment. It goes from the **Service straight to the Pods**."
+      ],
+      "code": "traffic -> Service --+\n                     v\n               Pod  Pod  Pod\n                     ^\nDeployment -> ReplicaSet\n   (creates and replaces Pods)",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-ready",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 6,
+      "title": "Readiness Probe: Can You Take Traffic?",
+      "summary": "A shop's lights are on, but the staff are still setting up. The sign says \"Closed\" until they are ready.\n\nA **readiness probe** is that sign. Kubernetes asks the Pod regularly, \"**are you ready?**\" Until it says yes, the Service **sends it no traffic**.",
+      "bullets": [
+        "Useful at **startup**, while the app connects to its database or fills a cache.",
+        "Also useful later: a busy Pod can say \"not now\" and return when it recovers.",
+        "**Interview:** a failed readiness check does **not restart** anything. It only pauses traffic."
+      ],
+      "code": "readinessProbe:\n  httpGet:\n    path: /ready\n    port: 8080\n  periodSeconds: 5   # ask every 5 s",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-live",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "Liveness Probe: Are You Stuck?",
+      "summary": "Your laptop freezes. It is on, but nothing responds, so you restart it.\n\nA **liveness probe** does this for containers. Kubernetes asks, \"**are you still alive?**\" After several failed answers, it **restarts the container**.",
+      "bullets": [
+        "It catches apps that are **running but stuck**, for example in a deadlock.",
+        "Give slow apps time to start, or they may be restarted forever. A **startup probe** handles this.",
+        "**Interview:** never check the **database** here. If the database has a problem, all your Pods restart, and that fixes nothing."
+      ],
+      "code": "livenessProbe:\n  httpGet:\n    path: /alive     # keep it simple\n    port: 8080\n  periodSeconds: 10\n  failureThreshold: 3",
+      "codeLang": "text"
+    },
+    {
+      "id": "k8s-2",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 8,
+      "title": "Readiness vs Liveness: Which Is Which?",
+      "summary": "They look alike in the config but do very different things.\n\n**Readiness fails: stop the traffic.** The app needs a moment. **Liveness fails: restart it.** The app is stuck and will not recover alone.",
+      "bullets": [
+        "Loading data at startup is a job for **readiness**.",
+        "Frozen by a deadlock is a job for **liveness**.",
+        "**Interview:** using the same strict check for both is a classic mistake. A short overload then causes **restarts**, which makes the overload worse."
+      ],
+      "code": "                Readiness    Liveness\nasks            can you      are you\n                serve?       stuck?\non failure      no traffic   restart\nkeeps running?  yes          no",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-what",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 1,
+      "title": "What Is Kafka?",
+      "summary": "An order is placed. Payments, email and analytics all need to know. Calling each one directly is slow, and it breaks if one is down.\n\n**Kafka** is like a **shared notebook**. One service **writes down what happened**, and others read it when they are ready. Each entry is an **event**.",
+      "bullets": [
+        "The writer is a **producer**. The reader is a **consumer**. Kafka's servers are **brokers**.",
+        "Reading does **not remove** an event. It stays for a set time, so many services can read it.",
+        "**Interview:** the main benefit is **decoupling**: the producer does not know or care who is reading."
+      ],
+      "code": "[Orders] --\"order placed\"--> [Kafka]\n                               |\n              +----------+-----+\n              v          v     v\n          Payments    Email  Analytics",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-topic",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 2,
+      "title": "Topics and Partitions",
+      "summary": "A **topic** is a named stream of events, such as `orders`. Think of one notebook per subject.\n\nA busy topic is too much for one machine, so it is split into **partitions**. Each is a **separate, ordered list**, and they can live on **different brokers**.",
+      "bullets": [
+        "New events are always added **at the end** of a partition.",
+        "More partitions means more consumers can work **in parallel**.",
+        "**Interview:** order is guaranteed **only inside one partition**, not across the whole topic."
+      ],
+      "code": "Topic: orders\n\nPartition 0:  [0][1][2][3] <- new\nPartition 1:  [0][1][2]    <- new\nPartition 2:  [0][1][2][3][4] <- new",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-offset",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 3,
+      "title": "Offset: Kafka's Bookmark",
+      "summary": "You stop reading a book and leave a bookmark. Tomorrow you continue from there.\n\nEvery event in a partition has a number, called its **offset**. A consumer **saves (commits) its offset**, so after a crash it **continues from the last saved place**.",
+      "bullets": [
+        "Save the offset **after** finishing the work. If you crash first, you see the event again instead of losing it.",
+        "You can move the bookmark back to **re-read old events**, for example after fixing a bug.",
+        "**Interview:** this means an event may be processed **twice**. Make your consumer safe to repeat (**idempotent**)."
+      ],
+      "code": "Partition 0:\n[0][1][2][3][4][5][6]\n          ^\n          saved offset = 3\n\nCrash, restart -> continue at 3",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-key",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Keys: Keep Related Events in Order",
+      "summary": "\"Order placed\" must be handled before \"order cancelled\". But order is only kept inside one partition.\n\nSo give both events the **same key**, such as the order ID. Kafka hashes the key, and **the same key goes to the same partition**. Their order is safe.",
+      "bullets": [
+        "With **no key**, events are spread over partitions to share the load.",
+        "One very busy key can overload one partition. This is a **hot partition**.",
+        "**Interview:** adding partitions later changes which partition a key maps to, so ordering can break. It is the `hash % N` problem again."
+      ],
+      "code": "key = order-7\n\nplaced    -> hash -> Partition 2\npaid      -> hash -> Partition 2\ncancelled -> hash -> Partition 2\n\nSame partition, so order is kept",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-group",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 5,
+      "title": "Consumer Groups: Share the Work",
+      "summary": "One cashier cannot serve 100 people, so you open more counters.\n\nA **consumer group** is a **team of consumers sharing one job**. Kafka gives each partition to **exactly one member**, so no two members do the same work.",
+      "bullets": [
+        "Consumers join a team by using the same `group.id`.",
+        "If a member crashes, its partitions are given to the others. This is a **rebalance**.",
+        "**Interview:** frequent rebalances slow things down. A common cause is a consumer taking **too long** between polls."
+      ],
+      "code": "Group \"email\", 4 partitions\n\nP0 --> consumer A\nP1 --> consumer A\nP2 --> consumer B\nP3 --> consumer B\n\nB crashes -> A takes all 4",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-1",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 6,
+      "title": "More Consumers Than Partitions?",
+      "summary": "You have 4 counters and 6 cashiers. Two cashiers have nowhere to sit.\n\nIn a normal consumer group, **one partition has only one consumer**. So with 4 partitions, **at most 4 consumers can work**. The rest sit **idle**.",
+      "bullets": [
+        "To go faster, add partitions first, then consumers. Remember that this can change where existing keys go.",
+        "Idle members are not useless. They can take over if another one crashes.",
+        "**Interview:** newer Kafka also has **share groups** (ready for production since 4.2). They let several consumers share a partition, but **give up strict ordering**."
+      ],
+      "code": "4 partitions, 6 consumers\n\nP0 -> C1      C5 -> idle\nP1 -> C2      C6 -> idle\nP2 -> C3\nP3 -> C4\n\nMax working = number of partitions",
+      "codeLang": "text"
+    },
+    {
+      "id": "kaf-modes",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 7,
+      "title": "Same Group or Different Groups?",
+      "summary": "Should an event be handled **once**, or by **everyone interested**? In Kafka, the `group.id` decides.\n\n**Same group:** members **split** the events, like a queue. **Different groups:** each group gets **every event**, like a newsletter. This is called **publish/subscribe**.",
+      "bullets": [
+        "Three copies of the email service use **one group**, so each customer gets one email.",
+        "Email and analytics use **two groups**, so both see every order.",
+        "**Interview:** each group has its **own offsets**, so a slow group does not hold back another."
+      ],
+      "code": "Event: order placed\n\nGroup \"email\"      A, B, C\n  -> only one of them handles it\n\nGroup \"analytics\"  D\n  -> also gets it",
+      "codeLang": "text"
+    },
+    {
       "id": "java-oop-basics-1",
       "category": "Java Core",
       "topic": "Core Java",
@@ -10914,6 +12030,998 @@
     }
   ],
   "quizzes": [
+    {
+      "id": "q-dsa-bigo",
+      "relatedCardId": "dsa-bigo",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "An algorithm does 5n + 20 steps. What is its Big-O?",
+      "options": [
+        "O(1)",
+        "O(5n + 20)",
+        "O(n)",
+        "O(n²)"
+      ],
+      "answerIndex": 2,
+      "explanation": "Big-O keeps only the part that grows fastest and drops constants. The 5 and the 20 stop mattering as n gets large.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-growth",
+      "relatedCardId": "dsa-growth",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "You search a sorted list by checking the middle and throwing away half each time. How fast is that?",
+      "options": [
+        "O(log n)",
+        "O(n log n)",
+        "O(1)",
+        "O(n)"
+      ],
+      "answerIndex": 0,
+      "explanation": "Halving the remaining items each step takes about log n steps. A million items need only around 20 checks.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-array",
+      "relatedCardId": "dsa-array",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "What does a dynamic array do when you add an item and there is no space left?",
+      "options": [
+        "Deletes the oldest item so that the new one can fit",
+        "Creates a larger array and copies the items into it",
+        "Throws an error, because arrays have a fixed size",
+        "Stretches the same array in place without moving anything"
+      ],
+      "answerIndex": 1,
+      "explanation": "Arrays cannot grow in place, so the list allocates a bigger one and copies. That single add costs O(n).",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-3",
+      "relatedCardId": "dsa-1",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "Why does a dynamic array grow by doubling instead of adding 10 slots each time?",
+      "options": [
+        "Doubling uses less memory than adding 10 slots",
+        "Every single add is then guaranteed to be O(1)",
+        "Doubling keeps the items in sorted order",
+        "Copies become rare, so the average add stays O(1)"
+      ],
+      "answerIndex": 3,
+      "explanation": "With doubling, all copying for n adds totals less than about 2n steps. With +10, total copying grows like n². A single add can still cost O(n) in both cases.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-hash",
+      "relatedCardId": "dsa-hash",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "What is a collision in a hash map?",
+      "options": [
+        "Two different keys land in the same bucket",
+        "Two threads read the same key at once",
+        "The same key is inserted twice in a row",
+        "The map runs out of memory while growing"
+      ],
+      "answerIndex": 0,
+      "explanation": "Many possible keys share a limited number of buckets, so overlaps are normal. The map handles it by comparing the keys inside that bucket.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-merge",
+      "relatedCardId": "dsa-merge",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "Why does merge sort need extra memory when sorting an array?",
+      "options": [
+        "It stores a hash of each item to find duplicates",
+        "It must load the array from disk before it starts",
+        "It keeps a backup copy in case the sort fails",
+        "It needs somewhere to put items while merging two halves"
+      ],
+      "answerIndex": 3,
+      "explanation": "Merging writes the smaller of two front items to a new place each time. That temporary space is O(n) for arrays.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-quick",
+      "relatedCardId": "dsa-quick",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "When does quick sort slow down to O(n²)?",
+      "options": [
+        "When the list contains negative numbers",
+        "When the pivot keeps being the smallest or largest item",
+        "When the pivot always lands near the middle",
+        "When the list has an odd number of items"
+      ],
+      "answerIndex": 1,
+      "explanation": "An extreme pivot leaves one side empty and the other almost full, so each round removes just one item. A middle pivot is the best case.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dsa-2",
+      "relatedCardId": "dsa-2",
+      "category": "Start Here",
+      "topic": "DSA Basics",
+      "question": "You sorted orders by date. Now you sort by customer and want dates to stay in order for each customer. What do you need?",
+      "options": [
+        "Any sort that runs in O(n log n) time",
+        "A hash map keyed by customer name",
+        "A stable sort, such as merge sort",
+        "An in-place sort, such as quick sort"
+      ],
+      "answerIndex": 2,
+      "explanation": "A stable sort keeps equal items in their earlier order. Orders with the same customer count as equal, so they stay sorted by date.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-process",
+      "relatedCardId": "os-process",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "What do threads in the same process share?",
+      "options": [
+        "Their stacks and local variables",
+        "The heap, where objects live",
+        "Nothing, since each has private memory",
+        "Only the CPU core they are running on"
+      ],
+      "answerIndex": 1,
+      "explanation": "Threads share the process's heap, so they can use the same objects. Each keeps its own stack for local variables.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-race",
+      "relatedCardId": "os-race",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "Two threads each run count++ once, starting from 5. Why might the result be 6?",
+      "options": [
+        "The first thread locked count and never let go",
+        "Each thread keeps its own private copy of the heap",
+        "Both read 5 before either one wrote its result",
+        "Java skips the second of two identical updates"
+      ],
+      "answerIndex": 2,
+      "explanation": "count++ is read, add, write. If both threads read 5, both write 6, and one update disappears.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-lock",
+      "relatedCardId": "os-lock",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "Why should unlock() go inside a finally block?",
+      "options": [
+        "So the lock is released even if the code throws an error",
+        "So the lock is released before the work begins",
+        "So the code inside the lock runs a little faster",
+        "So that other threads can skip the critical section"
+      ],
+      "answerIndex": 0,
+      "explanation": "If an error skips unlock(), the lock stays held and every waiting thread is stuck. A finally block runs either way.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-deadlock",
+      "relatedCardId": "os-deadlock",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "What does a deadlock usually look like from the outside?",
+      "options": [
+        "The app crashes with an out-of-memory error",
+        "The app gives wrong totals but keeps going",
+        "The CPU stays at 100% until the app restarts",
+        "Part of the app freezes, with no error shown"
+      ],
+      "answerIndex": 3,
+      "explanation": "Deadlocked threads are only waiting, so there is no crash and little CPU use. Wrong totals point to a race condition instead.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-1",
+      "relatedCardId": "os-1",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "A thread keeps Lock A while it waits for Lock B. Which Coffman condition is this?",
+      "options": [
+        "Mutual exclusion",
+        "Hold and wait",
+        "No preemption",
+        "Circular wait"
+      ],
+      "answerIndex": 1,
+      "explanation": "Holding one resource while asking for another is hold and wait. It becomes circular only if the thread with Lock B is also waiting for Lock A.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-4",
+      "relatedCardId": "os-order",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "All code takes lower-numbered locks first. Which deadlock condition does this break?",
+      "options": [
+        "Hold and wait",
+        "Mutual exclusion",
+        "Circular wait",
+        "No preemption"
+      ],
+      "answerIndex": 2,
+      "explanation": "With one fixed order, a thread never waits for a lock lower than one it holds, so a circle is impossible. Threads can still hold one lock while waiting for another.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-os-timeout",
+      "relatedCardId": "os-timeout",
+      "category": "Start Here",
+      "topic": "OS Basics",
+      "question": "Your database cancels your transaction because of a deadlock. What should the app normally do?",
+      "options": [
+        "Retry the transaction from the start",
+        "Ignore it, as the changes were saved",
+        "Remove all indexes from the table",
+        "Restart the database server"
+      ],
+      "answerIndex": 0,
+      "explanation": "The database picked one transaction to cancel so the other could finish. The cancelled one was rolled back, so running it again usually works.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dbms-index",
+      "relatedCardId": "dbms-index",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "question": "A query on a large table is slow because it reads every row. What is this called?",
+      "options": [
+        "A range partition",
+        "A cache stampede",
+        "A primary key lookup",
+        "A full table scan"
+      ],
+      "answerIndex": 3,
+      "explanation": "With no useful index, the database checks each row in turn. An index on the filtered column lets it jump to the matches.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dbms-hash",
+      "relatedCardId": "dbms-hash",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "question": "Which query can a hash index on age speed up?",
+      "options": [
+        "WHERE age = 30",
+        "ORDER BY age",
+        "WHERE age > 30",
+        "WHERE age BETWEEN 20 AND 30"
+      ],
+      "answerIndex": 0,
+      "explanation": "A hash index jumps to one exact value. The others need values in order, and hashing destroys that order.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dbms-btree",
+      "relatedCardId": "dbms-btree",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "question": "Why does a B+ tree stay so short, even with millions of rows?",
+      "options": [
+        "It stores only the most popular rows",
+        "It removes old keys when it gets too tall",
+        "Each node holds hundreds of keys, so it branches widely",
+        "It squeezes all rows into one large node"
+      ],
+      "answerIndex": 2,
+      "explanation": "Wide branching means each level multiplies the reach by hundreds. Three or four levels are often enough.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-5",
+      "relatedCardId": "dbms-1",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "question": "Why do most SQL databases use B+ trees as the default index?",
+      "options": [
+        "They are the only index that supports exact matches",
+        "They need no extra storage or upkeep on writes",
+        "They always fit inside the fastest CPU cache",
+        "They handle exact matches, ranges and sorting"
+      ],
+      "answerIndex": 3,
+      "explanation": "B+ trees keep keys sorted in linked leaves, so one index serves many kinds of query. Hash indexes handle exact matches only.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-dbms-cost",
+      "relatedCardId": "dbms-cost",
+      "category": "Start Here",
+      "topic": "Database Basics",
+      "question": "What is the main downside of adding many indexes to a table?",
+      "options": [
+        "Reads on the primary key stop working",
+        "Inserts and updates become slower",
+        "The table can no longer be sorted",
+        "Queries start returning old results"
+      ],
+      "answerIndex": 1,
+      "explanation": "Every index must be kept up to date when data changes. That adds work to each write and takes up storage.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-cache",
+      "relatedCardId": "arch-cache",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "Which data is the best fit for a cache?",
+      "options": [
+        "A log entry that is written once and never read",
+        "A sensor value that changes on every read",
+        "A product page that is read often and rarely changes",
+        "A bank balance that must always be exact"
+      ],
+      "answerIndex": 2,
+      "explanation": "Caching pays off when the same data is read many times between changes. The others are rarely reused or cannot be even slightly old.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-ttl",
+      "relatedCardId": "arch-ttl",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "A cached price has a TTL of 60 seconds. What can happen if the price changes in the database?",
+      "options": [
+        "The cached price is kept forever after the change",
+        "Users may see the old price until the TTL ends",
+        "The database rejects changes until the TTL ends",
+        "The cache updates itself the moment the row changes"
+      ],
+      "answerIndex": 1,
+      "explanation": "A TTL does not watch the database. It only limits how long an old copy can survive, unless you also delete the key on update.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-aside",
+      "relatedCardId": "arch-aside",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "In cache-aside, what happens on a cache miss?",
+      "options": [
+        "The app reads the database and saves a copy in the cache",
+        "The cache reads the database without the app knowing",
+        "The app returns an error and asks the user to retry",
+        "The app waits until another request fills the cache"
+      ],
+      "answerIndex": 0,
+      "explanation": "In cache-aside, the app is in charge. It fetches the data itself and fills the cache for the next request.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-through",
+      "relatedCardId": "arch-through",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "What is the main cost of write-through caching?",
+      "options": [
+        "Reads are slower, as the cache is always empty",
+        "The app must keep a second copy of its code",
+        "Data is lost each time the cache restarts",
+        "Writes are slower, as both places must be updated"
+      ],
+      "answerIndex": 3,
+      "explanation": "The write finishes only when both the cache and database have the value. In return, later reads are fresh.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-1",
+      "relatedCardId": "arch-1",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "Most products in your shop are never viewed. Which pattern avoids filling the cache with them?",
+      "options": [
+        "Neither, since unread data cannot be avoided",
+        "Both, since each one caches the whole database",
+        "Cache-aside, since it caches only what is read",
+        "Write-through, since it caches only what is written"
+      ],
+      "answerIndex": 2,
+      "explanation": "Cache-aside stores an item after someone requests it. Write-through stores every item that is saved, even if nobody opens it.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-stampede",
+      "relatedCardId": "arch-stampede",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "One very popular key expires and thousands of requests hit the database. Which fix helps most?",
+      "options": [
+        "Give the key an even shorter TTL",
+        "Turn the cache off during busy hours",
+        "Add an index to every column in the table",
+        "Let one request reload it while the others wait"
+      ],
+      "answerIndex": 3,
+      "explanation": "A lock around the reload turns thousands of identical queries into one. A shorter TTL would make the rush happen more often.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-10",
+      "relatedCardId": "arch-jitter",
+      "category": "Start Here",
+      "topic": "Caching Basics",
+      "question": "What problem does adding a random amount to each cache TTL solve?",
+      "options": [
+        "Many keys expiring at once and flooding the database",
+        "Slow lookups caused by very long key names",
+        "Keys taking up more memory than they should",
+        "One user reading another user's cached data"
+      ],
+      "answerIndex": 0,
+      "explanation": "Random TTLs spread expiries over time. Without them, keys loaded together expire together, and their reloads hit the database in one burst.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-scale",
+      "relatedCardId": "sys-scale",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "What makes an app server easy to scale horizontally?",
+      "options": [
+        "It handles one request at a time to stay simple",
+        "It keeps no user data itself, so any copy can serve anyone",
+        "It runs on the biggest machine that money can buy",
+        "It stores each user's session in its own memory"
+      ],
+      "answerIndex": 1,
+      "explanation": "Stateless servers are interchangeable, so you can add or remove them freely. Sessions kept in memory tie a user to one server.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-shard",
+      "relatedCardId": "sys-shard",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "You shard orders by country, but 90% of customers are in India. What problem appears?",
+      "options": [
+        "One shard gets most of the load",
+        "Orders are copied to every shard",
+        "Each query must now read all of the shards",
+        "The database can no longer store dates"
+      ],
+      "answerIndex": 0,
+      "explanation": "This is a hot spot. The shard key should spread load evenly, and user ID or order ID would do that better here.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-modulo",
+      "relatedCardId": "sys-modulo",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "A cache cluster uses hash % N. You add one server. What happens?",
+      "options": [
+        "Only the keys on the new server are affected",
+        "Nothing changes until the cache is restarted",
+        "Most keys map to a different server, causing many misses",
+        "Keys are copied to all servers automatically"
+      ],
+      "answerIndex": 2,
+      "explanation": "Changing N changes the remainder for most keys. The cache looks almost empty, so the database takes the load.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-1",
+      "relatedCardId": "sys-1",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "With consistent hashing, you add a server and now have N servers. Roughly how many keys move?",
+      "options": [
+        "Almost all of the keys",
+        "About 1/N of the keys",
+        "Exactly half of the keys",
+        "None of the keys"
+      ],
+      "answerIndex": 1,
+      "explanation": "The new server takes over only its own share of the circle, which is about 1/N. Every other key keeps its server.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-vnodes",
+      "relatedCardId": "sys-vnodes",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "Why does consistent hashing use virtual nodes?",
+      "options": [
+        "To avoid using a hash function at all",
+        "To keep a backup copy of every key",
+        "To encrypt keys before they are stored",
+        "To spread keys evenly between the servers"
+      ],
+      "answerIndex": 3,
+      "explanation": "One point per server can leave very uneven gaps. Many points per server average out, and a failed server's load is shared by many.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-replica",
+      "relatedCardId": "sys-replica",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "You save a new profile photo, refresh, and see the old one. A moment later it is right. What is the likely cause?",
+      "options": [
+        "The two uploads caused a deadlock",
+        "The leader deleted the new photo by mistake",
+        "The read went to a copy that was slightly behind",
+        "The photo was split across too many shards"
+      ],
+      "answerIndex": 2,
+      "explanation": "This is replication lag. The leader had the new photo, but the follower that served your read had not copied it yet.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-partition",
+      "relatedCardId": "sys-partition",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "What is a network partition?",
+      "options": [
+        "A server's disk is split into separate drives",
+        "Servers are running but cannot reach each other",
+        "Data is divided among servers by a shard key",
+        "All servers lose power at the same time"
+      ],
+      "answerIndex": 1,
+      "explanation": "In a partition, the machines work but messages between them are lost. Dividing data on purpose is sharding.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-2",
+      "relatedCardId": "sys-2",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "During a network partition, a bank system refuses transfers on the side that lost contact. What did it choose?",
+      "options": [
+        "CP: consistency over availability",
+        "AP: availability over consistency",
+        "Neither: refusing requests breaks CAP",
+        "CA: consistency and availability"
+      ],
+      "answerIndex": 0,
+      "explanation": "It gives up availability by refusing requests, so balances never disagree. CA is not possible while a partition is happening.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-sys-cpap",
+      "relatedCardId": "sys-cpap",
+      "category": "Start Here",
+      "topic": "System Design Basics",
+      "question": "A like counter must keep working in a partition, even if the number is slightly old. Which fits?",
+      "options": [
+        "CP, with requests refused until it heals",
+        "CP, with every like locked in one place",
+        "A single server that has no replicas",
+        "AP, with copies catching up later"
+      ],
+      "answerIndex": 3,
+      "explanation": "An old like count harms nobody, so staying available matters more. The copies agree again once the link returns.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-ms-what",
+      "relatedCardId": "ms-what",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "What new problem appears when a monolith is split into microservices?",
+      "options": [
+        "Calls between parts now travel over a network and can fail",
+        "The app can no longer use a database",
+        "Every service must be released at the same time",
+        "All services must be written in the same language"
+      ],
+      "answerIndex": 0,
+      "explanation": "Inside a monolith, one part calls another directly. Across services the call uses the network, so you must plan for delays and failures.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-ms-timeout",
+      "relatedCardId": "ms-timeout",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "A payment call times out. What do you know for sure?",
+      "options": [
+        "That the payment service has crashed",
+        "Only that no reply came in time",
+        "That the payment failed",
+        "That the payment went through"
+      ],
+      "answerIndex": 1,
+      "explanation": "The request may have succeeded with only the reply lost. That is why you check the status or make retries safe before charging again.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-ms-cascade",
+      "relatedCardId": "ms-cascade",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "Why can a slow service cause more harm than one that is completely down?",
+      "options": [
+        "Callers cannot set a timeout on slow calls",
+        "A slow service always returns wrong data",
+        "Callers' threads get stuck waiting for it",
+        "A slow service uses up the callers' disk space"
+      ],
+      "answerIndex": 2,
+      "explanation": "A refused call fails at once and frees the thread. A slow call holds it, and when every thread is held, the caller stops working too.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-ms-retry",
+      "relatedCardId": "ms-retry",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "Why add a random delay to retries?",
+      "options": [
+        "So that the server cannot count the retries",
+        "So that a bad request is fixed before it is sent",
+        "So that each retry is certain to succeed",
+        "So that many clients do not retry at the same moment"
+      ],
+      "answerIndex": 3,
+      "explanation": "If all clients fail together and wait the same time, they return together and overload the service again. Randomness spreads them out.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-arch-2",
+      "relatedCardId": "arch-2",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "What does an open circuit breaker do with new calls?",
+      "options": [
+        "Holds them in a queue until the service is back",
+        "Passes them on, but with a longer timeout",
+        "Sends them to the service twice, to be safe",
+        "Fails them at once, without calling the service"
+      ],
+      "answerIndex": 3,
+      "explanation": "Open means the circuit is cut. Calls return an error or fallback immediately, which frees your threads and lets the service recover.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-9",
+      "relatedCardId": "ms-states",
+      "category": "Start Here",
+      "topic": "Microservices Basics",
+      "question": "What happens in the half-open state?",
+      "options": [
+        "All calls are blocked until someone resets it",
+        "A few test calls go through to check for recovery",
+        "All calls go through, but errors are hidden",
+        "Half of all users are sent to a backup server"
+      ],
+      "answerIndex": 1,
+      "explanation": "After a waiting period, the breaker lets a small number of calls through. If they succeed it closes, and if they fail it opens again.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-doc-image",
+      "relatedCardId": "doc-image",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "question": "What is the relationship between an image and a container?",
+      "options": [
+        "An image is a running copy of a container",
+        "They are two names for the same thing",
+        "A container is a running copy of an image",
+        "An image can start only one container"
+      ],
+      "answerIndex": 2,
+      "explanation": "The image is the fixed package. Running it creates a container, and you can run the same image many times.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-doc-vm",
+      "relatedCardId": "doc-vm",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "question": "Why do containers usually start faster than virtual machines?",
+      "options": [
+        "They share the host's kernel, so no OS has to boot",
+        "They keep every app running in the background",
+        "They run directly on hardware with no kernel",
+        "They always contain much less application code"
+      ],
+      "answerIndex": 0,
+      "explanation": "A VM must boot a whole guest operating system. A container is just a new, isolated process on the kernel that is already running.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-doc-file",
+      "relatedCardId": "doc-file",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "question": "Which Dockerfile instruction runs when the container starts, not during the build?",
+      "options": [
+        "RUN",
+        "FROM",
+        "CMD",
+        "COPY"
+      ],
+      "answerIndex": 2,
+      "explanation": "CMD sets the default start command. FROM, COPY and RUN all happen while the image is being built.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-8",
+      "relatedCardId": "doc-layers",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "question": "Why copy package.json and run npm install before copying the rest of the code?",
+      "options": [
+        "Because Docker allows only one COPY after RUN",
+        "So the final image has no dependencies in it",
+        "Because npm install fails if source files are present",
+        "So a code edit does not trigger a full reinstall"
+      ],
+      "answerIndex": 3,
+      "explanation": "Docker reuses cached layers until something changes. If only code changed, the earlier install layer is still valid.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-doc-1",
+      "relatedCardId": "doc-1",
+      "category": "Start Here",
+      "topic": "Docker Basics",
+      "question": "In a multi-stage build, what ends up in the final image?",
+      "options": [
+        "Only the build tools from the first stage",
+        "Only the last stage and the files copied into it",
+        "The source code, but not the finished app",
+        "Every stage, joined into one large image"
+      ],
+      "answerIndex": 1,
+      "explanation": "Earlier stages are used for building and then left out. COPY --from brings across just the files you name.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-why",
+      "relatedCardId": "k8s-why",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "What does desired state mean in Kubernetes?",
+      "options": [
+        "You describe the result, and Kubernetes keeps it true",
+        "You choose the machine on which each app must run",
+        "You save a backup, and Kubernetes restores it daily",
+        "You write every step, and Kubernetes runs them once"
+      ],
+      "answerIndex": 0,
+      "explanation": "You declare the goal, such as three copies. Kubernetes keeps comparing that with what is running and corrects any difference.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-pod",
+      "relatedCardId": "k8s-pod",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "Why should other apps not save a Pod's IP address?",
+      "options": [
+        "The IP is shared by the whole cluster",
+        "A replacement Pod gets a different IP",
+        "Pods do not have IP addresses at all",
+        "Pod IPs work only from outside the cluster"
+      ],
+      "answerIndex": 1,
+      "explanation": "Pods are temporary, and each new one usually gets a new IP. A Service solves this by giving a stable address.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-deploy",
+      "relatedCardId": "k8s-deploy",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "Why use a Deployment instead of creating Pods by hand?",
+      "options": [
+        "It replaces lost Pods and manages updates",
+        "It makes each Pod use less memory",
+        "It gives each Pod a permanent IP address",
+        "It is the only way to run a container"
+      ],
+      "answerIndex": 0,
+      "explanation": "A Pod made by hand is not replaced if its machine fails. A Deployment keeps the chosen number running and rolls out new versions.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-service",
+      "relatedCardId": "k8s-service",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "How does a Service know which Pods to send traffic to?",
+      "options": [
+        "It sends traffic to every Pod in the cluster",
+        "It asks the Docker registry for a list",
+        "It keeps a fixed list of IPs that you type in",
+        "It looks for Pods with matching labels"
+      ],
+      "answerIndex": 3,
+      "explanation": "The Service has a selector such as app=shop. Any ready Pod with that label receives traffic, even one created a second ago.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-1",
+      "relatedCardId": "k8s-1",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "Which path does a user's request take?",
+      "options": [
+        "Deployment, then ReplicaSet, then Pod",
+        "ReplicaSet, then Service, then Pod",
+        "Service, then Pod",
+        "Service, then Deployment, then Pod"
+      ],
+      "answerIndex": 2,
+      "explanation": "The Service sends traffic directly to matching Pods. The Deployment and ReplicaSet only create and replace Pods.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-6",
+      "relatedCardId": "k8s-ready",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "A Pod fails its readiness probe but passes liveness. What does Kubernetes do?",
+      "options": [
+        "Restarts the container straight away",
+        "Reduces the Deployment to zero copies",
+        "Stops sending it traffic until it is ready",
+        "Deletes the Pod and creates a new one"
+      ],
+      "answerIndex": 2,
+      "explanation": "Readiness only controls traffic. The container keeps running, and it gets traffic again once the probe passes.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-live",
+      "relatedCardId": "k8s-live",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "Why should a liveness probe not check the database?",
+      "options": [
+        "A database problem would restart every healthy Pod",
+        "Kubernetes blocks all network calls from Pods",
+        "The database would then be restarted as well",
+        "A probe is allowed to run only once per day"
+      ],
+      "answerIndex": 0,
+      "explanation": "Restarting your app cannot fix the database. It only adds a second outage, so liveness should check just the app itself.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-k8s-2",
+      "relatedCardId": "k8s-2",
+      "category": "Start Here",
+      "topic": "Kubernetes Basics",
+      "question": "An app needs 40 seconds to load data before it can answer requests. Which probe keeps users away until then?",
+      "options": [
+        "Neither, as Pods get traffic only after a minute",
+        "Liveness",
+        "Both must fail together",
+        "Readiness"
+      ],
+      "answerIndex": 3,
+      "explanation": "Readiness holds back traffic without restarting. A strict liveness probe could restart the app before it ever finishes loading.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-what",
+      "relatedCardId": "kaf-what",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "The email service is down for 10 minutes. With Kafka in between, what happens to new orders?",
+      "options": [
+        "They are rejected until the email service returns",
+        "They are still recorded, and email catches up later",
+        "They are sent to the email service by the producer",
+        "They are lost, since nobody was there to read them"
+      ],
+      "answerIndex": 1,
+      "explanation": "The producer only needs Kafka to be up. Events wait in Kafka, so the email service continues where it stopped.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-topic",
+      "relatedCardId": "kaf-topic",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "Where does Kafka guarantee the order of events?",
+      "options": [
+        "Within a single partition",
+        "Nowhere, as events are always shuffled",
+        "Across all topics on one broker",
+        "Across all partitions of a topic"
+      ],
+      "answerIndex": 0,
+      "explanation": "Each partition is its own ordered list. Events in different partitions may be read in any order relative to each other.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-offset",
+      "relatedCardId": "kaf-offset",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "A consumer handles an event but crashes before saving its offset. What happens after restart?",
+      "options": [
+        "Kafka deletes the whole partition",
+        "It starts again from another topic",
+        "It skips that event for good",
+        "It reads that event again"
+      ],
+      "answerIndex": 3,
+      "explanation": "The bookmark still points to that event, so it is delivered again. That is why consumers should be safe to repeat.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-key",
+      "relatedCardId": "kaf-key",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "All events for one bank account must be handled in order. What should you do?",
+      "options": [
+        "Create one consumer group per event",
+        "Send every event without a key",
+        "Use the account ID as the event key",
+        "Give each event its own unique key"
+      ],
+      "answerIndex": 2,
+      "explanation": "The same key always maps to the same partition while the partition count is unchanged. Unique keys or no key would scatter the events.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-group",
+      "relatedCardId": "kaf-group",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "A consumer in a group crashes. What happens to its partitions?",
+      "options": [
+        "They stay unread until that consumer returns",
+        "Kafka gives them to other members of the group",
+        "They are copied to a different topic",
+        "They are deleted along with the consumer"
+      ],
+      "answerIndex": 1,
+      "explanation": "This is a rebalance. The remaining members take over and continue from the last saved offsets.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-7",
+      "relatedCardId": "kaf-1",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "A topic has 4 partitions. A normal consumer group has 6 consumers. How many are reading?",
+      "options": [
+        "All 6, as Kafka adds 2 more partitions",
+        "4 are reading and 2 are idle",
+        "All 6 are reading and sharing partitions",
+        "Only 1 is reading and 5 are idle"
+      ],
+      "answerIndex": 1,
+      "explanation": "Each partition goes to one member of the group, so four have work. Kafka does not add partitions by itself.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-kaf-modes",
+      "relatedCardId": "kaf-modes",
+      "category": "Start Here",
+      "topic": "Kafka Basics",
+      "question": "You run 3 copies of the email service, and customers receive 3 emails per order. What is the likely mistake?",
+      "options": [
+        "The topic has too few partitions",
+        "The producer did not set an event key",
+        "Each copy uses a different group ID",
+        "All copies use the same group ID"
+      ],
+      "answerIndex": 2,
+      "explanation": "Different groups each receive every event. Give all three copies the same group ID so that they split the work.",
+      "level": "Beginner"
+    },
     {
       "id": "q-java-comparable-comparator-1",
       "relatedCardId": "java-comparable-comparator-1",
