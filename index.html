@@ -167,6 +167,32 @@
     }
     html.dark .rt-code { background: rgba(139, 92, 246, 0.20); color: #ddd6fe; }
     .rt-pre { white-space: pre; tab-size: 4; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+    /* Content panels: solid, no blur, so long lists scroll smoothly on phones. Only the bars keep the glass effect. */
+    .panel { background: #14131c; border: 1px solid rgba(196, 181, 253, 0.12); }
+    html:not(.dark) .panel { background: #ffffff; border-color: rgba(76, 29, 149, 0.12); box-shadow: 0 1px 2px rgba(76, 29, 149, 0.05); }
+    .muted { color: #a9a3bd; }
+    html:not(.dark) .muted { color: #5b5670; }
+    .icon-box { background: #0B0B10; border: 1px solid rgba(196, 181, 253, 0.16); }
+    html:not(.dark) .icon-box { background: #f4f2f8; border-color: rgba(76, 29, 149, 0.12); }
+    .chip { flex: none; min-height: 36px; border-radius: 999px; padding: 0 14px; font-size: 13px; font-weight: 600; white-space: nowrap; background: #14131c; border: 1px solid rgba(196, 181, 253, 0.14); color: #c9c4da; }
+    html:not(.dark) .chip { background: #fff; border-color: rgba(76, 29, 149, 0.14); color: #4a4560; }
+    .chip.on, html:not(.dark) .chip.on { background: #7c5ce6; border-color: #7c5ce6; color: #fff; }
+    .bar { height: 5px; border-radius: 99px; background: rgba(150, 140, 180, 0.22); overflow: hidden; }
+    .bar > div { height: 100%; border-radius: 99px; }
+    .qa > summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: 14px; }
+    .qa > summary::-webkit-details-marker { display: none; }
+    .qa > summary .chev { transition: transform 0.18s ease; flex: none; margin-top: 2px; }
+    .qa[open] > summary .chev { transform: rotate(180deg); }
+    .nav-btn { flex: 1 1 0; min-width: 0; min-height: 48px; justify-content: center; }
+    button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+    /* Reading and quiz screens use the full height: top and bottom bars step aside */
+    #app.focus-mode #top-header, #app.focus-mode #main-nav { display: none; }
+    #app.focus-mode .deck-card { inset: 10px 10px 12px 10px; }
+    /* Readable greys in light mode (these were pale violet on white) */
+    html:not(.dark) .text-violet-200\/50, html:not(.dark) .text-violet-200\/60, html:not(.dark) .text-violet-200\/70,
+    html:not(.dark) .text-violet-200\/75, html:not(.dark) .text-violet-200\/80, html:not(.dark) .text-violet-300\/60,
+    html:not(.dark) .text-violet-300\/80, html:not(.dark) .text-violet-100\/85 { color: #5b5670; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     .rt-details > summary { list-style: none; display: flex; gap: 0.6rem; align-items: flex-start; }
     .rt-details > summary::-webkit-details-marker { display: none; }
     .rt-details > summary::before { content: "+"; font-weight: 700; color: #a78bfa; width: 0.8rem; flex: none; text-align: center; }
@@ -217,7 +243,7 @@
         </div>
         <div>
           <h1 class="font-display text-sm font-bold tracking-tight leading-none">ByteCards</h1>
-          <p class="text-[11px] text-zinc-600 dark:text-violet-200/70 mt-0.5">Interview Theory</p>
+          <p class="text-[11px] text-zinc-600 dark:text-violet-200/70 mt-0.5">Learn and interview prep</p>
         </div>
       </div>
 
@@ -243,63 +269,50 @@
     <main class="relative flex-1 overflow-hidden">
 
       <!-- VIEW 1: EXPLORE (Bento Grid + Dynamic Colored Topic Carousels) -->
-      <section id="view-explore" class="view-enter h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-5 pb-24 space-y-6">
+      <section id="view-explore" class="view-enter h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-4 pb-28 space-y-5">
+        <button id="bento-continue-tile" type="button" class="gpu-press panel w-full rounded-2xl p-4 text-left">
+          <div class="flex items-center gap-4">
+            <svg viewBox="0 0 44 44" class="h-16 w-16 shrink-0" aria-hidden="true">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(150,140,180,0.22)" stroke-width="4"/>
+              <circle id="hero-ring" cx="22" cy="22" r="18" fill="none" stroke="#a78bfa" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 114" transform="rotate(-90 22 22)"/>
+              <text id="hero-pct" x="22" y="25.5" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">0%</text>
+            </svg>
+            <div class="min-w-0 flex-1">
+              <p id="bento-continue-label" class="text-xs font-semibold text-violet-600 dark:text-violet-300">Start here</p>
+              <p id="bento-continue-title" class="font-display text-lg font-bold leading-snug mt-0.5 line-clamp-2"></p>
+              <p id="bento-continue-topic" class="muted text-[13px] mt-1"></p>
+            </div>
+            <i data-lucide="arrow-right" class="h-5 w-5 shrink-0 text-violet-500 dark:text-violet-300"></i>
+          </div>
+        </button>
 
-        <!-- BENTO GRID (Continue block appears ONLY after user has read >= 1 card) -->
-        <div id="bento-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <!-- Continue Block (Hidden until readCardIds.length > 0) -->
-          <button id="bento-continue-tile" type="button" class="hidden gpu-press col-span-2 md:col-span-2 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition">
-            <div class="flex items-center justify-between w-full">
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-[#121216]/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
-                <span class="h-1.5 w-1.5 rounded-full bg-violet-400"></span> Continue
-              </span>
-              <i data-lucide="arrow-up-right" class="h-4 w-4 text-violet-300"></i>
-            </div>
-            <div class="mt-3">
-              <p id="bento-continue-topic" class="font-display text-lg font-bold tracking-tight">System Design</p>
-              <p id="bento-continue-title" class="text-xs text-zinc-600 dark:text-violet-200/75 truncate mt-0.5">Resume where you left off</p>
-            </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" data-nav="interview" class="gpu-press panel rounded-2xl p-4 text-left">
+            <i data-lucide="messages-square" class="h-5 w-5 text-violet-500 dark:text-violet-300"></i>
+            <p class="font-display text-[15px] font-bold mt-3">Interview Q&amp;A</p>
+            <p id="home-iv-count" class="muted text-[13px] mt-0.5"></p>
           </button>
-
-          <!-- Daily Quiz Tile -->
-          <button id="btn-quick-quiz-hero" type="button" class="gpu-press col-span-1 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition">
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#121216] text-violet-300 border border-violet-300/20">
-              <i data-lucide="zap" class="h-4 w-4"></i>
-            </div>
-            <div class="mt-3">
-              <p class="font-display text-sm font-bold">Daily Quiz</p>
-              <p class="text-[11px] text-zinc-600 dark:text-violet-200/70 mt-0.5">From read cards</p>
-            </div>
-          </button>
-
-          <!-- Progress / Read Counter Tile -->
-          <button id="bento-progress-tile" type="button" class="gpu-press col-span-1 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition">
-            <div class="flex items-center justify-between w-full">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-violet-200/70">Progress</span>
-              <i data-lucide="book-open" class="h-4 w-4 text-violet-300"></i>
-            </div>
-            <div class="mt-3">
-              <p class="font-display text-2xl font-bold leading-none"><span id="hero-read-count">0</span></p>
-              <p class="text-[11px] text-zinc-600 dark:text-violet-200/70 mt-1">Cards read</p>
-            </div>
+          <button id="btn-quick-quiz-hero" type="button" class="gpu-press panel rounded-2xl p-4 text-left">
+            <i data-lucide="zap" class="h-5 w-5 text-amber-500 dark:text-amber-300"></i>
+            <p class="font-display text-[15px] font-bold mt-3">Daily quiz</p>
+            <p class="muted text-[13px] mt-0.5">From cards you read</p>
           </button>
         </div>
 
-        <!-- Search -->
         <div class="relative">
-          <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-violet-300/70"></i>
-          <input id="explore-search" type="text" placeholder="Filter topics or concepts (e.g., Kubernetes, CAP, B+ Tree)..." class="glass-panel w-full rounded-xl pl-10 pr-4 py-2.5 text-sm placeholder:text-zinc-500 dark:placeholder:text-violet-200/50 focus:outline-none focus:border-violet-300/50 transition" />
+          <i data-lucide="search" class="muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4"></i>
+          <input id="explore-search" type="search" aria-label="Search cards and topics" placeholder="Search a topic or idea" class="panel w-full rounded-xl pl-10 pr-4 py-3 text-[15px] placeholder:text-zinc-500 focus:outline-none" />
         </div>
 
-        <!-- Dynamic Categories + Colored Topic Carousels -->
+        <div id="explore-chips" class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4"></div>
         <div id="dynamic-categories-container" class="space-y-6"></div>
       </section>
 
       <!-- VIEW 2: SWIPE FEED (Tactile Card Stack) -->
       <section id="view-swipe" class="hidden h-full flex-col relative">
         <div class="glass-panel z-20 flex items-center justify-between gap-2 border-x-0 border-t-0 px-4 sm:px-6 py-2.5">
-          <button id="btn-back-explore" type="button" class="gpu-press flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold hover:bg-white/10 transition">
-            <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Explore
+          <button id="btn-back-explore" type="button" class="gpu-press flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-white/10 transition">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i> Back
           </button>
           <div id="feed-active-badge" class="truncate rounded-full bg-[#121216]/80 border border-violet-300/20 px-3 py-0.5 text-xs font-semibold text-violet-200">
             Topic
@@ -307,6 +320,7 @@
           <span id="feed-counter" class="text-xs font-mono font-medium text-violet-200/80">1 / 1</span>
         </div>
 
+        <div class="bar shrink-0" style="border-radius:0;height:3px"><div id="feed-progress" class="bg-violet-400" style="width:0"></div></div>
         <div class="relative flex-1 flex justify-center overflow-hidden">
           <div id="card-deck-stage" class="w-full max-w-lg"></div>
 
@@ -322,15 +336,32 @@
         </div>
       </section>
 
+      <!-- INTERVIEW Q&A: every card's interview questions, without opening the card -->
+      <section id="view-interview" class="view-enter hidden h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-4 pb-28 space-y-4">
+        <div class="flex items-center gap-2">
+          <button id="iv-back" type="button" aria-label="Back" class="gpu-press hidden h-10 w-10 -ml-2 items-center justify-center rounded-lg"><i data-lucide="arrow-left" class="h-5 w-5"></i></button>
+          <div class="min-w-0">
+            <h2 id="iv-title" class="font-display text-xl font-bold tracking-tight truncate">Interview Q&amp;A</h2>
+            <p id="iv-sub" class="muted text-[13px]"></p>
+          </div>
+        </div>
+        <div class="relative">
+          <i data-lucide="search" class="muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4"></i>
+          <input id="iv-search" type="search" aria-label="Search interview questions" placeholder="Search questions" class="panel w-full rounded-xl pl-10 pr-4 py-3 text-[15px] placeholder:text-zinc-500 focus:outline-none" />
+        </div>
+        <div id="iv-filters" class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4"></div>
+        <div id="iv-body" class="space-y-3"></div>
+      </section>
+
       <!-- VIEW 3: QUIZ HUB & RUNNER -->
       <section id="view-quiz" class="view-enter hidden h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-5 pb-24">
         <div id="quiz-hub-screen" class="space-y-5">
           <div>
-            <h2 class="font-display text-lg font-bold tracking-tight">Quiz Arena</h2>
-            <p class="text-xs text-zinc-600 dark:text-violet-200/75 mt-0.5">Daily Quiz tests strictly from cards you have already read.</p>
+            <h2 class="font-display text-lg font-bold tracking-tight">Quiz</h2>
+            <p class="text-xs text-zinc-600 dark:text-violet-200/75 mt-0.5">The daily quiz only asks about cards you have already read.</p>
           </div>
 
-          <div class="glass-panel flex items-center justify-between rounded-xl p-3.5">
+          <div class="panel flex items-center justify-between rounded-xl p-3.5">
             <span class="text-xs font-semibold">Questions per session</span>
             <div class="flex gap-1.5" id="quiz-length-pills">
               <button type="button" data-qlen="3" class="qlen-btn rounded-lg px-3 py-1 text-xs font-bold bg-white/10">3 Qs</button>
@@ -339,15 +370,15 @@
             </div>
           </div>
 
-          <button id="btn-start-smart-quiz" type="button" class="gpu-press glass-panel w-full text-left rounded-2xl p-4 hover:border-violet-300/40 transition">
+          <button id="btn-start-smart-quiz" type="button" class="gpu-press panel w-full text-left rounded-2xl p-4 hover:border-violet-300/40 transition">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3.5">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#121216] text-violet-300 border border-violet-300/20">
                   <i data-lucide="shuffle" class="h-5 w-5"></i>
                 </div>
                 <div>
-                  <h3 class="font-display text-sm font-bold">Daily Quiz (From Read Cards)</h3>
-                  <p class="text-xs text-zinc-600 dark:text-violet-200/70">Questions strictly from cards you have already read</p>
+                  <h3 class="font-display text-sm font-bold">Daily quiz</h3>
+                  <p class="text-xs text-zinc-600 dark:text-violet-200/70">From cards you have already read</p>
                 </div>
               </div>
               <i data-lucide="chevron-right" class="h-5 w-5 text-violet-300"></i>
@@ -380,13 +411,13 @@
             </div>
             <h3 id="quiz-q-text" class="font-display text-base font-bold leading-snug">Question</h3>
             <div id="quiz-options-container" class="mt-4 space-y-2.5"></div>
-            <div id="quiz-explanation-box" class="hidden mt-4 rounded-xl border border-violet-300/15 bg-black/30 p-3.5 text-xs leading-relaxed">
+            <div id="quiz-explanation-box" class="hidden mt-4 rounded-xl border border-violet-300/15 bg-violet-500/10 p-3.5 text-sm leading-relaxed">
               <p id="quiz-explanation-title" class="font-bold mb-1"></p>
               <p id="quiz-explanation-text" class="text-zinc-700 dark:text-violet-100/85"></p>
             </div>
           </div>
 
-          <button id="btn-next-question" type="button" class="gpu-press hidden w-full rounded-xl bg-[#121216] border border-violet-300/30 py-3 text-sm font-bold text-violet-100 hover:bg-violet-950 transition">
+          <button id="btn-next-question" type="button" class="gpu-press hidden w-full rounded-xl py-3.5 text-[15px] font-bold text-white" style="background:#6d4fd6">
             Next Question →
           </button>
         </div>
@@ -412,14 +443,14 @@
             </div>
           </div>
 
-          <div id="quiz-weak-topics-box" class="hidden glass-panel rounded-2xl p-4 space-y-2">
+          <div id="quiz-weak-topics-box" class="hidden panel rounded-2xl p-4 space-y-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Topics to Revisit</h3>
             <div id="quiz-weak-topics-list" class="flex flex-wrap gap-2"></div>
           </div>
 
           <div class="flex gap-2.5">
-            <button id="btn-quiz-done" type="button" class="gpu-press glass-panel flex-1 rounded-xl py-3 text-xs font-bold">Back to Quiz Hub</button>
-            <button id="btn-quiz-retry" type="button" class="gpu-press flex-1 rounded-xl bg-[#121216] border border-violet-300/30 py-3 text-xs font-bold text-violet-100">Retake</button>
+            <button id="btn-quiz-done" type="button" class="gpu-press panel flex-1 rounded-xl py-3 text-xs font-bold">All quizzes</button>
+            <button id="btn-quiz-retry" type="button" class="gpu-press flex-1 rounded-xl py-3 text-sm font-bold text-white" style="background:#6d4fd6">Retake</button>
           </div>
         </div>
       </section>
@@ -428,7 +459,7 @@
       <section id="view-saved" class="view-enter hidden h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-5 pb-24 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-display text-lg font-bold tracking-tight">Library</h2>
-          <div class="glass-panel flex rounded-xl p-1 text-xs font-semibold">
+          <div class="panel flex rounded-xl p-1 text-xs font-semibold">
             <button id="tab-saved-bookmarks" type="button" class="rounded-lg bg-[#121216] text-violet-200 px-3 py-1">Bookmarks</button>
             <button id="tab-saved-mastered" type="button" class="rounded-lg px-3 py-1 text-zinc-600 dark:text-violet-200/70">Mastered</button>
             <button id="tab-saved-read" type="button" class="rounded-lg px-3 py-1 text-zinc-600 dark:text-violet-200/70">Read</button>
@@ -439,9 +470,9 @@
 
       <!-- VIEW 5: PROFILE & SYNC -->
       <section id="view-profile" class="view-enter hidden h-full overflow-y-auto no-scrollbar px-4 sm:px-6 pt-5 pb-24 space-y-5 max-w-2xl mx-auto">
-        <h2 class="font-display text-lg font-bold tracking-tight">Profile &amp; Sync</h2>
+        <h2 class="font-display text-lg font-bold tracking-tight">Profile</h2>
 
-        <div class="glass-panel rounded-2xl p-4 space-y-3">
+        <div class="panel rounded-2xl p-4 space-y-3">
           <div class="flex items-center gap-3">
             <div id="profile-avatar" class="flex h-11 w-11 items-center justify-center rounded-full bg-[#121216] text-violet-300 font-bold text-base border border-violet-300/20">
               G
@@ -452,13 +483,13 @@
             </div>
           </div>
 
-          <button id="btn-google-signin" type="button" class="gpu-press w-full flex items-center justify-center gap-2.5 rounded-xl bg-[#121216] border border-violet-300/25 py-2.5 px-4 text-xs font-bold text-white hover:border-violet-300/50 transition">
+          <button id="btn-google-signin" type="button" class="gpu-press w-full hidden items-center justify-center gap-2.5 rounded-xl bg-[#121216] border border-violet-300/25 py-2.5 px-4 text-xs font-bold text-white hover:border-violet-300/50 transition">
             <svg class="h-4 w-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
             <span id="google-btn-text">Continue with Google</span>
           </button>
         </div>
 
-        <div class="glass-panel rounded-2xl p-4 space-y-4">
+        <div class="panel rounded-2xl p-4 space-y-4">
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-sm font-bold">7-Day Streak</h3>
@@ -483,7 +514,7 @@
           </div>
         </div>
 
-        <div class="glass-panel rounded-2xl divide-y divide-white/10">
+        <div class="panel rounded-2xl divide-y divide-white/10">
           <div class="flex items-center justify-between p-4">
             <div class="flex items-center gap-2.5">
               <i data-lucide="moon" class="h-4 w-4 text-violet-300"></i>
@@ -497,8 +528,8 @@
             <div class="flex items-center gap-2.5">
               <i data-lucide="upload" class="h-4 w-4 text-violet-300"></i>
               <div>
-                <span class="text-xs font-semibold block">Test JSON Import</span>
-                <span class="text-[11px] text-zinc-500 dark:text-violet-200/60">Merge new cards.json batches locally</span>
+                <span class="text-xs font-semibold block">Import cards</span>
+                <span class="text-[11px] text-zinc-500 dark:text-violet-200/60">Load a cards.json file on this device</span>
               </div>
             </div>
             <i data-lucide="chevron-right" class="h-4 w-4 text-violet-300/60"></i>
@@ -515,22 +546,26 @@
     </main>
 
     <!-- Bottom Navigation (4 Clean Tabs: Explore, Quiz, Saved, Profile) -->
-    <nav class="glass-panel absolute bottom-0 left-0 right-0 z-30 flex items-center justify-around border-x-0 border-b-0 px-2 py-2">
-      <button type="button" data-nav="explore" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-violet-600 dark:text-violet-200">
+    <nav id="main-nav" aria-label="Main" class="panel absolute bottom-0 left-0 right-0 z-30 flex items-center justify-around border-x-0 border-b-0 px-2 py-2">
+      <button type="button" data-nav="explore" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 text-violet-600 dark:text-violet-200">
         <i data-lucide="compass" class="h-5 w-5"></i>
-        <span class="text-[10px] font-bold">Explore</span>
+        <span class="text-[11px] font-semibold">Learn</span>
       </button>
-      <button type="button" data-nav="quiz" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
+      <button type="button" data-nav="interview" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 text-zinc-500 dark:text-violet-200/50">
+        <i data-lucide="messages-square" class="h-5 w-5"></i>
+        <span class="text-[11px] font-semibold">Interview</span>
+      </button>
+      <button type="button" data-nav="quiz" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
         <i data-lucide="brain-circuit" class="h-5 w-5"></i>
-        <span class="text-[10px] font-semibold">Quiz</span>
+        <span class="text-[11px] font-semibold">Quiz</span>
       </button>
-      <button type="button" data-nav="saved" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
+      <button type="button" data-nav="saved" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
         <i data-lucide="bookmark" class="h-5 w-5"></i>
-        <span class="text-[10px] font-semibold">Saved</span>
+        <span class="text-[11px] font-semibold">Saved</span>
       </button>
-      <button type="button" data-nav="profile" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
+      <button type="button" data-nav="profile" class="nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200">
         <i data-lucide="user" class="h-5 w-5"></i>
-        <span class="text-[10px] font-semibold">Profile</span>
+        <span class="text-[11px] font-semibold">Profile</span>
       </button>
     </nav>
 
@@ -555,7 +590,7 @@
     </div>
 
     <!-- Toast -->
-    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 rounded-full bg-[#121216] border border-violet-300/25 px-4 py-2 text-xs font-semibold text-violet-100 shadow-lg transition-all duration-300">
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 whitespace-nowrap rounded-full bg-[#121216] border border-violet-300/25 px-4 py-2 text-[13px] font-semibold text-violet-100 shadow-lg transition-all duration-300">
       Saved!
     </div>
   </div>
@@ -591,6 +626,7 @@
         bookmarks: [],
         mastered: [],
         readCardIds: [],
+        knownQs: [],
         readTodayIds: [],
         lastActiveTopic: null,
         topicCursor: {},
@@ -634,6 +670,8 @@
     }
     function saveLibrary() { writeLibrary(state.library); }
 
+    const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "" };
+    const FIREBASE_READY = !!FIREBASE_CONFIG.apiKey;
     let state = loadState();
     let activeView = "explore";
     let activeTopicFilter = null;
@@ -758,6 +796,11 @@
 
     function getTopicLogo(topic) {
       const t = (topic || "").toLowerCase();
+      const own = { "testing": ["flask-conical", "emerald"], "observability": ["activity", "rose"], "git": ["git-merge", "orange"], "linux": ["terminal", "zinc"], "maven & gradle": ["hammer", "amber"],
+        "system design interviews": ["network", "emerald"], "sql queries": ["table-2", "cyan"], "spring mvc": ["route", "green"], "javascript & typescript": ["braces", "amber"], "react": ["atom", "sky"],
+        "python": ["code-2", "blue"], "core java": ["coffee", "orange"], "concurrency": ["layers", "cyan"], "jvm internals": ["cpu", "rose"], "spring core": ["leaf", "green"], "spring boot": ["power", "green"],
+        "java web frameworks": ["cable", "sky"], "design patterns": ["puzzle", "violet"], "api design": ["plug", "sky"], "distributed systems": ["share-2", "emerald"], "data processing": ["workflow", "blue"], "ci/cd": ["rocket", "violet"], "nosql databases": ["layers-3", "emerald"], "elasticsearch": ["search", "amber"], "behavioural": ["users", "violet"] }[t];
+      if (own) return `<i data-lucide="${own[0]}" class="h-4 w-4 text-${own[1]}-500 dark:text-${own[1]}-400"></i>`;
       if (t.includes("kubernetes") || t.includes("k8s")) {
         return `<svg class="h-4 w-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M3.3 7l2.6 1.5M18.1 15.5l2.6 1.5M3.3 17l2.6-1.5M18.1 8.5l2.6-1.5"/></svg>`;
       }
@@ -812,8 +855,6 @@
       }
       if (changed) {
         saveState();
-        const hc = document.getElementById("hero-read-count");
-        if (hc) hc.textContent = state.readCardIds.length;
       }
     }
 
@@ -843,132 +884,245 @@
     // =========================================================
     // 6. NAVIGATION
     // =========================================================
-    function switchView(viewName, startCardId = null) {
-      activeView = viewName;
-      ["explore", "swipe", "quiz", "saved", "profile"].forEach(v => {
-        const el = document.getElementById(`view-${v}`);
-        if (v === viewName) {
-          el.classList.remove("hidden");
-          if (v === "swipe") el.classList.add("flex");
-        } else {
-          el.classList.add("hidden");
-          el.classList.remove("flex");
-        }
-      });
+    // Every screen is an entry in the browser history, so the phone's back gesture goes one screen back
+    // instead of closing the app. The stack is: Learn -> (another tab) -> topic, card, question list or quiz.
+    // From Learn, back leaves the app, as on any Android app.
+    const VIEWS = ["explore", "swipe", "interview", "quiz", "saved", "profile"];
+    let route = { view: "explore", depth: 0 };
+    let pendingRoute = null;
+    const sameRoute = (a, b) => a.view === b.view && (a.topic || "") === (b.topic || "") && (a.sub || "") === (b.sub || "");
 
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        const isTarget = btn.getAttribute("data-nav") === viewName;
-        btn.className = isTarget
-          ? "nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-violet-600 dark:text-violet-200"
-          : "nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl px-4 py-1 text-zinc-500 dark:text-violet-200/50 hover:text-violet-200";
+    function rememberScroll() {
+      const el = document.getElementById(`view-${route.view}`);
+      if (el) { route = { ...route, scroll: el.scrollTop }; history.replaceState(route, ""); }
+    }
+    function navigate(next) {
+      if (sameRoute(route, next)) { route = { ...route, ...next, scroll: 0 }; history.replaceState(route, ""); renderRoute(); return; }
+      rememberScroll();
+      const isTab = !next.sub && !next.topic && next.view !== "swipe";
+      if (isTab && next.view === "explore") { history.go(-route.depth); return; }
+      if (isTab && route.depth > 1) { pendingRoute = { ...next, depth: 1 }; history.go(1 - route.depth); return; }
+      if (isTab && route.depth === 1) { route = { ...next, depth: 1 }; history.replaceState(route, ""); }
+      else { route = { ...next, depth: route.depth + 1 }; history.pushState(route, ""); }
+      renderRoute();
+    }
+    function goBack() { if (route.depth > 0) history.back(); else renderRoute(); }
+    window.addEventListener("popstate", (e) => {
+      if (pendingRoute) { route = pendingRoute; pendingRoute = null; history.replaceState(route, ""); }
+      else route = e.state && VIEWS.includes(e.state.view) ? e.state : { view: "explore", depth: 0 };
+      renderRoute();
+    });
+    function openTopic(topic, cardId) { navigate({ view: "swipe", topic, cardId: cardId || null }); }
+
+    function renderRoute() {
+      const viewName = route.view;
+      activeView = viewName;
+      VIEWS.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        el.classList.toggle("hidden", v !== viewName);
+        if (v === "swipe") el.classList.toggle("flex", v === viewName);
+      });
+      document.getElementById("app").classList.toggle("focus-mode", viewName === "swipe" || route.sub === "run");
+      document.getElementById("modal-import").classList.toggle("hidden", route.sub !== "import");
+      document.querySelectorAll("#main-nav .nav-btn").forEach(btn => {
+        const on = btn.getAttribute("data-nav") === viewName;
+        btn.className = `nav-btn gpu-press flex flex-col items-center gap-0.5 rounded-xl py-1 ${on ? "text-violet-600 dark:text-violet-200" : "text-zinc-500 dark:text-violet-200/50"}`;
+        if (on) btn.setAttribute("aria-current", "page"); else btn.removeAttribute("aria-current");
       });
 
       if (viewName === "explore") renderExplore();
-      if (viewName === "swipe") initDeck(startCardId);
-      if (viewName === "quiz") renderQuizHub();
+      if (viewName === "swipe") { activeTopicFilter = route.topic || null; initDeck(route.cardId); }
+      if (viewName === "interview") renderInterview();
+      if (viewName === "quiz") renderQuiz();
       if (viewName === "saved") renderSaved();
       if (viewName === "profile") renderProfile();
+      if (viewName !== "swipe") document.getElementById(`view-${viewName}`).scrollTop = route.scroll || 0;
     }
 
     // =========================================================
     // 7. EXPLORE VIEW (Conditional Bento + Dynamic Colored Topics)
     // =========================================================
+    let exploreCategory = "";
     function renderExplore() {
-      const hc = document.getElementById("hero-read-count");
-      if (hc) hc.textContent = state.readCardIds.length;
-
-      // Conditional Continue Bento Block: ONLY show after user has read >= 1 card
-      const continueTile = document.getElementById("bento-continue-tile");
-      const quizTile = document.getElementById("btn-quick-quiz-hero");
-      const progTile = document.getElementById("bento-progress-tile");
-
-      if (state.readCardIds.length > 0 && state.lastActiveTopic) {
-        continueTile.classList.remove("hidden");
-        const cursorId = state.topicCursor[state.lastActiveTopic];
-        const card = state.library.cards.find(c => c.id === cursorId);
-        document.getElementById("bento-continue-topic").textContent = state.lastActiveTopic;
-        document.getElementById("bento-continue-title").textContent = card ? card.title : "Resume where you left off";
-        quizTile.className = "gpu-press col-span-1 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition";
-        progTile.className = "gpu-press col-span-1 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition";
-      } else {
-        continueTile.classList.add("hidden");
-        quizTile.className = "gpu-press col-span-1 md:col-span-2 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition";
-        progTile.className = "gpu-press col-span-1 md:col-span-2 glass-panel rounded-2xl p-4 text-left flex flex-col justify-between min-h-[124px] hover:border-violet-300/40 transition";
-      }
+      const cards = state.library.cards;
+      const read = new Set(state.readCardIds);
+      const readCount = cards.filter(c => read.has(c.id)).length;
+      const pct = cards.length ? Math.round((readCount / cards.length) * 100) : 0;
+      document.getElementById("hero-pct").textContent = `${pct}%`;
+      document.getElementById("hero-ring").setAttribute("stroke-dasharray", `${(pct / 100) * 113.1} 114`);
+      const cursor = state.lastActiveTopic && cards.find(c => c.id === state.topicCursor[state.lastActiveTopic]);
+      const heroCard = cursor || cards[0];
+      document.getElementById("bento-continue-label").textContent = cursor ? "Continue" : "Start here";
+      document.getElementById("bento-continue-title").textContent = heroCard ? heroCard.title : "Loading cards";
+      document.getElementById("bento-continue-topic").textContent = heroCard ? `${heroCard.topic} · ${readCount} of ${cards.length} cards read` : "";
+      document.getElementById("home-iv-count").textContent = `${interviewItems().length} questions`;
 
       const query = (document.getElementById("explore-search").value || "").trim().toLowerCase();
       const container = document.getElementById("dynamic-categories-container");
-      const grouped = {};
+      const chips = document.getElementById("explore-chips");
 
-      state.library.cards.forEach(c => {
-        const matches = !query ||
-          String(c.topic || "").toLowerCase().includes(query) ||
-          String(c.category || "").toLowerCase().includes(query) ||
-          String(c.title || "").toLowerCase().includes(query) ||
-          String(c.tldr || "").toLowerCase().includes(query) ||
-          String(c.summary || "").toLowerCase().includes(query);
-        if (!matches) return;
-        if (!grouped[c.category]) grouped[c.category] = {};
-        if (!grouped[c.category][c.topic]) grouped[c.category][c.topic] = [];
-        grouped[c.category][c.topic].push(c);
-      });
-
-      const categories = Object.keys(grouped);
-      if (categories.length === 0) {
-        if (state.library.cards.length === 0) {
-          if (syncStatus === "loading") {
-            container.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-xs text-violet-200/75">Loading topics from <code class="font-mono">cards.json</code>...</div>`;
-          } else {
-            const msg = syncErrorMsg || "No cards loaded yet. Make sure cards.json is valid JSON or import a file in Profile.";
-            container.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center space-y-3"><p class="text-xs text-violet-200/80">${escapeHTML(msg)}</p><button type="button" data-retry-sync="1" class="gpu-press rounded-xl bg-[#121216] border border-violet-300/30 px-4 py-2 text-xs font-bold text-violet-200">Retry Sync</button></div>`;
-          }
-        } else {
-          container.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-xs text-violet-200/60">No topics match "${escapeHTML(query)}".</div>`;
-        }
+      if (cards.length === 0) {
+        chips.innerHTML = "";
+        container.innerHTML = syncStatus === "loading"
+          ? `<div class="panel muted rounded-2xl p-8 text-center text-sm">Loading cards</div>`
+          : `<div class="panel rounded-2xl p-8 text-center space-y-3"><p class="muted text-sm">${escapeHTML(syncErrorMsg || "No cards loaded yet.")}</p><button type="button" data-retry-sync="1" class="gpu-press chip on">Try again</button></div>`;
         return;
       }
 
+      const grouped = new Map();
+      cards.forEach(c => {
+        if (!grouped.has(c.category)) grouped.set(c.category, new Map());
+        const t = grouped.get(c.category);
+        if (!t.has(c.topic)) t.set(c.topic, []);
+        t.get(c.topic).push(c);
+      });
+      if (exploreCategory && !grouped.has(exploreCategory)) exploreCategory = "";
+      chips.classList.toggle("hidden", !!query);
+      const chipScroll = chips.scrollLeft;
+      chips.innerHTML = ["", ...grouped.keys()].map(c => `<button type="button" data-explore-cat="${escapeHTML(c)}" class="chip ${c === exploreCategory ? "on" : ""}">${escapeHTML(c || "All")}</button>`).join("");
+      chips.scrollLeft = chipScroll;
+
       let topicIdx = 0;
-      container.innerHTML = categories.map(cat => {
-        const topicsObj = grouped[cat];
-        const topicNames = Object.keys(topicsObj);
-        const tilesHTML = topicNames.map(topic => {
-          const list = topicsObj[topic];
-          const masteredCount = list.filter(i => state.mastered.includes(i.id)).length;
-          const pct = Math.round((masteredCount / list.length) * 100);
-          const theme = getTopicTheme(topic, topicIdx++);
-
-          return `
-            <button type="button" data-open-topic="${escapeHTML(topic)}" class="gpu-press shrink-0 w-44 sm:w-48 rounded-2xl glass-panel p-3.5 text-left relative overflow-hidden hover:border-white/25 transition" style="background: linear-gradient(145deg, ${theme.tint} 0%, rgba(16, 16, 22, 0.78) 68%);">
-              <div class="flex items-center justify-between mb-3">
-                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0B0B10]/90 border" style="border-color: ${theme.accent}44;">${getTopicLogo(topic)}</span>
-                <span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">${list.length}c</span>
-              </div>
-              <p class="font-display text-sm font-bold truncate">${escapeHTML(topic)}</p>
-              <div class="mt-2.5 flex items-center gap-2">
-                <div class="h-1 flex-1 overflow-hidden rounded-full bg-black/30 dark:bg-white/10">
-                  <div class="h-full ${theme.bar} rounded-full" style="width: ${pct}%"></div>
-                </div>
-                <span class="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">${masteredCount}/${list.length}</span>
-              </div>
-            </button>
-          `;
-        }).join("");
-
+      const themes = new Map();
+      grouped.forEach(t => t.forEach((_, topic) => themes.set(topic, getTopicTheme(topic, topicIdx++))));
+      const tile = (topic, list) => {
+        const done = list.filter(c => read.has(c.id)).length;
         return `
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-violet-200/75">${escapeHTML(cat)}</h3>
-              <span class="text-[11px] text-zinc-500 dark:text-violet-200/50">${topicNames.length} topics</span>
-            </div>
-            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              ${tilesHTML}
+          <button type="button" data-open-topic="${escapeHTML(topic)}" class="gpu-press panel rounded-2xl p-3.5 text-left flex flex-col justify-between min-h-[116px]">
+            <span class="flex items-start gap-2.5">
+              <span class="icon-box flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">${getTopicLogo(topic)}</span>
+              <span class="font-display text-[15px] font-bold leading-tight pt-1">${escapeHTML(topic)}</span>
+            </span>
+            <span class="block mt-3">
+              <span class="muted block text-xs mb-1.5">${done === list.length ? "All read" : `${done} of ${list.length} read`}</span>
+              <span class="bar block"><div style="width:${(done / list.length) * 100}%;background:${themes.get(topic).accent}"></div></span>
+            </span>
+          </button>`;
+      };
+
+      if (query) {
+        const topics = [];
+        grouped.forEach(t => t.forEach((list, topic) => { if (topic.toLowerCase().includes(query)) topics.push([topic, list]); }));
+        const rank = (c) => String(c.title).toLowerCase().includes(query) ? 0 : (String(c.tldr || "") + " " + (c.glossary || []).map(g => g.term).join(" ")).toLowerCase().includes(query) ? 1 : String(c.summary).toLowerCase().includes(query) ? 2 : 9;
+        const hits = cards.map(c => [rank(c), c]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
+        container.innerHTML = topics.length || hits.length ? `
+          ${topics.length ? `<div class="grid grid-cols-2 md:grid-cols-4 gap-3">${topics.map(x => tile(...x)).join("")}</div>` : ""}
+          <div class="space-y-2">${hits.map(cardRowHTML).join("")}</div>`
+          : `<div class="panel muted rounded-2xl p-8 text-center text-sm">Nothing found for "${escapeHTML(query)}". Try a shorter word.</div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = [...grouped].filter(([cat]) => !exploreCategory || cat === exploreCategory).map(([cat, topics]) => `
+        <div class="space-y-3">
+          <h3 class="font-display text-base font-bold">${escapeHTML(cat)}</h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${[...topics].map(x => tile(...x)).join("")}</div>
+        </div>`).join("");
+      lucide.createIcons();
+    }
+
+    function cardRowHTML(c) {
+      return `
+        <button type="button" data-jump-card="${escapeHTML(c.id)}" class="gpu-press panel w-full text-left rounded-2xl p-4">
+          <span class="muted flex items-center gap-1.5 text-xs font-semibold mb-1">${getTopicLogo(c.topic)} ${escapeHTML(c.topic)}</span>
+          <span class="block font-display text-[15px] font-bold leading-snug">${escapeHTML(c.title)}</span>
+          <span class="muted text-[13px] leading-relaxed line-clamp-2 mt-1">${escapeHTML(plainText(c.tldr || c.summary))}</span>
+        </button>`;
+    }
+
+    // =========================================================
+    // 7b. INTERVIEW Q&A (questions come from the cards themselves)
+    // =========================================================
+    let ivCache = { cards: null, items: [] };
+    let ivFilter = "all";
+    let ivMix = [];
+    function interviewItems() {
+      if (ivCache.cards !== state.library.cards) {
+        const items = [];
+        state.library.cards.forEach(c => (Array.isArray(c.interview) ? c.interview : []).forEach((x, i) => {
+          if (x && x.q && x.a) items.push({ id: `${c.id}#${i}`, q: x.q, a: x.a, card: c });
+        }));
+        items.sort((a, b) => a.card.topic === b.card.topic ? (Number(a.card.order) || 0) - (Number(b.card.order) || 0) : 0);
+        ivCache = { cards: state.library.cards, items };
+      }
+      return ivCache.items;
+    }
+    function qaHTML(x, showTopic) {
+      const known = state.knownQs.includes(x.id);
+      return `
+        <details class="qa panel rounded-2xl" data-qa="${escapeHTML(x.id)}">
+          <summary>
+            <span class="min-w-0 flex-1">
+              ${showTopic ? `<span class="muted block text-xs font-semibold mb-1">${escapeHTML(x.card.topic)}</span>` : ""}
+              <span class="block text-[15px] font-semibold leading-snug">${richText(x.q)}</span>
+            </span>
+            ${known ? `<i data-lucide="check" class="h-4 w-4 mt-0.5 shrink-0 text-emerald-500"></i>` : ""}
+            <i data-lucide="chevron-down" class="chev muted h-4 w-4"></i>
+          </summary>
+          <div class="px-3.5 pb-3.5">
+            <p class="text-[15px] leading-relaxed text-zinc-700 dark:text-violet-100/90">${richText(x.a)}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" data-known-q="${escapeHTML(x.id)}" class="gpu-press chip ${known ? "on" : ""}">${known ? "Known" : "I know this"}</button>
+              <button type="button" data-jump-card="${escapeHTML(x.card.id)}" class="gpu-press chip">Read the card</button>
             </div>
           </div>
-        `;
-      }).join("");
+        </details>`;
+    }
+    function renderInterview() {
+      const all = interviewItems();
+      const known = new Set(state.knownQs);
+      const topic = route.topic || "";
+      const mix = route.sub === "mix";
+      const query = document.getElementById("iv-search").value.trim().toLowerCase();
+      const body = document.getElementById("iv-body");
+      const backBtn = document.getElementById("iv-back");
+      backBtn.classList.toggle("hidden", !topic && !mix); backBtn.classList.toggle("flex", !!topic || mix);
+      document.getElementById("iv-title").textContent = mix ? "10 mixed questions" : topic || "Interview Q&A";
 
+      const passes = (x) => (ivFilter !== "often" || x.card.interviewFrequency === "High") && (ivFilter !== "todo" || !known.has(x.id)) &&
+        (!query || (x.q + " " + x.a + " " + x.card.topic).toLowerCase().includes(query));
+      document.getElementById("iv-filters").innerHTML = [["all", "All"], ["often", "Asked often"], ["todo", "Not known yet"]]
+        .map(([k, l]) => `<button type="button" data-iv-filter="${k}" class="chip ${ivFilter === k ? "on" : ""}">${l}</button>`).join("");
+      document.getElementById("iv-filters").classList.toggle("hidden", mix);
+
+      const scope = mix ? ivMix.map(id => all.find(x => x.id === id)).filter(Boolean) : topic ? all.filter(x => x.card.topic === topic) : all;
+      const list = mix && !query ? scope : scope.filter(passes);
+      const knownN = scope.filter(x => known.has(x.id)).length;
+      document.getElementById("iv-sub").textContent = mix ? "Answer out loud, then tap to check" : `${scope.length} questions · ${knownN} known`;
+
+      const empty = `<div class="panel muted rounded-2xl p-8 text-center text-sm">${query ? "No question matches. Try a shorter word." : "No questions here with this filter."}</div>`;
+      if (topic || mix || query) {
+        const shown = list.slice(0, 80);
+        body.innerHTML = shown.length ? shown.map(x => qaHTML(x, !topic)).join("") +
+          (list.length > shown.length ? `<p class="muted text-center text-[13px] py-2">Showing 80 of ${list.length}. Search to narrow it down.</p>` : "") : empty;
+      } else {
+        const byTopic = new Map();
+        list.forEach(x => { if (!byTopic.has(x.card.topic)) byTopic.set(x.card.topic, []); byTopic.get(x.card.topic).push(x); });
+        body.innerHTML = `
+          <button type="button" data-iv-mix="1" class="gpu-press w-full rounded-2xl p-4 text-left text-white" style="background:#6d4fd6">
+            <span class="flex items-center gap-3"><i data-lucide="shuffle" class="h-5 w-5 shrink-0"></i>
+            <span class="flex-1"><span class="block font-display text-[15px] font-bold">Practise 10 mixed questions</span>
+            <span class="block text-[13px] text-white/85 mt-0.5">Like a real interview: random topics</span></span></span>
+          </button>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${[...byTopic].map(([t, qs]) => {
+            const k = qs.filter(x => known.has(x.id)).length;
+            return `<button type="button" data-iv-topic="${escapeHTML(t)}" class="gpu-press panel flex items-center gap-3 rounded-2xl p-3.5 text-left">
+              <span class="icon-box flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">${getTopicLogo(t)}</span>
+              <span class="min-w-0 flex-1"><span class="block font-display text-[15px] font-bold truncate">${escapeHTML(t)}</span>
+              <span class="muted block text-[13px]">${qs.length} questions${k ? ` · ${k} known` : ""}</span></span>
+              <i data-lucide="chevron-right" class="muted h-4 w-4 shrink-0"></i></button>`;
+          }).join("")}</div>${byTopic.size ? "" : empty}`;
+      }
       lucide.createIcons();
+    }
+    function startMix() {
+      const known = new Set(state.knownQs), all = interviewItems();
+      let pool = all.filter(x => !known.has(x.id)); if (pool.length < 10) pool = [...all];
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const used = new Set();
+      ivMix = [...pool.filter(x => !used.has(x.card.topic) && used.add(x.card.topic)), ...pool].map(x => x.id).filter((id, i, a) => a.indexOf(id) === i).slice(0, 10);
+      document.getElementById("iv-search").value = "";
+      navigate({ view: "interview", sub: "mix" });
     }
 
     // =========================================================
@@ -1118,7 +1272,7 @@
         ? state.library.cards.filter(c => c.topic === activeTopicFilter).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
         : state.library.cards;
 
-      document.getElementById("feed-active-badge").textContent = activeTopicFilter || "Topic";
+      document.getElementById("feed-active-badge").textContent = activeTopicFilter || "All cards";
 
       if (deckCards.length === 0) {
         deckIndex = 0;
@@ -1158,6 +1312,8 @@
 
       counter.textContent = `${deckIndex + 1} / ${deckCards.length}`;
       const currentCard = deckCards[deckIndex];
+      document.getElementById("feed-progress").style.width = `${((deckIndex + 1) / deckCards.length) * 100}%`;
+      if (route.view === "swipe") { route = { ...route, cardId: currentCard.id }; history.replaceState(route, ""); }   // back returns to this card
       recordCardRead(currentCard.id);
       if (activeTopicFilter) {
         state.lastActiveTopic = activeTopicFilter;
@@ -1279,6 +1435,14 @@
     // =========================================================
     // 9. QUIZ HUB & RUNNER
     // =========================================================
+    function renderQuiz() {
+      if (route.sub !== "run" || !currentQuizSession) { currentQuizSession = null; renderQuizHub(); return; }
+      document.getElementById("quiz-hub-screen").classList.add("hidden");
+      document.getElementById("quiz-runner-screen").classList.toggle("hidden", !!currentQuizSession.finished);
+      document.getElementById("quiz-results-screen").classList.toggle("hidden", !currentQuizSession.finished);
+      if (!currentQuizSession.finished) renderQuizQuestion();
+    }
+
     function renderQuizHub() {
       document.getElementById("quiz-hub-screen").classList.remove("hidden");
       document.getElementById("quiz-runner-screen").classList.add("hidden");
@@ -1296,7 +1460,7 @@
         const stats = state.quizStats.byTopic[t];
         const acc = stats && stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : null;
         return `
-          <button type="button" data-start-topic-quiz="${escapeHTML(t)}" class="gpu-press glass-panel w-full flex items-center justify-between rounded-2xl p-3.5 text-left hover:border-violet-300/40 transition">
+          <button type="button" data-start-topic-quiz="${escapeHTML(t)}" class="gpu-press panel w-full flex items-center justify-between rounded-2xl p-3.5 text-left hover:border-violet-300/40 transition">
             <div class="flex items-center gap-3 min-w-0">
               <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#121216] border border-white/10">${getTopicLogo(t)}</div>
               <div class="min-w-0">
@@ -1332,11 +1496,7 @@
 
       pool = pool.sort(() => Math.random() - 0.5).slice(0, selectedQuizLength);
       currentQuizSession = { topicFilter, questions: pool, index: 0, score: 0, answered: false, missedTopics: new Set() };
-
-      document.getElementById("quiz-hub-screen").classList.add("hidden");
-      document.getElementById("quiz-results-screen").classList.add("hidden");
-      document.getElementById("quiz-runner-screen").classList.remove("hidden");
-      renderQuizQuestion();
+      navigate({ view: "quiz", sub: "run" });
     }
 
     function renderQuizQuestion() {
@@ -1352,7 +1512,7 @@
       s.answered = false;
 
       document.getElementById("quiz-options-container").innerHTML = q.options.map((opt, idx) => `
-        <button type="button" data-quiz-option="${idx}" class="quiz-opt-btn gpu-press w-full rounded-xl border border-white/15 bg-white/5 p-3.5 text-left text-xs sm:text-sm font-medium hover:border-violet-300/50 transition flex items-center gap-3">
+        <button type="button" data-quiz-option="${idx}" class="quiz-opt-btn gpu-press w-full rounded-xl border border-white/15 bg-white/5 p-3.5 text-left text-sm font-medium hover:border-violet-300/50 transition flex items-center gap-3">
           <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#121216] border border-white/10 text-[11px] font-bold text-violet-200">${String.fromCharCode(65 + idx)}</span>
           <span>${richText(opt)}</span>
         </button>
@@ -1374,8 +1534,8 @@
 
       document.querySelectorAll(".quiz-opt-btn").forEach((btn, idx) => {
         btn.disabled = true;
-        if (idx === q.answerIndex) btn.classList.add("border-emerald-400", "bg-emerald-500/15", "text-emerald-300");
-        else if (idx === chosenIdx && !isCorrect) btn.classList.add("border-rose-400", "bg-rose-500/15", "text-rose-300");
+        if (idx === q.answerIndex) { btn.classList.add("bg-emerald-500/15"); btn.style.borderColor = "#34d399"; }
+        else if (idx === chosenIdx && !isCorrect) { btn.classList.add("bg-rose-500/15"); btn.style.borderColor = "#fb7185"; }
         else btn.classList.add("opacity-45");
       });
 
@@ -1392,6 +1552,7 @@
 
     function finishQuiz() {
       const s = currentQuizSession;
+      s.finished = true;
       state.quizStats.totalTaken++;
       saveState();
       markTodayComplete("quiz");
@@ -1424,20 +1585,11 @@
       const items = state.library.cards.filter(c => ids.includes(c.id));
 
       if (items.length === 0) {
-        container.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-8 text-center text-xs text-violet-200/60">No ${activeSavedTab} cards yet.</div>`;
+        container.innerHTML = `<div class="col-span-full panel rounded-2xl p-8 text-center text-xs text-violet-200/60">No ${activeSavedTab} cards yet.</div>`;
         return;
       }
 
-      container.innerHTML = items.map(c => `
-        <button type="button" data-jump-card="${escapeHTML(c.id)}" class="gpu-press glass-panel w-full text-left rounded-2xl p-4 hover:border-violet-300/40 transition">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="flex items-center gap-1.5 text-[11px] font-bold">${getTopicLogo(c.topic)} ${escapeHTML(c.topic)}</span>
-            <span class="text-[10px] text-violet-200/50">${escapeHTML(c.category)}</span>
-          </div>
-          <h4 class="font-display text-sm font-bold">${escapeHTML(c.title)}</h4>
-          <p class="text-xs text-zinc-600 dark:text-violet-100/70 line-clamp-2 mt-1">${escapeHTML(plainText(c.tldr || c.summary))}</p>
-        </button>
-      `).join("");
+      container.innerHTML = items.map(cardRowHTML).join("");
       lucide.createIcons();
     }
 
@@ -1453,9 +1605,9 @@
         emailEl.textContent = state.user.email + " · Synced";
         btnText.textContent = "Sign out of Google";
       } else {
-        avatar.textContent = "G";
-        nameEl.textContent = "Guest Learner";
-        emailEl.textContent = "Progress saved locally";
+        avatar.textContent = "B/";
+        nameEl.textContent = "Your progress";
+        emailEl.textContent = "Saved on this device only";
         btnText.textContent = "Continue with Google";
       }
 
@@ -1490,14 +1642,13 @@
     document.addEventListener("click", (e) => {
       const navBtn = e.target.closest("[data-nav]");
       if (navBtn) {
-        switchView(navBtn.getAttribute("data-nav"));
+        navigate({ view: navBtn.getAttribute("data-nav") });
         return;
       }
 
       const topicBtn = e.target.closest("[data-open-topic]");
       if (topicBtn) {
-        activeTopicFilter = topicBtn.getAttribute("data-open-topic");
-        switchView("swipe");
+        openTopic(topicBtn.getAttribute("data-open-topic"));
         return;
       }
 
@@ -1505,8 +1656,26 @@
       if (jumpCard) {
         const cardId = jumpCard.getAttribute("data-jump-card");
         const card = state.library.cards.find(c => c.id === cardId);
-        activeTopicFilter = card ? card.topic : null;
-        switchView("swipe", cardId);
+        if (card) openTopic(card.topic, cardId);
+        return;
+      }
+
+      const catBtn = e.target.closest("[data-explore-cat]");
+      if (catBtn) { exploreCategory = catBtn.getAttribute("data-explore-cat"); renderExplore(); return; }
+      const ivTopic = e.target.closest("[data-iv-topic]");
+      if (ivTopic) { document.getElementById("iv-search").value = ""; navigate({ view: "interview", topic: ivTopic.getAttribute("data-iv-topic") }); return; }
+      const ivF = e.target.closest("[data-iv-filter]");
+      if (ivF) { ivFilter = ivF.getAttribute("data-iv-filter"); renderInterview(); return; }
+      if (e.target.closest("[data-iv-mix]")) { startMix(); return; }
+      const knownBtn = e.target.closest("[data-known-q]");
+      if (knownBtn) {
+        const id = knownBtn.getAttribute("data-known-q");
+        state.knownQs = state.knownQs.includes(id) ? state.knownQs.filter(x => x !== id) : [...state.knownQs, id];
+        saveState();
+        const box = knownBtn.closest("[data-qa]"), item = interviewItems().find(x => x.id === id);
+        const tmp = document.createElement("div"); tmp.innerHTML = qaHTML(item, !route.topic);
+        tmp.firstElementChild.open = !state.knownQs.includes(id);   // marking as known closes it, ready for the next one
+        box.replaceWith(tmp.firstElementChild); lucide.createIcons();
         return;
       }
 
@@ -1549,15 +1718,11 @@
     });
 
     document.getElementById("bento-continue-tile").addEventListener("click", () => {
-      if (state.lastActiveTopic) {
-        activeTopicFilter = state.lastActiveTopic;
-        switchView("swipe");
-      }
+      const topic = state.lastActiveTopic || (state.library.cards[0] || {}).topic;
+      if (topic) openTopic(topic, state.topicCursor[topic]);
     });
-    document.getElementById("bento-progress-tile").addEventListener("click", () => {
-      switchView("saved");
-      setSavedTab("read");
-    });
+    document.getElementById("iv-back").addEventListener("click", goBack);
+    document.getElementById("iv-search").addEventListener("input", renderInterview);
 
     document.getElementById("btn-swipe-prev").addEventListener("click", goPrevCard);
     document.getElementById("btn-swipe-next").addEventListener("click", goNextCard);
@@ -1567,15 +1732,15 @@
       if (e.key === "ArrowUp") { e.preventDefault(); goPrevCard(); }
     });
 
-    document.getElementById("btn-quick-quiz-hero").addEventListener("click", () => { switchView("quiz"); startQuiz(null); });
-    document.getElementById("btn-back-explore").addEventListener("click", () => switchView("explore"));
-    document.getElementById("btn-header-auth").addEventListener("click", () => switchView("profile"));
-    document.getElementById("btn-streak-pill").addEventListener("click", () => switchView("profile"));
+    document.getElementById("btn-quick-quiz-hero").addEventListener("click", () => { if (state.readCardIds.length) navigate({ view: "quiz" }); startQuiz(null); });
+    document.getElementById("btn-back-explore").addEventListener("click", goBack);
+    document.getElementById("btn-header-auth").addEventListener("click", () => navigate({ view: "profile" }));
+    document.getElementById("btn-streak-pill").addEventListener("click", () => navigate({ view: "profile" }));
     document.getElementById("explore-search").addEventListener("input", renderExplore);
 
     document.getElementById("btn-start-smart-quiz").addEventListener("click", () => startQuiz(null));
-    document.getElementById("btn-quit-quiz").addEventListener("click", renderQuizHub);
-    document.getElementById("btn-quiz-done").addEventListener("click", renderQuizHub);
+    document.getElementById("btn-quit-quiz").addEventListener("click", goBack);
+    document.getElementById("btn-quiz-done").addEventListener("click", goBack);
     document.getElementById("btn-quiz-retry").addEventListener("click", () => startQuiz(currentQuizSession ? currentQuizSession.topicFilter : null));
 
     document.getElementById("btn-next-question").addEventListener("click", () => {
@@ -1596,12 +1761,6 @@
     document.getElementById("tab-saved-mastered").addEventListener("click", () => setSavedTab("mastered"));
     document.getElementById("tab-saved-read").addEventListener("click", () => setSavedTab("read"));
 
-    document.getElementById("btn-google-signin").addEventListener("click", () => {
-      if (state.user) { state.user = null; showToast("Signed out"); }
-      else { state.user = { name: "Alex Dev", email: "alex.dev@gmail.com" }; showToast("Signed in with Google ✓"); }
-      saveState(); renderProfile();
-    });
-
     function applyTheme() {
       const html = document.documentElement;
       const knob = document.getElementById("theme-knob");
@@ -1613,8 +1772,8 @@
       saveState(); applyTheme();
     });
 
-    document.getElementById("btn-open-import").addEventListener("click", () => document.getElementById("modal-import").classList.remove("hidden"));
-    document.getElementById("btn-close-import").addEventListener("click", () => document.getElementById("modal-import").classList.add("hidden"));
+    document.getElementById("btn-open-import").addEventListener("click", () => navigate({ view: "profile", sub: "import" }));
+    document.getElementById("btn-close-import").addEventListener("click", goBack);
     document.getElementById("input-import-file").addEventListener("change", (e) => {
       const file = e.target.files[0]; if (!file) return;
       const r = new FileReader(); r.onload = (ev) => { document.getElementById("textarea-import-json").value = ev.target.result; }; r.readAsText(file);
@@ -1628,8 +1787,8 @@
             cards: Array.isArray(data.cards) ? data.cards : [],
             quizzes: Array.isArray(data.quizzes) ? data.quizzes : []
           };
-          saveLibrary(); saveState(); document.getElementById("modal-import").classList.add("hidden");
-          showToast(`Loaded ${state.library.cards.length} cards fresh!`); switchView("explore");
+          saveLibrary(); saveState(); 
+          showToast(`Loaded ${state.library.cards.length} cards fresh!`); navigate({ view: "explore" });
         } else {
           let addedCards = 0, addedQuizzes = 0;
           if (Array.isArray(data.cards)) {
@@ -1640,26 +1799,28 @@
             const qids = new Set(state.library.quizzes.map(q => q.id));
             data.quizzes.forEach(q => { if (q.id && !qids.has(q.id)) { state.library.quizzes.push(q); addedQuizzes++; } });
           }
-          saveLibrary(); saveState(); document.getElementById("modal-import").classList.add("hidden");
-          showToast(`Merged ${addedCards} cards & ${addedQuizzes} quizzes!`); switchView("explore");
+          saveLibrary(); saveState(); 
+          showToast(`Merged ${addedCards} cards & ${addedQuizzes} quizzes!`); navigate({ view: "explore" });
         }
       } catch (err) { showToast("Invalid JSON"); }
     });
 
     document.getElementById("btn-reset-progress").addEventListener("click", () => {
-      state.bookmarks = []; state.mastered = []; state.readCardIds = []; state.readTodayIds = [];
+      if (!confirm("Delete all your progress on this device? This cannot be undone.")) return;
+      state.bookmarks = []; state.mastered = []; state.knownQs = []; state.readCardIds = []; state.readTodayIds = [];
       state.lastActiveTopic = null; state.topicCursor = {};
       state.streak = { current: 0, longest: 0, completedDates: [] }; state.quizStats = { totalTaken: 0, byTopic: {} };
       saveState(); updateStreakUI(false); renderProfile(); showToast("Local progress reset");
     });
 
     // Init
+    if (!FIREBASE_READY) state.user = null;   // no login is set up, so never show an account as signed in
+    history.replaceState(route, "");
     applyTheme();
     updateStreakUI(false);
     renderExplore();
     lucide.createIcons();
 
-    const FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "" };
     let deferredInstallPrompt = null;
     const installBtn = document.getElementById("btn-install-pwa");
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -1693,7 +1854,8 @@
         syncErrorMsg = "Could not load cards.json (" + (e.message || "check JSON syntax or open via HTTPS") + ").";
       }
       if (activeView === "explore") renderExplore();
-      if (activeView === "quiz") renderQuizHub();
+      if (activeView === "quiz" && route.sub !== "run") renderQuizHub();
+      if (activeView === "interview") renderInterview();
       if (activeView === "saved") renderSaved();
     }
     if (FIREBASE_CONFIG.apiKey && window.firebase) {
@@ -1701,6 +1863,7 @@
       const auth = firebase.auth(), db = firebase.firestore();
       const googleBtn = document.getElementById("btn-google-signin");
       const newBtn = googleBtn.cloneNode(true);
+      newBtn.classList.remove("hidden"); newBtn.classList.add("flex");
       googleBtn.parentNode.replaceChild(newBtn, googleBtn);
       newBtn.addEventListener("click", async () => {
         if (auth.currentUser) { await auth.signOut(); state.user = null; saveState(); renderProfile(); showToast("Signed out"); }
