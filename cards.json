@@ -1125,139 +1125,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 1,
-      "title": "OOP and SOLID Principles in Java",
-      "summary": "Think of a car: you drive it using a steering wheel without knowing how the engine works. You can also replace its engine without redesigning the entire car. This is the kind of organization that **Object-Oriented Programming (OOP)** encourages.\n\nOOP organizes software around **objects**, which combine data (fields) and behaviour (methods). It solves the problem of managing large applications by dividing them into understandable, reusable components. Java implements four fundamental OOP principles. **Encapsulation** protects internal data by keeping fields private and exposing controlled methods. **Inheritance** lets a class reuse or extend another class using `extends`. **Polymorphism** allows different implementations to be used through the same parent type or interface. **Abstraction** exposes essential operations while hiding implementation details, commonly through interfaces and abstract classes.\n\nAn **interface** defines a contract that implementing classes must follow, while an **abstract class** can provide shared state, constructors and implemented methods. Prefer **composition over inheritance** when an object can achieve functionality by containing another object rather than becoming its specialized subtype.\n\nSOLID represents five design principles: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation and Dependency Inversion. They help create maintainable, testable and extensible applications.",
+      "title": "OOP and SOLID: How Java Code Is Organised",
+      "summary": "As a program grows, thousands of lines in one place become impossible to change safely. **OOP** solves this by splitting code into **objects**. Each object keeps its own data (fields) and the methods that use it.\n\nIt rests on four ideas:\n**Encapsulation:** hide data behind methods, so nobody can set a balance to -500.\n**Abstraction:** show what something does, not how.\n**Inheritance:** a class can build on another one.\n**Polymorphism:** one type, many versions. `pay()` works for both UPI and card.\n\n**SOLID** adds five habits. The two you will use most are \"one class, one job\" and \"depend on an interface, not on a specific class\".",
       "bullets": [
-        "**Encapsulation** protects internal state using private fields and controlled public methods.",
-        "**Inheritance** enables code reuse, while polymorphism allows different implementations through a common type.",
-        "**Abstraction** separates what an object does from how it performs that operation.",
-        "**Composition** is often safer than deep inheritance because components can be replaced independently.",
-        "**SOLID** improves maintainability by reducing coupling and giving classes clear responsibilities."
+        "In the example, adding card payments needs a new class. `Checkout` does not change at all.",
+        "Use an **interface** for a shared promise. Use an **abstract class** when related classes also share code or fields.",
+        "Prefer **composition** (an object *has* a helper) over long chains of inheritance. Parts are easier to swap than parents.",
+        "**SOLID** stands for Single responsibility, Open/closed, Liskov substitution, Interface segregation, Dependency inversion."
       ],
       "glossary": [
         {
-          "term": "Encapsulation",
-          "meaning": "Protecting object data by controlling access through methods."
-        },
-        {
-          "term": "Polymorphism",
-          "meaning": "Using one common type to represent different implementations."
-        },
-        {
-          "term": "Abstraction",
-          "meaning": "Exposing essential functionality while hiding implementation details."
+          "term": "Interface",
+          "meaning": "A list of methods that a class promises to provide."
         },
         {
           "term": "Composition",
-          "meaning": "Building an object by combining other objects."
+          "meaning": "Building an object out of other objects."
         },
         {
-          "term": "SOLID",
-          "meaning": "Five principles that encourage maintainable object-oriented software design."
+          "term": "Dependency inversion",
+          "meaning": "Depending on an interface, so that the real class can be swapped."
         }
       ],
-      "code": "// Demonstrates OOP and SOLID using payment processing\ninterface PaymentMethod {\n    void pay(double amount);\n}\n\nclass UpiPayment implements PaymentMethod {\n    public void pay(double amount) {\n        System.out.println(\"UPI paid: \" + amount);\n    }\n}\n\nclass PaymentService {\n    private final PaymentMethod method;\n\n    PaymentService(PaymentMethod method) {\n        this.method = method;\n    }\n\n    void checkout(double amount) {\n        method.pay(amount);\n    }\n}",
+      "code": "interface Payment {\n    void pay(double amount);\n}\n\nclass UpiPayment implements Payment {\n    public void pay(double amount) {\n        System.out.println(\"UPI: \" + amount);\n    }\n}\n\nclass Checkout {\n    private final Payment payment;\n\n    Checkout(Payment p) { payment = p; }\n\n    void finish(double amount) {\n        payment.pay(amount);\n    }\n}",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What are the four pillars of OOP? Can you explain them using a real Java example?",
-          "a": "The four pillars are encapsulation, inheritance, polymorphism and abstraction. For example, a `Payment` interface abstracts payment behaviour, different payment classes provide polymorphism, a specialized payment class can inherit shared functionality, and private fields with controlled methods provide encapsulation. Together, these principles organize code into reusable components. I would also avoid unnecessary inheritance when composition provides better flexibility."
+          "q": "What are the four pillars of OOP?",
+          "a": "Encapsulation, abstraction, inheritance and polymorphism. With payments: private fields are encapsulation, the `Payment` interface is abstraction, and `UpiPayment` and `CardPayment` working through that interface is polymorphism. A shared base class would be inheritance."
         },
         {
-          "q": "Why would you choose an interface over an abstract class in Java?",
-          "a": "I choose an interface when unrelated classes need to follow the same contract, such as different payment providers implementing `PaymentMethod`. A class can implement multiple interfaces, which avoids Java's single-class-inheritance limitation. I choose an abstract class when closely related classes need shared state, constructors or common implementation. The important distinction is contract versus shared base functionality."
-        },
-        {
-          "q": "What is composition over inheritance, and how would you apply SOLID in a payment application?",
-          "a": "Composition means an object contains another object to delegate functionality instead of inheriting all its behaviour. In a payment application, `PaymentService` can contain a `PaymentMethod` interface implementation. This supports Dependency Inversion and Open/Closed principles. It also makes testing easier because I can inject a mock implementation without changing the service itself."
+          "q": "When do you choose an interface over an abstract class?",
+          "a": "An interface when different classes only need to follow the same contract, since a class can implement many. An abstract class when closely related classes share fields or code, though a class can extend only one."
         }
       ],
       "tldr": "**OOP** groups data and the code that uses it into objects. **SOLID** is five habits that keep those objects easy to change.",
-      "analogy": "A car: you use the steering wheel and pedals without knowing how the engine works."
-    },
-    {
-      "id": "java-collections-overview-1",
-      "category": "Java Core",
-      "topic": "Core Java",
-      "level": "Beginner",
-      "difficulty": "Beginner",
-      "interviewFrequency": "High",
-      "order": 2,
-      "title": "Java Collections Framework and Internal Working",
-      "summary": "Imagine maintaining different storage systems: one for an ordered shopping list, one for unique membership numbers and another for tasks waiting in a queue. Java provides ready-made data structures for these situations through the **Collections Framework**.\n\nThe framework provides interfaces and implementations for storing and processing groups of objects. **List** maintains an ordered collection and allows duplicates. `ArrayList` uses a resizable array, making indexed access fast, while `LinkedList` uses linked nodes and supports efficient insertion or removal at its ends. **Set** stores unique elements. **Map** stores key-value pairs, where keys are unique. `HashMap` provides average constant-time lookup, `LinkedHashMap` preserves insertion order, and `TreeMap` maintains sorted keys. **Queue** generally processes elements in FIFO order, while **Deque** supports insertion and removal at both ends.\n\nA `HashMap` uses an internal array of **buckets**. A hash calculation helps determine the bucket for a key. If multiple keys reach the same bucket, a collision occurs and Java handles it using linked nodes or, under suitable conditions, balanced trees. The **load factor** determines when resizing happens; the default is typically `0.75`.\n\nIterators can be **fail-fast**, meaning structural modification during iteration may trigger `ConcurrentModificationException`. Use the iterator's own `remove()` method when removing elements during iteration.",
-      "bullets": [
-        "**List** allows duplicates and preserves element order, whereas Set enforces uniqueness.",
-        "**ArrayList** provides fast indexed access, while LinkedList uses nodes and supports efficient end operations.",
-        "**HashMap** provides average constant-time lookup, while TreeMap maintains sorted keys.",
-        "**HashMap collisions** are handled using bucket structures that can become balanced trees under suitable conditions.",
-        "**Fail-fast iterators** can throw `ConcurrentModificationException` when structural modifications happen unexpectedly."
-      ],
-      "glossary": [
-        {
-          "term": "Collection",
-          "meaning": "An object representing a group of individual elements."
-        },
-        {
-          "term": "HashMap",
-          "meaning": "A key-value data structure using hashing for efficient lookup."
-        },
-        {
-          "term": "Collision",
-          "meaning": "When multiple keys map to the same hash bucket."
-        },
-        {
-          "term": "Load factor",
-          "meaning": "The threshold ratio that helps determine when a hash table resizes."
-        },
-        {
-          "term": "Fail-fast",
-          "meaning": "An iterator detects certain unexpected structural modifications during iteration."
-        }
-      ],
-      "code": "// Demonstrates common Java collection implementations\nimport java.util.*;\n\nclass CollectionsExample {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>();\n        names.add(\"Alice\");\n        names.add(\"Bob\");\n\n        Set<String> unique = new HashSet<>(names);\n        Queue<String> queue = new LinkedList<>();\n        queue.offer(\"Task-1\");\n        queue.offer(\"Task-2\");\n\n        Map<Integer, String> users = new HashMap<>();\n        users.put(101, \"Alice\");\n        users.put(102, \"Bob\");\n\n        System.out.println(users.get(101));\n        System.out.println(queue.poll());\n    }\n}",
-      "codeLang": "java",
-      "interview": [
-        {
-          "q": "How would you choose between ArrayList, LinkedList, HashSet and HashMap in a real application?",
-          "a": "I choose `ArrayList` when I need ordered elements and frequent indexed access. I use `LinkedList` when deque operations are important, although an ArrayDeque is generally preferable for ordinary queue and stack operations. I use `HashSet` for uniqueness and `HashMap` for key-value lookups. The decision depends on access patterns, ordering requirements and whether duplicates are allowed."
-        },
-        {
-          "q": "Why is HashMap lookup typically O(1), and what happens when two keys have the same hash?",
-          "a": "HashMap calculates a hash from the key and uses it to locate a bucket in its internal array. Lookup is typically O(1) because the bucket can usually be accessed directly. When keys collide, Java checks entries within that bucket using hash and equality comparisons. Heavy collisions can cause a bucket to become a balanced tree, improving worst-case lookup behaviour."
-        },
-        {
-          "q": "You remove elements from an ArrayList inside a for-each loop. What can happen, and how would you fix it?",
-          "a": "Removing an element directly from the list while iterating with its fail-fast iterator can cause `ConcurrentModificationException`. I would use an explicit `Iterator` and call its `remove()` method. Alternatively, `removeIf()` is useful when removal depends on a predicate. This keeps structural modification coordinated with the collection's iteration mechanism."
-        }
-      ],
-      "tldr": "Collections are ready-made containers. Use a **List** for order, a **Set** for no duplicates, a **Map** for lookup by key, and a **Queue** for waiting lines.",
-      "analogy": "Kitchen storage: a rack keeps order, labelled jars find things by name, and a queue serves who came first."
-    },
-    {
-      "id": "java-comparable-comparator-1",
-      "category": "Java Core",
-      "topic": "Core Java",
-      "level": "Beginner",
-      "difficulty": "Beginner",
-      "interviewFrequency": "Medium",
-      "order": 3,
-      "title": "Comparable vs Comparator: Natural vs External Ordering, Contract, and Pitfalls",
-      "tldr": "`Comparable` gives a class its own default order. `Comparator` is a separate rule you pass in when you want a different order.",
-      "analogy": "A library shelves books by author by default, but you can ask for a list sorted by year.",
-      "summary": "Both interfaces express ordering, but they occupy different positions in the object's responsibility. Comparable`<T>` is implemented by the class itself (int `compareTo`(T other)) and defines the class's natural ordering — the single, canonical way to sort instances. Comparator`<T>` is external (int compare(T a, T b)) and lets callers define any number of alternative orderings without touching the class. **Comparable** answers 'how does an instance of this class line up against another by default?'; **Comparator** answers 'how does a caller want to sort these right now?'.\n\nUse Comparable when the class has an obvious canonical order that will not change: String is lexicographic, Integer is numeric, `LocalDate` is chronological. Use Comparator when you need alternate orderings (sort users by age, then name, then salary), when the class is third-party and you cannot modify it, or when the ordering is context-dependent. You may define many Comparators per class; you may define only one Comparable natural ordering per class. Sorting a list of Comparables uses `Collections.sort(list)` or `list.sort(null)`; sorting with a Comparator uses `list.sort(comparator)`.\n\nThe contract for both methods is similar: `compareTo` (and compare) must return a negative int if this < other, zero if this == other, positive if this > other. Both must be consistent with equals in the following sense: `a.compareTo(b)` == 0 should imply `a.equals(b)` == true. This is not a compiler-enforced rule, but violating it causes silent data loss in `TreeSet` and `TreeMap`, which use `compareTo`/compare — not equals — to determine duplicate keys. If your User class sorts by email in `compareTo` but equality is by ID in equals, adding two users with the same email but different IDs to a `TreeSet` will silently drop the second one, because the tree treats them as the same element.\n\nModern Comparator factory methods (Java 8+) remove most of the boilerplate. `Comparator.comparing(User::getName)` builds a comparator from a key extractor; `Comparator.comparingInt(User::getAge)` avoids autoboxing; .`thenComparing(...)` chains a secondary sort; .`reversed()` flips the entire comparator; Comparator.`nullsFirst`(`naturalOrder()`) and Comparator.`nullsLast`(`naturalOrder()`) handle nulls safely. The classic bug that every interviewer checks for is the subtraction idiom: (a, b) -> a - b overflows for int when the difference exceeds Integer.`MAX_VALUE` (for example, Integer.`MIN_VALUE` - Integer.`MAX_VALUE`). Always use Integer.compare(a, b) or Comparator.`comparingInt` instead. **A second trap**: Collections.sort is a stable sort (`TimSort` since Java 7), so tasks with `compare()` returning 0 retain their original input order — this matters when chaining sort operations (sort by name first, then by age, and you get name-order preserved within each age group).",
-      "bullets": [
-        "Comparable`<T>`.`compareTo(T)` defines natural ordering inside the class (one per class); Comparator`<T>`.compare(T, T) defines external ordering (many per class).",
-        "Use Comparable for canonical sorts (String, Integer, `LocalDate`); Comparator for alternate orderings and third-party classes.",
-        "**`TreeSet`/`TreeMap` use `compareTo`/compare, not equals** — inconsistent contracts silently merge unequal elements.",
-        "Java 8+ Comparator.comparing / `thenComparing` / reversed / `nullsFirst` replace verbose anonymous classes.",
-        "**Never use (a, b) -> a - b** — it overflows. Use Integer.compare or Comparator.`comparingInt`.",
-        "Collections.sort is stable (`TimSort`), so equal elements preserve input order across chained sorts."
-      ],
-      "glossary": [],
-      "code": "// Comparable: canonical ordering inside the class\nclass User implements Comparable<User> {\n    String name; int age;\n    @Override public int compareTo(User o) {\n        return Integer.compare(this.age, o.age);   // NOT this.age - o.age\n    }\n}\n\n// Comparator: external, chainable, reusable\nComparator<User> byAgeThenName = Comparator\n    .comparingInt(User::getAge)\n    .thenComparing(User::getName)\n    .reversed();\n\nusers.sort(byAgeThenName);\n\n// Overflow trap\nComparator<Integer> broken = (a, b) -> a - b;   // breaks near Integer.MIN/MAX\nComparator<Integer> fixed  = Integer::compare;\n\n// TreeSet uses compareTo, NOT equals\n// class User compareTo -> by email, equals -> by id\n// Two users with same email, different ids -> second silently NOT added",
-      "codeLang": "java",
-      "commonMistakes": [],
-      "interview": []
+      "analogy": "A car: you use the steering wheel and pedals without knowing how the engine works.",
+      "commonMistakes": []
     },
     {
       "id": "java-string-1",
@@ -1266,25 +1170,224 @@
       "level": "Beginner",
       "difficulty": "Beginner",
       "interviewFrequency": "Medium",
-      "order": 4,
-      "title": "String Immutability, the String Pool, and StringBuilder vs StringBuffer",
+      "order": 2,
+      "title": "Strings: Why They Never Change, and How to Compare Them",
       "tldr": "A Java `String` can never change. Every edit makes a new one, so use `StringBuilder` when building text in a loop.",
       "analogy": "A printed page: to change one word, you print a new page. `StringBuilder` is a whiteboard.",
-      "summary": "**String** is a final class in `java.lang` whose instances are immutable: once created, the character sequence cannot be changed. Any operation that looks like modification — concat, replace, substring, trim, `toUpperCase` — returns a new String object and leaves the original untouched. (Under the hood, since Java 9 String stores bytes rather than chars, using Latin-1 encoding when all characters fit in 1 byte to save memory; the external behavior is unchanged.) Immutability is not an accident — it is a deliberate design choice that unlocks several guarantees at once.\n\nFirst, thread safety for free: an immutable object can be shared across threads without any synchronization, because no thread can observe a half-modified state. Second, it enables **the String pool** (also called the intern pool), a JVM-managed cache of string literals. String literals like \"hello\" in source code are interned into this pool at class-load time, and identical literals across the codebase reference the same instance — a huge memory win for typical applications. Third, `hashCode` can be cached: String computes its hash once and stores it, making Strings exceptionally cheap as `HashMap` keys. Fourth, security: class names, connection URLs, file paths, and SQL strings cannot be tampered with after they are passed into a security-sensitive API.\n\nThe pool is where the == vs equals confusion originates. == compares references (are these the same object?), equals compares content (do these strings represent the same characters?). Because literals are interned, \"hello\" == \"hello\" is true — the compiler folds them to the same pooled instance. But new `String(\"hello\")` explicitly allocates a fresh heap object outside the pool; that reference is != the interned literal, even though equals returns true. Calling `s.intern()` forces a string to be added to (or looked up in) the pool and returns the canonical instance. The interview rule is simple: never use == to compare String contents; use equals (or `equalsIgnoreCase` if case-insensitive is desired).\n\nThe two mutable companions differ in synchronization. `StringBuilder` is not synchronized — it is the default choice for building strings in a single thread, and it is typically 5–10x faster than `StringBuffer` under contention. `StringBuffer` is synchronized (all its methods are) and is only needed when the same buffer is genuinely shared across threads. Concatenation with += in a loop is the classic performance bug: each iteration allocates a new String and copies all previous characters, giving `O(n²)` total work. The fix is to accumulate into a `StringBuilder` and call `toString()` once. (Note that in modern Java, single-statement concatenation like \"a\" + x + \"b\" is compiled efficiently via invokedynamic / `StringConcatFactory`, but the loop case still degrades quadratically.) A final, security-oriented trap: never store passwords in a String. Because strings are immutable and cached, the password stays in heap memory (and in heap dumps, and in swap) until the GC collects it, which could be a long time. Use char[] instead — you can zero out the array immediately after use with Arrays.fill(password, '\\0').",
+      "summary": "A `String` is **immutable**: once made, it cannot change. `name.toUpperCase()` does not edit `name`. It returns a **new** string.\n\nThis makes strings safe to share. Java uses that to save memory: identical text written in your code is stored once, in the **string pool**.\n\nThat leads to a famous trap. `==` asks \"is this the **same object**?\", while `equals()` asks \"is this the **same text**?\". Always use `equals()` for text.\n\nImmutability has one cost. Joining text in a loop copies everything again each time, which is very slow. Use a **`StringBuilder`**, which can be changed in place.",
       "bullets": [
-        "**String is immutable** — every 'modification' returns a new instance; safe to share across threads.",
-        "Immutability enables the String pool (interned literals), cached `hashCode`, and security guarantees.",
-        "== compares references, equals compares content. Literals are pooled; new `String(\"...\")` creates a fresh heap object.",
-        "`intern()` forces a string into the pool and returns the canonical instance.",
-        "**`StringBuilder`**: mutable, not thread-safe, fast. `StringBuffer`: mutable, synchronized, slower. Use `StringBuilder` by default.",
-        "**s += \"x\" in a loop is `O(n²)`** — each iteration allocates and copies. Use `StringBuilder`.",
-        "Passwords in String persist in heap until GC and appear in dumps; use char[] and zero it after use."
+        "`s.trim();` alone does nothing useful. You must keep the result: `s = s.trim();`",
+        "Adding to a string in a loop is `O(n²)`. `StringBuilder.append()` keeps it at `O(n)`.",
+        "`StringBuffer` is an older, thread-safe version. You rarely need it.",
+        "A single line such as `\"Hi \" + name` is fine. The problem is only loops."
       ],
-      "glossary": [],
-      "code": "// == vs equals\nString a = \"hello\";              // interned in pool\nString b = \"hello\";              // same pooled object\nString c = new String(\"hello\");  // fresh heap object, contents equal\n\na == b;      // true  (same pooled instance)\na == c;      // false (different objects)\na.equals(c); // true  (content comparison)\nc.intern() == a;  // true (forced to canonical)\n\n// Loop concat: O(n^2)\nString s = \"\";\nfor (int i = 0; i < 10_000; i++) s += \"x\";  // new String every iteration\n\n// Correct\nStringBuilder sb = new StringBuilder();\nfor (int i = 0; i < 10_000; i++) sb.append('x');\nString result = sb.toString();\n\n// Password: use char[]\nchar[] pwd = fetchPassword();\ntry {\n    authenticate(pwd);\n} finally {\n    Arrays.fill(pwd, '\\u0000');   // zero after use\n}",
+      "glossary": [
+        {
+          "term": "Immutable",
+          "meaning": "Cannot be changed after it is created."
+        },
+        {
+          "term": "String pool",
+          "meaning": "A shared store where Java keeps one copy of each text literal."
+        },
+        {
+          "term": "Literal",
+          "meaning": "Text written directly in code, such as `\"hello\"`."
+        }
+      ],
+      "code": "String a = \"hello\";\nString b = \"hello\";\nString c = new String(\"hello\");\n\na == b;        // true, same pooled object\na == c;        // false, different objects\na.equals(c);   // true, same text\n\nStringBuilder sb = new StringBuilder();\nfor (int i = 0; i < 10_000; i++) {\n    sb.append('x');\n}\nString result = sb.toString();",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "Why is `String` immutable in Java?",
+          "a": "So it can be shared safely between threads, stored once in the pool, and used as a map key whose hash never changes. It also stops a checked value, such as a file path, from being changed afterwards."
+        },
+        {
+          "q": "What is the difference between `String`, `StringBuilder` and `StringBuffer`?",
+          "a": "`String` never changes. `StringBuilder` can change and is fast, so it is the normal choice for building text. `StringBuffer` is the same idea with locking, and is rarely needed."
+        }
+      ]
+    },
+    {
+      "id": "java-equals-hashcode-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 3,
+      "title": "equals() and hashCode(): Why You Need Both",
+      "tldr": "If two objects are equal, they must have the same `hashCode`. Break this rule and a `HashMap` can lose your data.",
+      "analogy": "Post is sorted by postcode first, then by name. A wrong postcode means nobody checks the right street.",
+      "summary": "Two `User` objects with the same email look equal to you. To Java they are different, because by default `equals()` only checks whether they are **the same object**. Override `equals()` to define what \"the same\" means.\n\nBut a `HashMap` or `HashSet` searches in **two steps**:\n1. `hashCode()` picks the **bucket** to look in.\n2. `equals()` finds the exact match inside that bucket.\n\nIf you override only `equals()`, equal users get different hash codes and usually land in different buckets. Step 2 never compares them, so a `HashSet` keeps duplicates and `map.get()` returns `null`.\n\n**The rule: equal objects must have equal hash codes.** Always override both.",
+      "bullets": [
+        "The reverse is not required. Two different objects may share a hash code, and `equals()` then tells them apart.",
+        "Do not change a field used in `hashCode()` while the object is a map key. The map will look in the wrong bucket.",
+        "Use the **same fields** in both methods.",
+        "A **record** writes both methods for you, so it is ideal for simple data."
+      ],
+      "glossary": [
+        {
+          "term": "Hash code",
+          "meaning": "A number calculated from an object, used to pick a bucket."
+        },
+        {
+          "term": "Bucket",
+          "meaning": "One slot inside a hash map, holding zero or more entries."
+        },
+        {
+          "term": "Contract",
+          "meaning": "Rules that your method must follow for other code to work."
+        }
+      ],
+      "code": "class User {\n    private final String email;\n\n    User(String email) { this.email = email; }\n\n    @Override public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass())\n            return false;\n        return email.equals(((User) o).email);\n    }\n\n    @Override public int hashCode() {\n        return Objects.hash(email);\n    }\n}\n\n// Same result in one line:\nrecord UserRecord(String email) {}",
+      "codeLang": "java",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "What happens if you override `equals()` but not `hashCode()`?",
+          "a": "Equal objects get different hash codes, so hash collections look in different buckets. A `HashSet` can store duplicates and a `HashMap` can fail to find a key that is there."
+        },
+        {
+          "q": "Can two unequal objects have the same hash code?",
+          "a": "Yes. That is a collision, and it is allowed. The map keeps both in the same bucket and uses `equals()` to tell them apart. Many collisions only make it slower."
+        }
+      ]
+    },
+    {
+      "id": "java-collections-overview-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Collections: Choosing List, Set, Map or Queue",
+      "summary": "Java has ready-made containers, so you do not build your own. Pick one by asking **what you need to do**:\n\nKeep items in order, and allow repeats? **List**, usually `ArrayList`.\nNo duplicates? **Set**, usually `HashSet`.\nLook something up by a key? **Map**, usually `HashMap`.\nHandle items in arrival order? **Queue**, usually `ArrayDeque`.\n\nA `HashMap` finds a key in about one step. It turns the key into a number, which points to a **bucket**. When the map is 75% full, it doubles its size to stay fast.\n\nNeed order in a map or set? `LinkedHashMap` keeps the order you added things. `TreeMap` keeps keys sorted.",
+      "bullets": [
+        "`ArrayList` is the right list almost every time. `LinkedList` is rarely faster in practice.",
+        "`HashMap.get()` is `O(1)` on average. `TreeMap.get()` is `O(log n)`.",
+        "Two keys in the same bucket is a **collision**. Java keeps both, and turns a very crowded bucket into a tree.",
+        "**Common mistake:** removing from a list inside a for-each loop. It usually throws `ConcurrentModificationException`. Use `removeIf()`."
+      ],
+      "glossary": [
+        {
+          "term": "Bucket",
+          "meaning": "One slot inside a hash map."
+        },
+        {
+          "term": "Collision",
+          "meaning": "Two keys that land in the same bucket."
+        },
+        {
+          "term": "Load factor",
+          "meaning": "How full a map gets before it grows. The default is 0.75."
+        }
+      ],
+      "code": "List<String> cart = new ArrayList<>();\ncart.add(\"Pen\");\ncart.add(\"Pen\");           // allowed\n\nSet<String> tags = new HashSet<>();\ntags.add(\"sale\");\ntags.add(\"sale\");          // ignored\n\nMap<Integer, String> users = new HashMap<>();\nusers.put(101, \"Asha\");\nusers.get(101);            // \"Asha\"\n\nQueue<String> jobs = new ArrayDeque<>();\njobs.offer(\"job-1\");\njobs.poll();               // \"job-1\"\n\ncart.removeIf(x -> x.equals(\"Pen\"));",
+      "codeLang": "java",
+      "interview": [
+        {
+          "q": "How does `HashMap` work inside?",
+          "a": "It holds an array of buckets. The key's `hashCode()` picks the bucket and `equals()` finds the exact key in it. Collisions share a bucket, and a crowded bucket becomes a balanced tree. At 75% full, the array doubles."
+        },
+        {
+          "q": "You remove items from a list in a for-each loop and get an exception. Why?",
+          "a": "The loop uses an iterator that notices the list changed behind its back, so it throws `ConcurrentModificationException`. I would use `removeIf()`, or the iterator's own `remove()`."
+        }
+      ],
+      "tldr": "Collections are ready-made containers. Use a **List** for order, a **Set** for no duplicates, a **Map** for lookup by key, and a **Queue** for waiting lines.",
+      "analogy": "Kitchen storage: a rack keeps order, labelled jars find things by name, and a queue serves who came first.",
+      "commonMistakes": []
+    },
+    {
+      "id": "java-comparable-comparator-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "Medium",
+      "order": 5,
+      "title": "Comparable vs Comparator: Two Ways to Sort",
+      "tldr": "`Comparable` gives a class its own default order. `Comparator` is a separate rule you pass in when you want a different order.",
+      "analogy": "A library shelves books by author by default, but you can ask for a list sorted by year.",
+      "summary": "To sort users, Java must know which one comes first. There are two places to put that rule.\n\n**`Comparable`** goes **inside the class**. It is the one natural order, such as numbers from small to large. You write `compareTo()`.\n\n**`Comparator`** lives **outside the class**. You can have as many as you like: by age, by name, by salary. It also works for classes you cannot edit.\n\nBoth return a number: **negative** means the first comes earlier, **zero** means a tie, **positive** means it comes later. You seldom write that by hand, because `Comparator.comparing()` does it for you.",
+      "bullets": [
+        "Chain rules with `thenComparing()`: sort by age, and break ties by name.",
+        "**Common mistake:** `(a, b) -> a - b`. For very large or negative numbers it overflows and sorts wrongly. Use `Integer.compare(a, b)`.",
+        "`TreeSet` and `TreeMap` use this rule, not `equals()`, to spot duplicates. If it returns 0, the second item is not added.",
+        "`list.sort()` is **stable**: items that tie keep their earlier order."
+      ],
+      "glossary": [
+        {
+          "term": "Natural order",
+          "meaning": "The default order of a type, such as A to Z for text."
+        },
+        {
+          "term": "Stable sort",
+          "meaning": "A sort that keeps tied items in their original order."
+        }
+      ],
+      "code": "record User(String name, int age) {}\n\nList<User> users = new ArrayList<>(List.of(\n    new User(\"Ravi\", 30),\n    new User(\"Asha\", 25),\n    new User(\"Dev\", 30)));\n\nusers.sort(Comparator\n    .comparingInt(User::age)\n    .thenComparing(User::name));\n\n// Asha 25, Dev 30, Ravi 30",
+      "codeLang": "java",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "When do you use `Comparable` and when `Comparator`?",
+          "a": "`Comparable` when the class has one obvious order, such as dates. `Comparator` when I need several orders, or cannot change the class."
+        },
+        {
+          "q": "Why is `a - b` a bad comparator?",
+          "a": "The result can overflow an `int`. For example, a large positive minus a large negative number becomes negative, so the order is wrong. `Integer.compare()` avoids this."
+        }
+      ]
+    },
+    {
+      "id": "java-exceptions-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 6,
+      "title": "Exceptions: Handling What Goes Wrong",
+      "summary": "A file is missing, or a balance is too low. An **exception** stops the normal flow and jumps to code that can deal with the problem.\n\nThere are two kinds. **Checked** exceptions, such as `IOException`, must be caught or declared with `throws`. The compiler insists. **Unchecked** ones extend `RuntimeException`. They usually mean a bug, such as `NullPointerException`, and need no declaration.\n\nFiles and connections must always be closed, even after an error. **Try-with-resources** does this for you: anything opened inside `try (...)` is closed automatically.",
+      "bullets": [
+        "Catch an exception only where you can **do something useful**. Otherwise let it travel up.",
+        "**Common mistake:** an empty `catch {}`. The error disappears and the app carries on with wrong data.",
+        "When you wrap an exception, **pass the original as the cause**. Without it, you lose the real reason.",
+        "Never `return` inside `finally`. It hides the exception."
+      ],
+      "glossary": [
+        {
+          "term": "Checked exception",
+          "meaning": "One the compiler forces you to catch or declare."
+        },
+        {
+          "term": "Cause",
+          "meaning": "The original exception stored inside a new one."
+        },
+        {
+          "term": "Try-with-resources",
+          "meaning": "A `try` that closes what it opened."
+        }
+      ],
+      "code": "String firstLine(Path file) {\n    try (var reader = Files.newBufferedReader(file)) {\n        return reader.readLine();\n    } catch (IOException e) {\n        // keep e as the cause\n        throw new ReportException(\n            \"Cannot read \" + file, e);\n    }\n}   // reader is always closed\n\nclass ReportException extends RuntimeException {\n    ReportException(String msg, Throwable cause) {\n        super(msg, cause);\n    }\n}",
+      "codeLang": "java",
+      "interview": [
+        {
+          "q": "What is the difference between checked and unchecked exceptions?",
+          "a": "Checked ones must be caught or declared, and suit problems the caller might recover from, such as a missing file. Unchecked ones extend `RuntimeException` and usually point to a bug."
+        },
+        {
+          "q": "Why is try-with-resources better than closing in `finally`?",
+          "a": "It closes everything in the right order with less code. If the body and the close both fail, it keeps the first error and attaches the second as a suppressed exception, so nothing is hidden."
+        }
+      ],
+      "tldr": "Exceptions separate the normal path from error handling. Catch what you can fix, and use **try-with-resources** to close things safely.",
+      "analogy": "A fire alarm: it interrupts normal work, and someone who can act must respond.",
+      "commonMistakes": []
     },
     {
       "id": "java-generics-1",
@@ -1293,114 +1396,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 5,
-      "title": "Java Generics, Wildcards and Type Erasure",
-      "summary": "Imagine a storage box labelled for books. You can put books inside, but accidentally inserting a shoe should be rejected. **Generics** provide this kind of type restriction in Java, allowing reusable classes and methods while preserving compile-time type safety.\n\nWithout generics, collections commonly store `Object`, requiring explicit casts and risking `ClassCastException` at runtime. With `List<String>`, the compiler ensures that only strings are added and returns strings without manual casting. You can define generic classes such as `Box<T>` and generic methods such as `<T> void print(T value)`. The type parameter `T` represents a type supplied when using the class or method.\n\n**Bounded types** restrict acceptable types. For example, `T extends Number` accepts Number and its subclasses. Wildcards provide flexibility when working with unknown generic types. `? extends Number` is useful when reading values as Number, while `? super Integer` is useful when inserting Integer values into a collection. This is summarized by **PECS: Producer Extends, Consumer Super**. An extends collection produces values; a super collection consumes them.\n\nJava implements generics primarily through **type erasure**. Generic type information is mostly removed during compilation, with appropriate casts and bridge methods generated where needed. Consequently, you cannot normally create `new T()`, use primitive generic arguments, or check `instanceof List<String>`. Raw types bypass generic checks and can introduce runtime type errors, so avoid them in new code.\n\nType erasure replaces unbounded type parameters with `Object` and bounded parameters with their declared upper bound. The compiler inserts casts at call sites and can generate bridge methods to preserve polymorphism after erasure. Generic types are invariant: `List<Integer>` is not a subtype of `List<Number>`, even though Integer extends Number. This prevents unsafe insertion of other Number implementations. Wildcards provide controlled flexibility without changing that rule. Java also prohibits creating generic arrays directly because arrays are reified and covariant, whereas generic collections are erased and invariant.",
+      "order": 7,
+      "title": "Generics: Catching Type Mistakes Early",
+      "summary": "Without generics, a list could hold anything. You might add a number to a list of names and find out only when the app crashes.\n\nWith `List<String>`, the **compiler** refuses the number, and you get strings back without a cast. You can write your own generic types too: in `Box<T>`, `T` is a placeholder for whatever type the user picks.\n\nOne surprise: `List<Integer>` is **not** a `List<Number>`. If it were, someone could add a `Double` to your integers. To accept both, use a **wildcard**:\n\n`List<? extends Number>` when you only **read**.\n`List<? super Integer>` when you **add** integers.",
       "bullets": [
-        "**Generics** provide compile-time type safety and eliminate many unnecessary casts.",
-        "**Bounded types** restrict generic arguments using an upper bound such as `T extends Number`.",
-        "**PECS** means use extends when reading from a producer and super when writing to a consumer.",
-        "**Type erasure** explains why most generic type information is unavailable at runtime.",
-        "**Raw types** bypass compile-time generic checks and can introduce `ClassCastException`."
+        "Remember **PECS**: Producer `extends`, Consumer `super`. A list you read from *produces* values.",
+        "**Type erasure:** Java removes most generic types after compiling. So `new T()` and `x instanceof List<String>` on an `Object` do not work.",
+        "`<T extends Number>` limits `T`, so you may call number methods on it.",
+        "**Common mistake:** writing plain `List` with no type. That switches the checks off."
       ],
       "glossary": [
         {
           "term": "Type parameter",
-          "meaning": "A placeholder representing a type supplied when using a generic class or method."
-        },
-        {
-          "term": "Bounded type",
-          "meaning": "A generic type restricted to a specified superclass or interface."
+          "meaning": "The placeholder, such as `T`, that is filled in later."
         },
         {
           "term": "Wildcard",
-          "meaning": "A flexible generic type represented using the question mark."
+          "meaning": "`?`, meaning \"some type I do not name\"."
         },
         {
           "term": "Type erasure",
-          "meaning": "The compilation process that removes most generic type information."
-        },
-        {
-          "term": "PECS",
-          "meaning": "Producer Extends, Consumer Super, a guideline for choosing wildcard bounds."
+          "meaning": "Removing generic type details when the code is compiled."
         }
       ],
-      "code": "// Demonstrates generic classes, bounds and PECS\nimport java.util.*;\n\nclass Box<T> {\n    private T value;\n\n    void set(T value) {\n        this.value = value;\n    }\n\n    T get() {\n        return value;\n    }\n}\n\nclass GenericExample {\n    static <T extends Number> double sum(List<T> values) {\n        double total = 0;\n        for (T value : values) total += value.doubleValue();\n        return total;\n    }\n\n    static void copy(List<? extends Number> source,\n                     List<? super Number> target) {\n        target.addAll(source);\n    }\n}",
+      "code": "class Box<T> {\n    private T value;\n    void put(T v) { value = v; }\n    T get()       { return value; }\n}\n\nBox<String> box = new Box<>();\nbox.put(\"book\");\n// box.put(42);   <- does not compile\n\n// Reads any list of numbers\nstatic double sum(List<? extends Number> list) {\n    double total = 0;\n    for (Number n : list) {\n        total += n.doubleValue();\n    }\n    return total;\n}",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What is the difference between List<? extends Number> and List<? super Integer>?",
-          "a": "`List<? extends Number>` represents a list of some unknown Number subtype. I can safely read its elements as Number, but cannot safely insert an Integer because the actual list might be `List<Double>`. `List<? super Integer>` represents a list of Integer or one of its supertypes. I can safely insert Integer values, but reads return Object. This follows PECS."
+          "q": "Why can't you pass a `List<Integer>` to a method that takes `List<Number>`?",
+          "a": "Because that method could add a `Double` to it and break my integer list. If the method only reads, its parameter should be `List<? extends Number>`."
         },
         {
-          "q": "Why does Java use type erasure, and what limitations does it introduce?",
-          "a": "Java uses type erasure to implement generics while maintaining compatibility with older bytecode and the existing JVM type system. Most generic type parameters are removed during compilation. This means I cannot instantiate `new T()`, create generic arrays directly or check `instanceof List<String>`. The compiler instead inserts casts and generates bridge methods where necessary."
-        },
-        {
-          "q": "You receive List<Integer> but a method expects List<Number>. Why does Java reject it?",
-          "a": "Java generics are invariant, so `List<Integer>` cannot be assigned to `List<Number>`. Otherwise, the receiving method could insert a Double into a list intended for Integers. If the method only needs to read Number values, I would accept `List<? extends Number>`. If it needs to insert Integer values, I would use `List<? super Integer>`."
+          "q": "What is type erasure?",
+          "a": "The compiler checks generic types and then removes most of them, so old and new code can run together. As a result, a `List<String>` and a `List<Integer>` look the same at runtime."
         }
       ],
       "tldr": "**Generics** let one class work with many types while the compiler catches type mistakes. The type details are mostly erased at runtime.",
-      "analogy": "A labelled box: \"Books only\" stops you from putting shoes in before the box is sealed."
-    },
-    {
-      "id": "java-streams-1",
-      "category": "Java Core",
-      "topic": "Core Java",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 6,
-      "title": "Java Streams API and Functional Operations",
-      "summary": "Imagine processing 10,000 bank transactions. Instead of manually creating temporary lists, looping through every transaction and maintaining counters, you describe the operations you want performed. Java Streams provide this declarative approach to processing data.\n\nA **Stream** is a sequence of elements that supports aggregate operations without being a data structure itself. It typically starts with a source such as a collection, followed by **intermediate operations** and a **terminal operation**. Intermediate operations return another stream and are lazy, meaning they execute only when a terminal operation triggers processing. Examples include `filter()` for selecting elements and `map()` for transforming them. `flatMap()` transforms elements into streams and flattens them into one stream. Terminal operations include `collect()`, `reduce()`, `count()` and `forEach()`.\n\nFor example, filtering transactions above ₹10,000, extracting their amounts and calculating the total can be expressed using `filter()`, `map()` and `reduce()`. The `collect()` operation gathers results into a collection, while `groupingBy()` groups elements based on a classification function.\n\nStreams are generally **single-use**. After a terminal operation, the stream cannot be reused. Avoid modifying external variables inside stream operations because side effects make execution harder to understand and can cause concurrency problems. **Parallel streams** split processing across multiple threads using the common ForkJoinPool. They can improve CPU-intensive workloads but may perform worse for small datasets, blocking operations or order-sensitive logic.\n\nA stream pipeline can execute as a single traversal rather than creating an intermediate collection after every operation. The implementation can combine operations such as filtering and mapping through internal pipeline stages. Stateful operations such as `sorted()` and `distinct()` may require buffering or additional coordination. Parallel execution uses splitting through a Spliterator and combines partial results through reduction. A poorly designed reduction, shared mutable state or expensive splitting can eliminate parallel benefits. For parallel pipelines, prefer associative reduction operations and collectors designed for parallel execution. Avoid assuming that parallel execution preserves encounter order unless the operation and terminal behaviour explicitly require it.",
-      "bullets": [
-        "**Intermediate operations** such as `filter()` and `map()` are lazy until a terminal operation executes.",
-        "**Terminal operations** such as `collect()` and `reduce()` trigger the stream pipeline.",
-        "**FlatMap** is useful for flattening nested collections into a single sequence.",
-        "**GroupingBy** classifies elements into a Map based on a grouping function.",
-        "**Parallel streams** require careful consideration of shared state, ordering and workload size."
-      ],
-      "glossary": [
-        {
-          "term": "Stream",
-          "meaning": "A pipeline for processing sequences of data through operations."
-        },
-        {
-          "term": "Intermediate operation",
-          "meaning": "A lazy operation that transforms a stream into another stream."
-        },
-        {
-          "term": "Terminal operation",
-          "meaning": "An operation that triggers stream processing and produces a result."
-        },
-        {
-          "term": "Lazy evaluation",
-          "meaning": "Operations execute only when a terminal operation requires their results."
-        },
-        {
-          "term": "FlatMap",
-          "meaning": "Transforms elements into streams and combines them into one stream."
-        }
-      ],
-      "code": "// Demonstrates filtering, mapping, reduction and grouping\nimport java.util.*;\nimport java.util.stream.*;\n\nclass StreamExample {\n    public static void main(String[] args) {\n        List<Integer> amounts = List.of(5000, 12000, 18000, 7000);\n\n        int total = amounts.stream()\n            .filter(amount -> amount > 10000)\n            .mapToInt(Integer::intValue)\n            .sum();\n\n        Map<Boolean, List<Integer>> grouped = amounts.stream()\n            .collect(Collectors.groupingBy(amount -> amount > 10000));\n\n        List<Integer> doubled = amounts.stream()\n            .map(amount -> amount * 2)\n            .collect(Collectors.toList());\n\n        System.out.println(total);\n        System.out.println(grouped);\n    }\n}",
-      "codeLang": "java",
-      "interview": [
-        {
-          "q": "What is lazy evaluation in Java Streams, and why is it useful?",
-          "a": "Lazy evaluation means intermediate stream operations do not execute immediately when they are declared. They execute when a terminal operation, such as `collect()` or `count()`, consumes the stream. This allows the stream implementation to optimize processing, combine operations and avoid unnecessary work. For example, a filter and map can process elements in one pipeline traversal."
-        },
-        {
-          "q": "What is the difference between map() and flatMap()? Give a practical example.",
-          "a": "`map()` transforms each input element into exactly one output element, while `flatMap()` transforms each input into a stream and flattens those streams. For example, mapping a list of customers to their order lists produces nested lists. Using `flatMap(Customer::getOrders)` produces one stream containing all orders, which is useful for filtering or aggregating them together."
-        },
-        {
-          "q": "A parallel stream is slower than a sequential stream in production. Why might that happen?",
-          "a": "Parallel streams introduce splitting, scheduling, synchronization and result-combination overhead. For a small collection or inexpensive operation, this overhead can exceed the processing benefit. Blocking database or network calls can also occupy common ForkJoinPool workers. I would benchmark realistic workloads, avoid shared mutable state and use parallel execution only when the computation is sufficiently large and independently processable."
-        }
-      ],
-      "tldr": "**Streams** describe what to do with a collection, such as filter, map and collect. Nothing runs until a final step asks for a result.",
-      "analogy": "A factory belt: items pass through stations, but the belt starts only when someone orders the product."
+      "analogy": "A labelled box: \"Books only\" stops you from putting shoes in before the box is sealed.",
+      "commonMistakes": []
     },
     {
       "id": "java-optional-1",
@@ -1409,56 +1442,86 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 7,
-      "title": "Java Optional and Null-Safe Programming",
-      "summary": "Imagine receiving a parcel delivery request where the recipient's apartment number might be missing. Instead of returning an unclear blank value, the delivery system explicitly communicates that the apartment information may or may not exist. Java's **Optional** provides a similar way to represent potentially absent values.\n\nBefore Optional, methods frequently returned `null` when no result existed. Callers then had to remember to perform null checks, and forgetting them could produce `NullPointerException`. `Optional<T>` represents either a present value or an empty result. It makes the possibility of absence visible in the method's return type, encouraging callers to handle both situations.\n\n`Optional.of(value)` creates an Optional for a known non-null value. `Optional.ofNullable(value)` creates an empty Optional when the supplied value is null. `Optional.empty()` explicitly represents absence. Use `map()` to transform a present value and `flatMap()` when the transformation already returns another Optional. `orElse()` provides a default value, while `orElseGet()` accepts a supplier that calculates the default only when needed. This distinction matters when default creation is expensive or has side effects.\n\nOptional is primarily intended for return values. Avoid using it unnecessarily for entity fields, method parameters or collections. Calling `get()` without checking presence defeats its purpose and can throw `NoSuchElementException`. Methods such as `orElseThrow()`, `ifPresent()` and `orElseGet()` generally express intent more clearly.\n\nOptional is a value-based class, so applications should not depend on object identity or use Optional instances for synchronization. Its primary design purpose is to communicate possible absence through API return types. `orElse()` evaluates its argument before the method call, even when the Optional contains a value. Conversely, `orElseGet()` invokes its Supplier only when the value is absent. This becomes important when the fallback performs database calls or expensive object construction. Optional also provides primitive specializations such as `OptionalInt`, `OptionalLong` and `OptionalDouble` to avoid boxing primitive values.",
+      "order": 8,
+      "title": "Optional: Saying \"There May Be No Value\"",
+      "summary": "`findUser(999)` finds nobody. If it returns `null`, the caller may forget to check and get a `NullPointerException` later.\n\nReturn **`Optional<User>`** instead. The type itself says \"**this may be empty**\", so the caller has to decide what to do:\n\n`orElse(\"Guest\")` gives a default.\n`orElseThrow()` treats missing as an error.\n`map(User::name)` changes the value if it is there, and does nothing if it is not.\n`ifPresent(...)` runs only when there is a value.",
       "bullets": [
-        "**Optional** makes potentially missing return values explicit instead of silently returning null.",
-        "**ofNullable()** safely converts a potentially null reference into an empty or populated Optional.",
-        "**map()** transforms present values, while `flatMap()` avoids nested Optional results.",
-        "**orElse()** evaluates its fallback eagerly, whereas `orElseGet()` evaluates the supplier only when required.",
-        "**Optional.get()** without a presence check can throw `NoSuchElementException`."
+        "`orElse(x)` always works out `x`, even when it is not needed. For slow defaults, use `orElseGet(() -> ...)`.",
+        "Use `Optional` for **return values**. Avoid it for fields and method parameters.",
+        "For a list with no results, return an **empty list**, not an `Optional`.",
+        "**Common mistake:** calling `get()` without checking. It throws on an empty `Optional`."
       ],
       "glossary": [
         {
-          "term": "Optional",
-          "meaning": "A container representing a value that may or may not be present."
-        },
-        {
-          "term": "ofNullable",
-          "meaning": "Creates an Optional that becomes empty when the input is null."
-        },
-        {
-          "term": "map",
-          "meaning": "Transforms a present value into another value."
+          "term": "Supplier",
+          "meaning": "A small function that returns a value when asked, such as `() -> \"Guest\"`."
         },
         {
           "term": "flatMap",
-          "meaning": "Transforms a value into another Optional without nesting."
-        },
-        {
-          "term": "orElseGet",
-          "meaning": "Calculates a fallback value lazily when the Optional is empty."
+          "meaning": "Like `map`, for steps that already return an `Optional`."
         }
       ],
-      "code": "// Demonstrates Optional operations and lazy defaults\nimport java.util.*;\n\nclass OptionalExample {\n    static Optional<String> findUser(int id) {\n        if (id == 101) return Optional.of(\"Alice\");\n        return Optional.empty();\n    }\n\n    public static void main(String[] args) {\n        String name = findUser(101)\n            .map(String::toUpperCase)\n            .orElse(\"UNKNOWN\");\n\n        String result = findUser(999)\n            .orElseGet(() -> \"Guest\");\n\n        String email = findUser(101)\n            .flatMap(user -> Optional.of(user + \"@mail.com\"))\n            .orElseThrow();\n\n        System.out.println(name);\n        System.out.println(result);\n    }\n}",
+      "code": "Optional<String> findUser(int id) {\n    return Optional.ofNullable(users.get(id));\n}\n\nString name = findUser(101)\n    .map(String::toUpperCase)\n    .orElse(\"GUEST\");\n\n// Runs the query only if empty\nString other = findUser(999)\n    .orElseGet(() -> loadFromDatabase());",
       "codeLang": "java",
       "interview": [
         {
-          "q": "Why was Optional introduced in Java, and when should you use it?",
-          "a": "Optional was introduced to represent potentially absent return values explicitly and reduce accidental null handling errors. It encourages callers to choose what happens when a value is missing using methods such as `orElseThrow()` or `orElseGet()`. I primarily use it for method return types. I generally avoid Optional as an entity field, method parameter or unnecessary wrapper around every object."
+          "q": "What is the difference between `orElse()` and `orElseGet()`?",
+          "a": "`orElse()` works out its default every time, even if a value exists. `orElseGet()` runs its function only when the `Optional` is empty. That matters when the default needs a database call."
         },
         {
-          "q": "What is the difference between orElse() and orElseGet()? Which would you choose for an expensive fallback?",
-          "a": "`orElse()` evaluates its fallback argument eagerly, even when the Optional contains a value. `orElseGet()` receives a Supplier and evaluates it only when the Optional is empty. I choose `orElseGet()` when creating the fallback requires expensive processing, such as a database lookup or object construction. For a simple constant default, either is reasonable."
-        },
-        {
-          "q": "You have Optional<Optional<User>> returned from a service method. How would you simplify it?",
-          "a": "I would examine why the transformation produces a nested Optional. If the mapping function already returns an Optional, I would use `flatMap()` instead of `map()`. This combines the result into a single `Optional<User>`. It makes the API easier to consume and avoids repeated unwrapping. I would also check whether the original service design can be simplified."
+          "q": "When should you not use `Optional`?",
+          "a": "For fields, method parameters or collections. It is meant for return values that may be missing. An empty list already says \"nothing found\"."
         }
       ],
       "tldr": "`Optional` is a return type that says \"there may be no value here\". It makes callers deal with the missing case.",
-      "analogy": "A gift box with a \"may be empty\" label, so you check before you reach in."
+      "analogy": "A gift box with a \"may be empty\" label, so you check before you reach in.",
+      "commonMistakes": []
+    },
+    {
+      "id": "java-streams-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "level": "Intermediate",
+      "difficulty": "Intermediate",
+      "interviewFrequency": "High",
+      "order": 9,
+      "title": "Streams: Describe the Result, Not the Loop",
+      "summary": "You want the total of all payments above ₹10,000. With a loop, you write *how*: a counter, an `if`, an addition. With a **stream**, you write *what*: filter, then sum.\n\nA stream has three parts:\n1. A **source**, such as a list.\n2. **Middle steps**: `filter` keeps some items, `map` changes each one, `sorted` orders them.\n3. One **final step**, such as `sum`, `count` or `toList`.\n\nMiddle steps are **lazy**. Nothing runs until the final step asks for a result.",
+      "bullets": [
+        "`map` turns each item into one result. `flatMap` is for items that hold lists: customers with orders become one stream of orders.",
+        "`Collectors.groupingBy()` sorts items into groups, such as payments per city.",
+        "A stream works **once**. Using it again throws `IllegalStateException`.",
+        "**Common mistake:** using `parallelStream()` for speed everywhere. For small lists or network calls it is often slower."
+      ],
+      "glossary": [
+        {
+          "term": "Lazy",
+          "meaning": "Not run until the result is needed."
+        },
+        {
+          "term": "Intermediate operation",
+          "meaning": "A middle step that returns another stream."
+        },
+        {
+          "term": "Terminal operation",
+          "meaning": "The final step that starts the work and gives a result."
+        }
+      ],
+      "code": "record Payment(String city, int amount) {}\n\nint total = payments.stream()\n    .filter(p -> p.amount() > 10_000)\n    .mapToInt(Payment::amount)\n    .sum();\n\nMap<String, List<Payment>> byCity =\n    payments.stream()\n        .collect(Collectors.groupingBy(\n            Payment::city));\n\n// customers -> all their orders\nList<Order> all = customers.stream()\n    .flatMap(c -> c.orders().stream())\n    .toList();",
+      "codeLang": "java",
+      "interview": [
+        {
+          "q": "What is the difference between `map()` and `flatMap()`?",
+          "a": "`map()` gives one output per input. If each customer has a list of orders, `map` gives a stream of lists. `flatMap()` opens those lists into one stream of orders."
+        },
+        {
+          "q": "Why might a parallel stream be slower?",
+          "a": "Splitting the work and joining the results takes time, which small jobs never earn back. Parallel streams also share one common thread pool, so blocking calls can slow down other parts of the app."
+        }
+      ],
+      "tldr": "**Streams** describe what to do with a collection, such as filter, map and collect. Nothing runs until a final step asks for a result.",
+      "analogy": "A factory belt: items pass through stations, but the belt starts only when someone orders the product.",
+      "commonMistakes": []
     },
     {
       "id": "java-modern-features-1",
@@ -1467,56 +1530,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 8,
-      "title": "Modern Java Features from Java 14 to 21",
-      "summary": "Think of upgrading an old toolbox: instead of replacing everything, you add better tools that make common tasks simpler and safer. Java 14 through 21 introduced language improvements that reduce boilerplate and make code easier to understand.\n\n**Records**, finalized in Java 16, provide a concise way to model data carriers. A declaration such as `record User(String name, int age)` automatically provides a canonical constructor, accessors, `equals()`, `hashCode()` and `toString()`. Records are shallowly immutable: their component fields are final, but referenced mutable objects are not automatically made immutable.\n\n**Sealed classes**, finalized in Java 17, restrict which classes or interfaces may extend or implement a type using `permits`. They are useful when a domain has a controlled set of subtypes. Pattern matching for `instanceof`, finalized in Java 16, combines type checking and casting into one expression. **Switch expressions**, finalized in Java 14, return values and support clearer branching. Pattern matching for switch was finalized in Java 21, allowing type-based and guarded cases.\n\n**Text blocks**, finalized in Java 15, make multiline strings easier to write, especially SQL and JSON examples. **Local variable type inference** using `var`, introduced in Java 10, lets the compiler infer a local variable's static type from its initializer. It does not make Java dynamically typed.\n\nChoose these features when they improve clarity rather than using them simply because they are newer. Always check the Java version configured by your project's compiler, build tools and runtime.\n\nRecords are implicitly final and cannot extend arbitrary classes, although they can implement interfaces. Their generated accessors return component references directly, so mutable components require defensive copying when deep immutability matters. Sealed hierarchies can permit final, sealed or non-sealed direct subtypes, giving developers control over future extension. Pattern matching for switch supports exhaustiveness checks, particularly useful with sealed hierarchies, and can require a default branch for types whose hierarchy is not known to be exhaustive. Java 21 also finalized virtual threads, although they are a concurrency feature rather than one of the language features covered here.",
+      "order": 10,
+      "title": "Modern Java: Records, Sealed Types and Pattern Matching",
+      "summary": "Older Java needed a lot of typing for simple things. Newer versions fixed that.\n\nA **record** is a class that just holds data. One line gives you the constructor, accessors, `equals()`, `hashCode()` and `toString()`.\n\nA **sealed** type lists exactly which classes may extend it. The compiler then knows every possible case.\n\n**Pattern matching** checks a type and gives you a ready variable, with no cast.\n\nTogether they are powerful: a `switch` over a sealed type must cover every case. Add a new payment type, and the compiler shows you each `switch` that needs updating.",
       "bullets": [
-        "**Records** reduce boilerplate for data carriers and generate standard accessors and object methods.",
-        "**Sealed classes** restrict permitted subtypes and help model controlled domain hierarchies.",
-        "**Pattern matching** reduces repetitive casting after checking an object's type.",
-        "**Switch expressions** return values and make branching logic more concise and expressive.",
-        "**Text blocks** simplify multiline strings, while `var` infers local variable types at compile time."
+        "**Text blocks** (`\"\"\"`) hold multi-line text such as SQL or JSON.",
+        "`var` lets the compiler work out the type. The type is still **fixed**: after `var n = 10`, `n = \"ten\"` does not compile.",
+        "Record fields cannot be reassigned, but a list inside a record can still change. Copy it with `List.copyOf()` if that matters.",
+        "Versions: records in Java 16, sealed types in 17, pattern matching for `switch` in 21."
       ],
       "glossary": [
         {
           "term": "Record",
-          "meaning": "A concise Java class designed primarily to hold immutable data."
+          "meaning": "A short class for holding data that does not change."
         },
         {
-          "term": "Sealed class",
-          "meaning": "A class that restricts which types may extend it."
+          "term": "Sealed",
+          "meaning": "Only the listed classes may extend this type."
         },
         {
-          "term": "Pattern matching",
-          "meaning": "Combining type checking with variable binding in a single expression."
-        },
-        {
-          "term": "Text block",
-          "meaning": "A multiline string literal using triple quotation marks."
-        },
-        {
-          "term": "var",
-          "meaning": "A keyword that allows local variable type inference."
+          "term": "Accessor",
+          "meaning": "A method that reads a field, such as `last4()`."
         }
       ],
-      "code": "// Demonstrates modern Java language features\nrecord User(String name, int age) {}\n\nsealed interface Payment permits CardPayment, UpiPayment {}\nrecord CardPayment(String lastFourDigits) implements Payment {}\nrecord UpiPayment(String upiId) implements Payment {}\n\nclass ModernJavaExample {\n    static String describe(Object value) {\n        return switch (value) {\n            case String s -> \"Text: \" + s;\n            case Integer i -> \"Number: \" + i;\n            case null -> \"Missing\";\n            default -> \"Other type\";\n        };\n    }\n\n    public static void main(String[] args) {\n        var user = new User(\"Alice\", 25);\n        String json = \"\"\"\n            {\"name\":\"Alice\",\"age\":25}\n            \"\"\";\n    }\n}",
+      "code": "sealed interface Payment\n    permits Card, Upi {}\n\nrecord Card(String last4) implements Payment {}\nrecord Upi(String id) implements Payment {}\n\nString label(Payment p) {\n    return switch (p) {\n        case Card c -> \"Card \" + c.last4();\n        case Upi u  -> \"UPI \" + u.id();\n        // no default needed: all covered\n    };\n}",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What is a Java record, and how is it different from a normal class?",
-          "a": "A record is a concise class intended primarily for carrying data. Java generates its constructor, component accessors, `equals()`, `hashCode()` and `toString()`. Unlike a normal class, a record is implicitly final and its component fields are final. However, it only provides shallow immutability. I would use it for DTOs and value-oriented data models rather than objects requiring mutable lifecycle state."
+          "q": "How is a record different from a normal class?",
+          "a": "It is made for data. Its fields are final, the usual methods are written for you, and it cannot extend another class. I use it for DTOs and values, not for JPA entities, which must be able to change."
         },
         {
-          "q": "What problem do sealed classes solve, and when would you combine them with pattern matching?",
-          "a": "Sealed classes restrict which types can extend or implement a particular type. They are useful when a domain has a controlled set of alternatives, such as CardPayment and UpiPayment. Combining sealed hierarchies with pattern matching for switch allows clear type-specific handling. The compiler can also check whether the switch covers all permitted subtypes, reducing missing-case errors."
-        },
-        {
-          "q": "Does using var make Java dynamically typed? What happens if you assign another type later?",
-          "a": "No. `var` enables compile-time local variable type inference, not dynamic typing. The compiler determines the variable's type from its initializer. For example, `var count = 10` creates an int variable, and assigning a String later will fail compilation. It is useful when the inferred type is obvious, but explicit types are preferable when they improve readability."
+          "q": "Does `var` make Java dynamically typed?",
+          "a": "No. The compiler picks the type once from the first value and it never changes. It only saves typing."
         }
       ],
       "tldr": "Recent Java cuts repeated code. **Records** hold data, **sealed classes** limit subtypes, and **pattern matching** makes type checks shorter.",
-      "analogy": "A printed form replaces a letter you used to write by hand every time."
+      "analogy": "A printed form replaces a letter you used to write by hand every time.",
+      "commonMistakes": []
     },
     {
       "id": "java-annotations-reflection-1",
@@ -1525,114 +1576,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
-      "order": 9,
-      "title": "Java Annotations, Reflection and Dynamic Proxies",
-      "summary": "Imagine attaching labels to files: one label says a document is confidential, another says it must be reviewed. The labels do not perform the work themselves, but software can inspect them and decide what action to take. Java **annotations** work similarly by attaching metadata to classes, methods, fields and other program elements.\n\nBuilt-in annotations include `@Override`, `@Deprecated` and `@SuppressWarnings`. You can also create custom annotations using `@interface`. Two important meta-annotations control their behaviour. `@Retention` specifies how long an annotation remains available: `SOURCE` during compilation, `CLASS` in bytecode, or `RUNTIME` for reflection at runtime. `@Target` specifies where an annotation can be applied, such as a method, field, parameter or type.\n\n**Reflection** allows a program to inspect classes, constructors, methods and fields at runtime using APIs such as `Class`, `Method` and `Field`. Frameworks like Spring use reflection to discover annotated components, inspect dependencies and invoke methods. Lombok uses annotations differently: its compile-time annotation processing generates code such as getters and constructors during compilation.\n\nReflection provides flexibility but introduces costs and risks. Accessing private members can bypass encapsulation, and reflective invocation is generally less straightforward and can be slower than direct calls. `setAccessible(true)` attempts to enable access to otherwise inaccessible members, but Java module boundaries can restrict this operation.\n\n**Dynamic proxies** create runtime objects that intercept method calls and delegate them to an invocation handler. Frameworks can use proxies for transactions, security and logging without changing the original business class.\n\nJava dynamic proxies created through `Proxy.newProxyInstance()` implement one or more interfaces and route interface method calls through an `InvocationHandler`. They cannot directly subclass an arbitrary concrete class. Spring commonly uses JDK dynamic proxies for interface-based proxying and may use subclass-based proxies through other mechanisms. A common trap is self-invocation: when a method inside a proxied object calls another method on `this`, the call can bypass the proxy and therefore skip advice such as transactional interception. Reflection also interacts with the Java module system, where deep reflective access may require packages to be opened explicitly. Prefer ordinary method calls when runtime inspection is unnecessary.",
+      "order": 11,
+      "title": "Annotations and Reflection: How Frameworks Do Their Magic",
+      "summary": "You write `@Transactional` above a method, and a transaction appears. How?\n\nAn **annotation** is only a label. It does nothing by itself. **Reflection** lets a program look at its own classes while running: \"which methods have this label?\" The framework finds the label and acts on it.\n\nTo add behaviour, Spring often wraps your object in a **proxy**: a stand-in that does extra work, then calls your real method.\n\nThis explains a well-known trap. When a method calls another one on `this`, the call never leaves the object, so it **skips the proxy** and the annotation has no effect.",
       "bullets": [
-        "**@Retention** determines whether annotation information is available during compilation or at runtime.",
-        "**@Target** restricts where a custom annotation can be applied.",
-        "**Reflection** allows frameworks to inspect and invoke classes and methods dynamically.",
-        "**Lombok** commonly generates boilerplate through compile-time annotation processing rather than runtime reflection.",
-        "**Dynamic proxies** intercept method calls and enable cross-cutting behaviour such as transactions and security."
+        "`@Retention(RUNTIME)` keeps a label available while the app runs. Without it, reflection cannot see your annotation.",
+        "`@Target` says where a label may go, such as only on methods.",
+        "Lombok is different: it writes code **while compiling**, not with reflection at runtime.",
+        "Reflection is slower and skips compile-time checks. Leave it to frameworks where you can."
       ],
       "glossary": [
         {
           "term": "Annotation",
-          "meaning": "Metadata attached to Java program elements."
-        },
-        {
-          "term": "Retention",
-          "meaning": "Specifies how long an annotation remains available."
+          "meaning": "A label on code that tools can read."
         },
         {
           "term": "Reflection",
-          "meaning": "Allows inspection and interaction with program structures at runtime."
+          "meaning": "Looking at and using classes while the program runs."
         },
         {
-          "term": "Annotation processor",
-          "meaning": "A compile-time tool that processes annotations and can generate source code."
-        },
-        {
-          "term": "Dynamic proxy",
-          "meaning": "A runtime-generated object that intercepts method invocations."
+          "term": "Proxy",
+          "meaning": "A stand-in object that adds work before or after the real call."
         }
       ],
-      "code": "// Demonstrates custom annotations and runtime reflection\nimport java.lang.annotation.*;\nimport java.lang.reflect.*;\n\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.METHOD)\n@interface Audited {}\n\nclass AccountService {\n    @Audited\n    public void transfer() {\n        System.out.println(\"Transfer executed\");\n    }\n}\n\nclass ReflectionExample {\n    public static void main(String[] args) throws Exception {\n        Class<?> type = AccountService.class;\n        Object service = type.getDeclaredConstructor().newInstance();\n\n        for (Method method : type.getDeclaredMethods()) {\n            if (method.isAnnotationPresent(Audited.class)) {\n                System.out.println(\"Audited: \" + method.getName());\n                method.invoke(service);\n            }\n        }\n    }\n}",
+      "code": "@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.METHOD)\n@interface Audited {}\n\nclass AccountService {\n    @Audited\n    public void transfer() { }\n}\n\n// What a framework does:\nfor (Method m :\n        AccountService.class.getDeclaredMethods()) {\n    if (m.isAnnotationPresent(Audited.class)) {\n        System.out.println(m.getName());\n    }\n}   // prints: transfer",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What is the difference between SOURCE, CLASS and RUNTIME retention policies?",
-          "a": "`SOURCE` annotations exist only in source code and are discarded during compilation. `CLASS` annotations are stored in bytecode but are not necessarily available through runtime reflection. `RUNTIME` annotations remain accessible through reflection. I choose runtime retention for framework annotations that need runtime discovery, such as custom annotations used by Spring-style processing."
+          "q": "How does Spring make `@Transactional` work?",
+          "a": "At startup it finds the annotation using reflection and wraps the bean in a proxy. The proxy starts a transaction, calls the real method, then commits or rolls back."
         },
         {
-          "q": "How does Spring use annotations and reflection internally?",
-          "a": "Spring discovers components and configuration metadata by inspecting classes and their annotations. It uses reflection and other metadata mechanisms to identify constructors, methods, fields and dependencies. It can then create objects, inject dependencies and invoke lifecycle methods. For cross-cutting behaviour such as transactions, Spring can create proxies that intercept method calls and apply additional logic."
-        },
-        {
-          "q": "What happens if you use setAccessible(true) on a private field? Is it always allowed?",
-          "a": "It requests access to a member that normal Java access checks would restrict. This can allow reflective access to private fields or methods when module and security restrictions permit it. However, strong encapsulation in the Java module system can prevent deep reflection across closed packages. I would avoid relying on it unnecessarily because it weakens encapsulation and creates maintenance risks."
+          "q": "Why does `@Transactional` fail when called from the same class?",
+          "a": "The call goes through `this`, not through the proxy, so no transaction code runs. Moving the method to another bean fixes it."
         }
       ],
       "tldr": "**Annotations** are labels on code. **Reflection** lets frameworks read those labels while the program runs and act on them.",
-      "analogy": "Luggage tags: the tag does nothing by itself, but airport staff read it and send the bag to the right place."
-    },
-    {
-      "id": "java-exceptions-1",
-      "category": "Java Core",
-      "topic": "Core Java",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 10,
-      "title": "Java Exception Handling and Exception Design",
-      "summary": "Imagine withdrawing money from an ATM. If the account does not have enough balance, the application must communicate the problem instead of silently continuing with an incorrect transaction. Java exceptions provide a structured way to represent and handle abnormal situations.\n\nAn **exception** is an event that interrupts normal program execution. Java divides exceptions into checked and unchecked categories. **Checked exceptions** are verified by the compiler, so methods must catch them or declare them using `throws`. Examples include `IOException`. **Unchecked exceptions** extend `RuntimeException` and generally represent programming errors or conditions that callers are not required to handle explicitly, such as `NullPointerException` and `IllegalArgumentException`.\n\nUse `try-catch` to handle failures at an appropriate boundary. **Try-with-resources** automatically closes objects implementing `AutoCloseable`, making it useful for files, database resources and streams. Create custom exceptions when a domain-specific failure needs clear meaning, such as `InsufficientBalanceException`. When wrapping an exception, preserve the original cause using a constructor that accepts the cause. This creates an exception cause chain that helps debugging.\n\nAvoid swallowing exceptions with empty catch blocks or logging an error and pretending the operation succeeded. Also understand that `finally` generally executes when control leaves a try statement, but it can be skipped if the JVM terminates abruptly. A return statement inside `finally` can override an earlier return or suppress an exception.\n\nExceptions inside streams and worker threads require special attention because they can propagate differently from ordinary sequential method calls.\n\nWhen multiple exceptions occur during try-with-resources, an exception thrown by the resource-closing operation may become a suppressed exception, accessible through `getSuppressed()`. The primary exception remains the one thrown from the try body. In stream pipelines, checked exceptions cannot be thrown directly from standard functional interfaces such as `Function`, so developers often wrap them in unchecked exceptions or move handling into a dedicated method. Exceptions thrown by tasks submitted through an ExecutorService may be captured in a Future and become visible through `Future.get()`, often wrapped in `ExecutionException`. Exceptions from CompletableFuture pipelines are represented through exceptional completion and can be handled using methods such as `exceptionally()` or `handle()`. Avoid returning from `finally`, because it can override the original method outcome.",
-      "bullets": [
-        "**Checked exceptions** require handling or declaration, while unchecked exceptions do not impose that compiler requirement.",
-        "**Try-with-resources** automatically closes resources even when an exception occurs.",
-        "**Custom exceptions** communicate application-specific failures with meaningful names and context.",
-        "**Exception chaining** preserves the original cause when translating low-level failures into domain exceptions.",
-        "**Empty catch blocks** hide failures and can allow incorrect application behaviour to continue."
-      ],
-      "glossary": [
-        {
-          "term": "Checked exception",
-          "meaning": "An exception that must be caught or declared by the compiler."
-        },
-        {
-          "term": "Unchecked exception",
-          "meaning": "An exception that does not require explicit handling or declaration."
-        },
-        {
-          "term": "Try-with-resources",
-          "meaning": "A construct that automatically closes supported resources."
-        },
-        {
-          "term": "Exception chaining",
-          "meaning": "Preserving an original exception as the cause of another exception."
-        },
-        {
-          "term": "AutoCloseable",
-          "meaning": "An interface for objects that support automatic resource cleanup."
-        }
-      ],
-      "code": "// Demonstrates custom exceptions and resource handling\nimport java.io.*;\n\nclass InsufficientBalanceException extends Exception {\n    InsufficientBalanceException(String message) {\n        super(message);\n    }\n}\n\nclass AccountService {\n    void withdraw(double balance, double amount)\n            throws InsufficientBalanceException {\n        if (amount > balance) {\n            throw new InsufficientBalanceException(\n                \"Insufficient account balance\");\n        }\n    }\n}\n\nclass ExceptionExample {\n    public static void main(String[] args) {\n        try (BufferedReader reader = new BufferedReader(\n                new StringReader(\"Account data\"))) {\n            System.out.println(reader.readLine());\n        } catch (IOException exception) {\n            throw new RuntimeException(\"Unable to read account\", exception);\n        }\n    }\n}",
-      "codeLang": "java",
-      "interview": [
-        {
-          "q": "What is the difference between checked and unchecked exceptions? When would you create a custom exception?",
-          "a": "Checked exceptions must be caught or declared, whereas unchecked exceptions extend `RuntimeException` and do not require explicit handling by the compiler. I use checked exceptions when callers can reasonably recover from a failure and must be informed about it. I create custom exceptions when a domain-specific condition, such as insufficient account balance, needs meaningful identification and handling."
-        },
-        {
-          "q": "Why should you use try-with-resources instead of closing resources manually in finally?",
-          "a": "Try-with-resources automatically closes resources implementing `AutoCloseable`, even when the try block throws an exception. Manual cleanup in `finally` requires additional null checks and can accidentally hide the original exception. Try-with-resources also preserves closing failures as suppressed exceptions when another exception is already being propagated. It makes resource management safer and easier to read."
-        },
-        {
-          "q": "A developer catches an exception, logs it and continues. What problems can this create, and how should exceptions be handled?",
-          "a": "Swallowing an exception can make the application report success even though an operation failed. It can also leave partially updated data or hide the actual root cause. I would either recover meaningfully, propagate the exception or translate it into a domain-specific exception while preserving its cause. Logging should happen at an appropriate boundary without repeatedly logging the same failure."
-        }
-      ],
-      "tldr": "Exceptions separate the normal path from error handling. Catch what you can fix, and use **try-with-resources** to close things safely.",
-      "analogy": "A fire alarm: it interrupts normal work, and someone who can act must respond."
+      "analogy": "Luggage tags: the tag does nothing by itself, but airport staff read it and send the bag to the right place.",
+      "commonMistakes": []
     },
     {
       "id": "java-serialization-1",
@@ -1641,82 +1622,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
-      "order": 11,
-      "title": "Java Serialization, serialVersionUID and Security Risks",
-      "summary": "Imagine saving the state of a game so you can continue playing later. You need to convert the current objects into a format that can be stored and reconstructed. Java **serialization** provides a mechanism for converting an object graph into a byte stream, while deserialization reconstructs objects from that stream.\n\nA class normally participates in Java's built-in serialization mechanism by implementing the marker interface `Serializable`. A marker interface is an interface without methods that communicates special behaviour to the JVM and related APIs. You can use `ObjectOutputStream` to serialize an object and `ObjectInputStream` to deserialize it.\n\nThe field `serialVersionUID` identifies a serialized class version. When deserializing, Java compares the stored identifier with the class's current identifier. A mismatch generally results in `InvalidClassException`. Declaring an explicit `private static final long serialVersionUID` avoids relying on an automatically calculated identifier that can change when class structure changes.\n\nFields marked `transient` are excluded from the default serialization process. This is useful for temporary values or sensitive fields that should not be persisted through ordinary default serialization. Static fields are also not serialized as part of an object's instance state.\n\nNative Java deserialization has important **security risks**. Deserializing untrusted input can trigger unexpected object behaviour, including gadget-chain attacks involving classes available on the classpath. Never assume that implementing `Serializable` makes input safe. Prefer safer data interchange formats such as **JSON**, **Protocol Buffers (Protobuf)** or **Apache Avro** when communicating between services. These formats provide more explicit schemas and controlled data representations.\n\nJava serialization reconstructs objects through a mechanism that does not simply invoke their ordinary constructors. This is one reason deserializing untrusted data is particularly dangerous. A gadget chain is a sequence of existing class behaviours that an attacker can combine during deserialization to trigger unintended actions. Java provides `ObjectInputFilter` to restrict which classes, graph depth, array lengths and other characteristics are accepted during deserialization. Filtering is a defence-in-depth measure, not a reason to accept arbitrary untrusted serialized data. For distributed systems, schema-based formats such as Protobuf and Avro make compatibility and data evolution more explicit. JSON is widely interoperable but still requires input validation and safe deserialization configuration.",
+      "order": 12,
+      "title": "Serialization: Turning Objects into Bytes",
+      "summary": "Objects live in memory. To save one in a file or send it over a network, you must turn it into bytes. That is **serialization**. Turning the bytes back into an object is **deserialization**.\n\nJava has this built in: a class implements `Serializable` and Java does the rest. But it has a serious problem. Reading bytes **creates objects and can run code** along the way. If an attacker controls the bytes, they may be able to **run code on your server**.\n\nSo for messages between services, use **JSON**, **Protobuf** or **Avro**. They carry data only, and work with other languages.",
       "bullets": [
-        "**Serializable** enables objects to participate in Java's built-in serialization mechanism.",
-        "**serialVersionUID** helps detect incompatible changes between serialized and current class versions.",
-        "**Transient fields** are excluded from the default serialization process.",
-        "**Untrusted deserialization** can introduce serious security vulnerabilities through unexpected object construction and gadget chains.",
-        "**JSON, Protobuf and Avro** are common alternatives for exchanging structured data between services."
+        "Never use `readObject()` on data from users or other systems.",
+        "`transient` leaves a field out, which is right for passwords. After reading, it is `null` or `0`.",
+        "`serialVersionUID` is the class's version number. If it does not match the saved one, you get `InvalidClassException`.",
+        "Safer formats still need **validation**. Correct JSON can hold wrong values."
       ],
       "glossary": [
         {
-          "term": "Serializable",
-          "meaning": "A marker interface that enables Java's built-in object serialization mechanism."
-        },
-        {
-          "term": "Serialization",
-          "meaning": "Converting an object graph into a byte representation."
-        },
-        {
-          "term": "serialVersionUID",
-          "meaning": "An identifier used to check compatibility between serialized class versions."
-        },
-        {
           "term": "Transient",
-          "meaning": "A modifier that excludes a field from default serialization."
+          "meaning": "A field that built-in serialization skips."
         },
         {
-          "term": "Deserialization",
-          "meaning": "Reconstructing objects from a serialized representation."
+          "term": "Gadget chain",
+          "meaning": "Harmless classes that an attacker combines to run harmful code."
+        },
+        {
+          "term": "Protobuf",
+          "meaning": "A compact binary format with a fixed schema."
         }
       ],
-      "code": "// Demonstrates basic Java serialization and transient fields\nimport java.io.*;\n\nclass User implements Serializable {\n    private static final long serialVersionUID = 1L;\n\n    private String username;\n    private transient String password;\n\n    User(String username, String password) {\n        this.username = username;\n        this.password = password;\n    }\n}\n\nclass SerializationExample {\n    public static void main(String[] args) throws Exception {\n        User user = new User(\"alice\", \"secret\");\n\n        try (ObjectOutputStream output = new ObjectOutputStream(\n                new FileOutputStream(\"user.ser\"))) {\n            output.writeObject(user);\n        }\n    }\n}",
+      "code": "class Session implements Serializable {\n    private static final long\n        serialVersionUID = 1L;\n\n    String user;\n    transient String password; // not saved\n}\n\n// Preferred between services: JSON\nString json = mapper\n    .writeValueAsString(session);\nSession copy = mapper\n    .readValue(json, Session.class);",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What is Java serialization, and why do we declare serialVersionUID?",
-          "a": "Java serialization converts an object's state into a byte stream so it can be stored or transferred and later reconstructed. A class implements `Serializable` to participate in this mechanism. `serialVersionUID` identifies the serialized class version. During deserialization, Java compares the stored identifier with the current class identifier. An incompatible value typically causes `InvalidClassException`, so explicitly declaring it gives better version control."
+          "q": "Why is Java deserialization dangerous?",
+          "a": "Reading the bytes can trigger code in classes the app already has. Attackers chain these together to run commands. I would use JSON or Protobuf, and an `ObjectInputFilter` with a short allow-list if old code still needs it."
         },
         {
-          "q": "What happens to transient and static fields during Java serialization?",
-          "a": "Fields marked `transient` are excluded from default serialization, and static fields are not serialized as part of an individual object's state because they belong to the class. After default deserialization, transient fields receive their default JVM values unless custom restoration logic initializes them. I use transient for fields that should not be persisted through ordinary default serialization."
-        },
-        {
-          "q": "Why is Java deserialization considered dangerous, and what would you use instead for microservice communication?",
-          "a": "Deserializing untrusted Java object streams can trigger gadget chains that execute unexpected behaviour through classes available in the application. I avoid accepting arbitrary serialized objects from external sources. For microservice communication, I prefer JSON for straightforward interoperability or Protobuf and Avro when schema evolution and compact binary messages matter. I still validate incoming data and enforce appropriate deserialization controls."
+          "q": "What is `serialVersionUID` for?",
+          "a": "It marks the version of the class. Java compares the saved number with the current one and refuses a mismatch. Setting it yourself stops small edits from breaking old data."
         }
       ],
       "tldr": "**Serialization** turns an object into bytes and back. Never deserialize data you do not trust, because it can run harmful code.",
-      "analogy": "Flat-pack furniture: easy to ship and rebuild, but dangerous if a stranger swapped the parts."
-    },
-    {
-      "id": "java-equals-hashcode-1",
-      "category": "Java Core",
-      "topic": "Core Java",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 12,
-      "title": "equals() and hashCode(): The Contract, Why Both Are Mandatory, and How Violations Break Collections",
-      "tldr": "If two objects are equal, they must have the same `hashCode`. Break this rule and a `HashMap` can lose your data.",
-      "analogy": "Post is sorted by postcode first, then by name. A wrong postcode means nobody checks the right street.",
-      "summary": "Every class in Java inherits two methods from Object: `equals(Object)` and `hashCode()`. `equals()` answers 'is this object logically the same as that one?' and `hashCode()` returns an int that hash-based collections (`HashMap`, `HashSet`, `ConcurrentHashMap`) use to pick which bucket the object should live in. By default, `Object.equals()` is simply reference equality (the == operator), and `Object.hashCode()` is derived from the object's identity (often from a memory-address-derived value; the exact algorithm is JVM-specific). Both defaults are consistent with each other, but they describe identity, not logical equality — which is almost never what you want for a domain object like User or Order.\n\nThe contract that every Java class must honor is stated in the Object class Javadoc: (1) **equals** must be reflexive (`a.equals(a)` is true), symmetric (if `a.equals(b)` then `b.equals(a)`), transitive (if `a.equals(b)` and `b.equals(c)` then `a.equals(c)`), and consistent (repeated calls return the same result unless the object changes); (2) if `a.equals(b)` is true, then `a.hashCode()` must equal `b.hashCode()`; (3) the reverse is not required — two unequal objects may share the same `hashCode` (that is a collision, and hash-based collections handle it by chaining or treeifying within the bucket). If `a.equals(null)` is called, it must return false, not throw.\n\nThe most common violation in interviews and real code is overriding `equals()` without overriding `hashCode()`. Because `HashMap` and `HashSet` use `hashCode()` first to find the bucket and `equals()` second to identify the exact key, two objects that are 'equal' but produce different `hashCodes` will land in different buckets and never be found — `HashSet` will happily store duplicates, and `HashMap.get()` will return null even though the key logically exists. Overriding `hashCode()` without `equals()` is less obviously broken (lookups still work via reference equality), but it collapses objects into fewer buckets and degrades performance toward `O(n)` chains. Symmetry is fragile if you mix `getClass()` with instanceof across subclasses — a superclass using instanceof and a subclass using instanceof can each report the other as equal from one direction only. **The defensive rule is**: use `getClass()` (not instanceof) in equals unless you deliberately follow Liskov substitution across subclasses, and always override both methods together.\n\nA subtle real-world trap is using mutable fields in equals or `hashCode`. If a User object is added to a `HashMap` as a key, and later that User's email field (which participates in `hashCode`) is mutated, the object hashes into a different bucket on the next lookup — the entry is effectively lost. This is why map keys should be effectively immutable. Java records (Java 16+) auto-generate equals and `hashCode` based on all components, and using records for value objects eliminates a whole class of these bugs. If a developer asks 'why do we need to override both?', the strongest answer ties the contract to the two-stage lookup algorithm of hash collections: `hashCode` finds the neighborhood, equals finds the house.",
-      "bullets": [
-        "`equals()` decides logical equality; `hashCode()` gives hash-based collections an int bucket index. Both are inherited from Object with identity-based defaults.",
-        "**Contract**: if `a.equals(b)` then `a.hashCode()` == `b.hashCode()`; the reverse is not required because collisions are handled within the bucket.",
-        "**Overriding `equals()` without `hashCode()` breaks `HashMap`/`HashSet`** — equal objects land in different buckets and become unreachable.",
-        "Use `getClass()` (not instanceof) in equals to preserve symmetry across subclasses, unless deliberately following Liskov substitution.",
-        "**Never put mutable fields into equals/`hashCode` used as map keys** — mutation after insertion makes the entry unreachable.",
-        "Java 16+ records auto-generate equals and `hashCode` from components; prefer records for value types."
-      ],
-      "glossary": [],
-      "code": "// BROKEN: equals without hashCode\nclass User {\n    String email;\n    @Override public boolean equals(Object o) {\n        if (!(o instanceof User)) return false;\n        return email.equals(((User) o).email);\n    }\n    // hashCode() inherited from Object -> identity-based\n}\n// new HashSet<>(); add(u1); add(u2 with same email);\n// Both stored because they hash to different buckets\n\n// CORRECT\nclass User {\n    String email;\n    @Override public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        return Objects.equals(email, ((User) o).email);\n    }\n    @Override public int hashCode() {\n        return Objects.hash(email);\n    }\n}\n\n// MODERN (Java 16+)\nrecord User(String email) {}\n// equals and hashCode auto-generated from components",
-      "codeLang": "java",
-      "commonMistakes": [],
-      "interview": []
+      "analogy": "Flat-pack furniture: easy to ship and rebuild, but dangerous if a stranger swapped the parts.",
+      "commonMistakes": []
     },
     {
       "id": "cc-why-concurrency-1",
@@ -13307,15 +13250,31 @@
       "relatedCardId": "java-comparable-comparator-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A User class implements compareTo to sort by email, but equals() compares by id. You add two users with the same email but different ids to a TreeSet. What is the result?",
+      "question": "`User` is sorted by email in `compareTo()`. You add two users with the same email but different IDs to a `TreeSet`. What is stored?",
       "options": [
-        "TreeSet throws a ClassCastException at insertion",
-        "Only the first is stored",
-        "TreeSet falls back to hashCode() and stores both",
-        "Both are stored because equals() determines uniqueness"
+        "Only the first user",
+        "Both users",
+        "Only the second user",
+        "Neither user"
       ],
-      "answerIndex": 1,
-      "explanation": "TreeSet is a red-black tree that uses compareTo/compare to place elements and to detect duplicates. When compareTo returns 0, the element is treated as a duplicate and not added — even though equals() would return false. This is why the contract requires compareTo/compare to be consistent with equals. Full answer: Only the first is stored — TreeSet uses compareTo (returns 0) to detect duplicates, silently dropping the second.",
+      "answerIndex": 0,
+      "explanation": "`compareTo()` returns 0, so the `TreeSet` treats the second as a duplicate, whatever `equals()` says.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-java-comparable-comparator-1-n2",
+      "relatedCardId": "java-comparable-comparator-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "question": "You must sort a class from a library that you cannot edit. What do you use?",
+      "options": [
+        "`hashCode()`",
+        "`Comparable`",
+        "`equals()`",
+        "A `Comparator`"
+      ],
+      "answerIndex": 3,
+      "explanation": "`Comparable` must be written inside the class. A `Comparator` is separate, so it works with any class.",
       "level": "Beginner"
     },
     {
@@ -13323,15 +13282,15 @@
       "relatedCardId": "java-string-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "What is the result of `String a = \"hello\"; String b = new String(\"hello\"); System.out.println(a == b);`?",
+      "question": "What does this print? `String a = \"hello\"; String b = new String(\"hello\"); System.out.println(a == b);`",
       "options": [
-        "Compile error — you cannot compare Strings with ==",
-        "false — a is interned in the pool, b is a fresh heap object; == compares references",
-        "true — String overrides == to compare content",
-        "true — the compiler interns both strings to the same pool object"
+        "`true`, as both hold the same text",
+        "`false`, as they are two different objects",
+        "`true`, as `new` also uses the string pool",
+        "Nothing, as strings cannot be compared with `==`"
       ],
       "answerIndex": 1,
-      "explanation": "String literals like \"hello\" are interned into the JVM's string pool at compile/class-load time and reference the same instance across the codebase. new String(\"hello\") explicitly allocates a new object outside the pool. == compares references, so they are not equal. a.equals(b) returns true because content matches. You cannot override ==, so the \"true — String overrides == to compare…\" option is wrong.",
+      "explanation": "`new String()` always creates a separate object, and `==` compares objects, not text. `a.equals(b)` would be `true`.",
       "level": "Beginner"
     },
     {
@@ -13339,15 +13298,15 @@
       "relatedCardId": "java-string-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A developer builds a 10,000-character log line with `String s = \"\"; for (int i = 0; i < 10_000; i++) s += \"x\";` and it takes seconds. Why?",
+      "question": "A loop runs `s += \"x\"` 10,000 times and is slow. Why?",
       "options": [
-        "The JIT compiler does not optimize String operations, so the loop runs in the interpreter",
-        "Concatenation triggers a Full GC on every iteration",
-        "Each += allocates a new immutable String and copies all previous characters",
-        "String concatenation always uses the String pool, which is slow under load"
+        "Each step stores one more copy in the string pool",
+        "Strings are locked, so each step waits for a lock",
+        "The loop makes Java compile the code again each time",
+        "Every step copies the whole string into a new one"
       ],
-      "answerIndex": 2,
-      "explanation": "String is immutable: s += \"x\" is equivalent to s = new StringBuilder().append(s).append(\"x\").toString() (roughly). Each iteration creates a new String of growing length and copies the entire previous content, so total work is 1+2+3+...+n = O(n²). Use StringBuilder to accumulate in a mutable buffer. Full answer: Each += allocates a new immutable String and copies all previous characters — O(n²) total work.",
+      "answerIndex": 3,
+      "explanation": "Strings cannot change, so each `+=` builds a longer copy. The total work grows like n². `StringBuilder` adds to the same buffer.",
       "level": "Beginner"
     },
     {
@@ -13355,16 +13314,32 @@
       "relatedCardId": "java-equals-hashcode-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A developer overrides equals() on a User class to compare by email but forgets to override hashCode(), then adds 100 users to a HashSet and two of them share the same email. What happens at insertion?",
+      "question": "`User` overrides `equals()` to compare emails, but not `hashCode()`. You add two users with the same email to a `HashSet`. What usually happens?",
       "options": [
-        "Both are stored, because their default hash codes differ",
-        "The second is rejected with an IllegalStateException",
-        "Only the first is stored because HashSet falls back to equals() when hashes collide",
-        "Both are stored because HashSet compares by reference and sees them as different objects"
+        "The second one replaces the first",
+        "Java throws an exception",
+        "Only the first one is stored",
+        "Both are stored"
       ],
-      "answerIndex": 0,
-      "explanation": "HashSet uses a two-stage lookup: hashCode() finds the bucket, equals() finds the entry within it. Without overriding hashCode(), both users inherit Object's identity-based hashCode and hash to different buckets, so equals() is never consulted. Both are inserted, silently violating the Set's 'no duplicates' guarantee. The \"Only the first is stored because HashSet…\" option is wrong because with different hashCodes, equals is never even called. Full answer: Both are stored because HashSet falls back to identity hashCode() from Object, so 'equal' users hash to different buckets and both get inserted.",
-      "level": "Intermediate"
+      "answerIndex": 3,
+      "explanation": "The default hash codes differ, so the set looks in different buckets and `equals()` is never called.",
+      "level": "Beginner"
+    },
+    {
+      "id": "q-java-equals-hashcode-1-n2",
+      "relatedCardId": "java-equals-hashcode-1",
+      "category": "Java Core",
+      "topic": "Core Java",
+      "question": "A `User` is a key in a `HashMap`. You then change its email, which `hashCode()` uses. What happens to `map.get(user)`?",
+      "options": [
+        "The map moves the entry by itself",
+        "It returns the value as normal",
+        "It will probably return `null`",
+        "The entry is deleted from the map"
+      ],
+      "answerIndex": 2,
+      "explanation": "The entry stays in its old bucket, but the new hash code points elsewhere. Use keys that never change.",
+      "level": "Beginner"
     },
     {
       "id": "q-java-thread-basics-1",
@@ -18715,15 +18690,15 @@
       "relatedCardId": "java-oop-basics-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Which OOP principle allows different payment implementations to be used through the same interface?",
+      "question": "Checkout calls `pay()` without knowing if it is UPI or card. Which OOP idea is this?",
       "options": [
-        "Polymorphism allows different implementations to be accessed through a common type",
-        "Inheritance ensures every payment implementation has identical internal logic",
-        "Encapsulation prevents external classes from accessing implementation methods",
-        "Abstraction requires every payment implementation to use the same constructor"
+        "Encapsulation",
+        "Inheritance",
+        "Polymorphism",
+        "Composition"
       ],
-      "answerIndex": 0,
-      "explanation": "Polymorphism allows an interface reference to point to different implementing objects, with the appropriate implementation executing at runtime. Encapsulation protects internal state, but it does not provide this interchangeable behaviour.",
+      "answerIndex": 2,
+      "explanation": "One type, `Payment`, can stand for many classes, and Java runs the right `pay()` at runtime.",
       "level": "Beginner"
     },
     {
@@ -18731,15 +18706,15 @@
       "relatedCardId": "java-oop-basics-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Your PaymentService supports UPI today, and you need to add card payments without modifying its existing checkout logic. Which design is most appropriate?",
+      "question": "You must add card payments without touching the `Checkout` class. What do you do?",
       "options": [
-        "Add a large switch statement for every payment type",
-        "Inject a PaymentMethod interface implementation into PaymentService",
-        "Create a separate PaymentService subclass for every payment provider",
-        "Move all payment implementations into one static utility class"
+        "Write a `CardPayment` class that implements `Payment`",
+        "Copy `Checkout` and edit the copy for cards",
+        "Make the payment field public so it can be changed",
+        "Add an `if` for cards inside the `finish` method"
       ],
-      "answerIndex": 1,
-      "explanation": "Injecting a PaymentMethod implementation supports Dependency Inversion and Open/Closed principles. Adding every provider through a large switch statement couples the service to individual payment implementations and makes future extensions harder.",
+      "answerIndex": 0,
+      "explanation": "`Checkout` depends only on the interface, so a new class is enough. This is the open/closed idea: add code without editing working code.",
       "level": "Beginner"
     },
     {
@@ -18747,15 +18722,15 @@
       "relatedCardId": "java-collections-overview-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Which collection should you choose when you need unique elements and do not require insertion ordering?",
+      "question": "You need to store visitor emails and ignore repeats. Order does not matter. What fits best?",
       "options": [
-        "LinkedList stores unique elements while maintaining sorted order",
-        "HashMap stores individual values without requiring associated keys",
-        "HashSet stores unique elements without guaranteeing insertion order",
-        "ArrayList stores unique elements and automatically rejects duplicates"
+        "`HashMap`",
+        "`ArrayDeque`",
+        "`ArrayList`",
+        "`HashSet`"
       ],
-      "answerIndex": 2,
-      "explanation": "HashSet stores unique elements and does not guarantee insertion order. ArrayList permits duplicates, while LinkedList also permits duplicates and does not automatically sort its elements.",
+      "answerIndex": 3,
+      "explanation": "A set ignores duplicates. A list keeps them, and a map needs a value for every key.",
       "level": "Beginner"
     },
     {
@@ -18763,15 +18738,15 @@
       "relatedCardId": "java-collections-overview-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "You remove an element directly from an ArrayList inside a for-each loop. What is the likely outcome?",
+      "question": "You need a map whose keys are always sorted. What do you use?",
       "options": [
-        "The ArrayList converts itself into a LinkedList during iteration",
-        "The removed element is restored automatically when iteration finishes",
-        "The iterator automatically updates its internal position after every removal",
-        "A ConcurrentModificationException may occur because the list was structurally modified"
+        "`ConcurrentHashMap`",
+        "`TreeMap`",
+        "`HashMap`",
+        "`LinkedHashMap`"
       ],
-      "answerIndex": 3,
-      "explanation": "A for-each loop uses an iterator, and directly modifying the collection can invalidate its expected modification count. The iterator's own remove method or `removeIf()` is a safer approach.",
+      "answerIndex": 1,
+      "explanation": "`TreeMap` keeps keys sorted. `LinkedHashMap` keeps the order in which you added them, and `HashMap` promises no order.",
       "level": "Beginner"
     },
     {
@@ -18779,15 +18754,15 @@
       "relatedCardId": "java-generics-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "What does PECS mean when choosing wildcard bounds in Java generics?",
+      "question": "A method only reads numbers and must accept both `List<Integer>` and `List<Double>`. What is the right parameter type?",
       "options": [
-        "Producer Extends, Consumer Super",
-        "Producer Super, Consumer Extends",
-        "Parameter Extends, Collection Super",
-        "Producer Erasure, Consumer Safety"
+        "`List<? extends Number>`",
+        "`List<Number>`",
+        "`List<? super Number>`",
+        "`List<Object>`"
       ],
       "answerIndex": 0,
-      "explanation": "PECS means Producer Extends, Consumer Super. An extends wildcard is suitable when reading values from a producer, while a super wildcard allows inserting values into a consumer. Reversing these bounds misunderstands their variance behaviour.",
+      "explanation": "`extends` accepts a list of any number type and lets you read each item as a `Number`. `List<Number>` accepts only exactly that type.",
       "level": "Intermediate"
     },
     {
@@ -18795,15 +18770,15 @@
       "relatedCardId": "java-generics-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A method must accept List<Integer> and List<Double> but only read their values as Number. Which parameter type should it use?",
+      "question": "Why does `new T()` not compile inside a generic class?",
       "options": [
-        "List<? super Number> allows reading every element as Number",
-        "List<? extends Number> allows reading elements as Number",
-        "List<Number> accepts every list containing a Number subtype",
-        "List<Object> automatically accepts all generic collection types"
+        "The keyword `new` works only with primitive types",
+        "`T` is always an interface, which cannot be created",
+        "Generic classes are not allowed to create any objects",
+        "The real type of `T` is erased, so Java cannot build it"
       ],
-      "answerIndex": 1,
-      "explanation": "`List<? extends Number>` accepts lists whose element type extends Number and allows safe reading as Number. `List<Number>` is invariant and cannot directly accept `List<Integer>` or `List<Double>`.",
+      "answerIndex": 3,
+      "explanation": "After compiling, the class no longer knows what `T` was. A common fix is to pass in a `Supplier<T>` that creates it.",
       "level": "Intermediate"
     },
     {
@@ -18811,15 +18786,15 @@
       "relatedCardId": "java-streams-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "When does a Java Stream execute its intermediate operations?",
+      "question": "You write `list.stream().filter(...).map(...)` and nothing else. What runs?",
       "options": [
-        "Immediately when the first intermediate operation is declared",
-        "Only when the source collection is converted into an array",
-        "When a terminal operation consumes the stream",
-        "Whenever another intermediate operation is added to the pipeline"
+        "Both steps, but the result is thrown away",
+        "Only the filter step",
+        "Both steps, on another thread",
+        "Nothing, as there is no final step"
       ],
-      "answerIndex": 2,
-      "explanation": "Intermediate stream operations are lazy and execute when a terminal operation consumes the pipeline. Declaring `filter()` or `map()` alone does not process the elements, which is why the second option is incorrect.",
+      "answerIndex": 3,
+      "explanation": "Middle steps are lazy. They only describe the work until a final step such as `toList()` or `count()` starts it.",
       "level": "Intermediate"
     },
     {
@@ -18827,15 +18802,15 @@
       "relatedCardId": "java-streams-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "You have a List<Customer>, and each customer contains a List<Order>. You need one stream containing every order. Which operation should you use?",
+      "question": "Each customer has a list of orders. You need one stream of all orders. What do you use?",
       "options": [
-        "map() automatically combines every nested order list into one stream",
-        "filter() converts each customer into its individual order elements",
-        "reduce() always flattens nested collections without requiring a combining function",
-        "flatMap() transforms each customer's orders and flattens them into one stream"
+        "`peek()`",
+        "`flatMap()`",
+        "`filter()`",
+        "`map()`"
       ],
-      "answerIndex": 3,
-      "explanation": "`flatMap()` converts each customer into a stream of orders and flattens the resulting streams. `map()` would produce a stream of order lists instead of one stream containing individual orders.",
+      "answerIndex": 1,
+      "explanation": "`flatMap()` opens each customer's list and joins them together. `map()` would give you a stream of lists.",
       "level": "Intermediate"
     },
     {
@@ -18843,15 +18818,15 @@
       "relatedCardId": "java-optional-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "What is the primary purpose of Optional in Java?",
+      "question": "Your default value needs a slow database query. Which method avoids running it when it is not needed?",
       "options": [
-        "To represent a value that may be present or absent",
-        "To replace all Java collection implementations",
-        "To make every object immutable at runtime",
-        "To prevent every possible NullPointerException automatically"
+        "`of()`",
+        "`get()`",
+        "`orElse()`",
+        "`orElseGet()`"
       ],
-      "answerIndex": 0,
-      "explanation": "Optional explicitly represents a potentially absent value and encourages callers to handle that possibility. It does not automatically prevent every NullPointerException, especially when null values are still passed elsewhere in the application.",
+      "answerIndex": 3,
+      "explanation": "`orElseGet()` takes a function and runs it only when there is no value. `orElse()` needs its default ready before the call.",
       "level": "Intermediate"
     },
     {
@@ -18859,15 +18834,15 @@
       "relatedCardId": "java-optional-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A database lookup should happen only when an Optional is empty. Which method is the better choice?",
+      "question": "What does `Optional.empty().get()` do?",
       "options": [
-        "get() automatically performs the database lookup when no value exists",
-        "orElseGet() evaluates the supplied fallback only when the Optional is empty",
-        "map() evaluates its transformation only when the Optional is empty",
-        "orElse() always evaluates the fallback only when the Optional is empty"
+        "Throws `NoSuchElementException`",
+        "Returns an empty string",
+        "Waits until a value arrives",
+        "Returns `null`"
       ],
-      "answerIndex": 1,
-      "explanation": "`orElseGet()` invokes its Supplier only when the Optional is empty, making it suitable for expensive fallback operations. `orElse()` evaluates its argument eagerly, even when the Optional already contains a value.",
+      "answerIndex": 0,
+      "explanation": "There is nothing to return, so it throws. Use `orElse()`, `orElseGet()` or `orElseThrow()`, which show what you intend.",
       "level": "Intermediate"
     },
     {
@@ -18875,15 +18850,15 @@
       "relatedCardId": "java-modern-features-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Which Java feature is designed to reduce boilerplate when creating simple data carrier classes?",
+      "question": "You add a third class to a sealed `Payment` type. A `switch` without `default` handles only two. What happens?",
       "options": [
-        "Text blocks automatically convert classes into immutable objects",
-        "Sealed classes automatically generate constructors for every subtype",
-        "Records automatically generate common data-oriented methods and accessors",
-        "Var automatically generates getters and setters for class fields"
+        "Java picks the first case for the new type",
+        "The sealed type removes the new class again",
+        "The code does not compile until you handle it",
+        "The new type is silently ignored at runtime"
       ],
       "answerIndex": 2,
-      "explanation": "Records generate a canonical constructor, accessors and standard object methods such as `equals()`, `hashCode()` and `toString()`. Sealed classes control inheritance, while text blocks and var solve different language problems.",
+      "explanation": "The compiler knows every allowed type, so it reports the missing case. That is the main benefit of sealed types.",
       "level": "Intermediate"
     },
     {
@@ -18891,15 +18866,15 @@
       "relatedCardId": "java-modern-features-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "You declare `var count = 10` and later attempt `count = \"ten\"`. What happens?",
+      "question": "What does a record NOT protect you from?",
       "options": [
-        "The variable changes its type when the new value is assigned",
-        "Compilation succeeds because var supports dynamic typing",
-        "Java automatically converts the String into an Integer",
-        "Compilation fails because var infers a fixed int type"
+        "Another class extending it",
+        "Changes to a list stored inside it",
+        "Someone giving its field a new value",
+        "Forgetting to write `equals()`"
       ],
-      "answerIndex": 3,
-      "explanation": "`var` performs compile-time type inference, so the compiler determines that count is an int. Java remains statically typed, and assigning a String to that variable produces a compilation error.",
+      "answerIndex": 1,
+      "explanation": "Records are only shallowly immutable. The field always points to the same list, but the list's contents can still change.",
       "level": "Intermediate"
     },
     {
@@ -18907,15 +18882,15 @@
       "relatedCardId": "java-annotations-reflection-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Which annotation retention policy allows an annotation to be inspected using reflection at runtime?",
+      "question": "Your custom annotation cannot be found by reflection at runtime. What is the likely cause?",
       "options": [
-        "RetentionPolicy.RUNTIME",
-        "RetentionPolicy.COMPILE",
-        "RetentionPolicy.SOURCE",
-        "RetentionPolicy.CLASS"
+        "It was placed on a public method",
+        "Annotations can never be read at runtime",
+        "It is missing `@Retention(RetentionPolicy.RUNTIME)`",
+        "The class has more than one method"
       ],
-      "answerIndex": 0,
-      "explanation": "`RetentionPolicy.RUNTIME` preserves annotation metadata so reflection can inspect it while the application runs. SOURCE annotations disappear during compilation, while CLASS annotations are stored in bytecode without requiring runtime reflective availability.",
+      "answerIndex": 2,
+      "explanation": "By default an annotation is kept in the class file but is not visible to reflection. `RUNTIME` retention makes it visible.",
       "level": "Intermediate"
     },
     {
@@ -18923,15 +18898,15 @@
       "relatedCardId": "java-annotations-reflection-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A Spring service uses a transactional annotation, but the transaction is not applied when one method calls another method on the same object. What is a likely reason?",
+      "question": "What does an annotation do if no tool or framework reads it?",
       "options": [
-        "Reflection automatically disables transactions for private fields",
-        "Self-invocation bypasses the proxy that normally intercepts transactional method calls",
-        "The Serializable interface is required for transactional method interception",
-        "Runtime annotations cannot be inspected on methods with parameters"
+        "It throws an exception",
+        "It runs once at startup",
+        "It makes the method private",
+        "Nothing"
       ],
-      "answerIndex": 1,
-      "explanation": "Spring's proxy-based transaction interception happens when calls pass through the proxy. A method calling another method through `this` can bypass that proxy, so the transactional advice is not applied. Runtime annotations alone do not intercept method calls.",
+      "answerIndex": 3,
+      "explanation": "It is only a label. The behaviour always comes from whatever reads it, such as the compiler or Spring.",
       "level": "Intermediate"
     },
     {
@@ -18939,47 +18914,47 @@
       "relatedCardId": "java-exceptions-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "Which statement correctly describes checked exceptions in Java?",
+      "question": "Which exception must you catch or declare?",
       "options": [
-        "They can only occur inside try-with-resources blocks",
-        "They always extend RuntimeException",
-        "They must be caught or declared using throws",
-        "They are ignored by the Java compiler"
+        "`IllegalArgumentException`",
+        "`NullPointerException`",
+        "`IOException`",
+        "`ArithmeticException`"
       ],
       "answerIndex": 2,
-      "explanation": "Checked exceptions must be handled or declared by the method using `throws`. RuntimeException subclasses are unchecked, which means they do not impose the same compiler requirement.",
-      "level": "Intermediate"
+      "explanation": "`IOException` is checked. The other three extend `RuntimeException`, so the compiler does not force you to handle them.",
+      "level": "Beginner"
     },
     {
       "id": "q-java-exceptions-1-2",
       "relatedCardId": "java-exceptions-1",
       "category": "Java Core",
-      "question": "You are reading a file and an exception occurs while processing it. Which approach ensures the resource is closed automatically?",
-      "options": [
-        "Create a new thread to close the file eventually",
-        "Use an empty catch block after opening the file",
-        "Return directly from the finally block after reading",
-        "Use try-with-resources with a resource implementing AutoCloseable"
-      ],
-      "answerIndex": 3,
-      "explanation": "Try-with-resources automatically closes supported resources when execution leaves the try block, including when an exception occurs. An empty catch block hides failures, while returning from finally can suppress exceptions and override return values.",
       "topic": "Core Java",
-      "level": "Intermediate"
+      "question": "You catch a database error and throw your own exception. What should you always do?",
+      "options": [
+        "Pass the original exception as the cause",
+        "Return `null` as well, to be safe",
+        "Close the application straight away",
+        "Print the error and throw nothing"
+      ],
+      "answerIndex": 0,
+      "explanation": "The cause keeps the full story in the stack trace. Without it, you see your message but not what actually failed.",
+      "level": "Beginner"
     },
     {
       "id": "q-java-serialization-1-1",
       "relatedCardId": "java-serialization-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "What is the purpose of serialVersionUID in Java serialization?",
+      "question": "Which data is dangerous to read with Java's `readObject()`?",
       "options": [
-        "It identifies the serialized class version for compatibility checking",
-        "It encrypts serialized object data before writing it to disk",
-        "It prevents every field from being serialized automatically",
-        "It identifies the JVM instance that created the object"
+        "Bytes your app wrote in the same method",
+        "Bytes sent by an outside client",
+        "An empty file that you just created",
+        "A constant stored in your own code"
       ],
-      "answerIndex": 0,
-      "explanation": "`serialVersionUID` is compared during deserialization to determine whether the serialized class version is compatible with the current class. It does not encrypt data or identify the JVM that created the object.",
+      "answerIndex": 1,
+      "explanation": "An attacker can send bytes that make Java run harmful code while building the objects. Only fully trusted data is acceptable.",
       "level": "Intermediate"
     },
     {
@@ -18987,15 +18962,15 @@
       "relatedCardId": "java-serialization-1",
       "category": "Java Core",
       "topic": "Core Java",
-      "question": "A User object contains a password field that should not be included in default Java serialization. What should you do?",
+      "question": "What is the value of a `transient` `String` field after deserialization?",
       "options": [
-        "Declare the password field as static",
-        "Declare the password field as transient",
-        "Assign the password field a different serialVersionUID",
-        "Implement Comparable in the User class"
+        "An encrypted version of the text",
+        "An empty string",
+        "`null`",
+        "The original text"
       ],
-      "answerIndex": 1,
-      "explanation": "The transient modifier excludes an instance field from default Java serialization. Static fields are class-level state and are not serialized as part of an individual object, but declaring a password static would introduce incorrect shared-state behaviour.",
+      "answerIndex": 2,
+      "explanation": "The field was never saved, so Java gives it the default for its type. That is `null` for objects and `0` for numbers.",
       "level": "Intermediate"
     },
     {
