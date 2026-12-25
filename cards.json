@@ -10962,46 +10962,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 1,
-      "title": "Cloud and AWS Basics: Regions, AZs, Edge, and Shared Responsibility",
-      "summary": "Think of electricity from a power grid rather than buying your own diesel generator before turning on a lamp. Instead of racking servers in your own data center upfront, **cloud computing** lets you rent compute, storage, and networking over the internet and pay only for what you use.\n\n**AWS** organizes its global network into **regions**—separate geographic areas such as `ap-south-1` (Mumbai)—each containing multiple isolated **Availability Zones** (**AZs**), which are physically separated data centers with independent power, cooling, and networking. Placing instances across multiple AZs protects an app if one facility has an outage, while **edge locations** cache content closer to users to lower latency.\n\nUnder the **shared responsibility model**, AWS secures the cloud hardware, facilities, and underlying infrastructure, while you secure what you put in the cloud—such as your code, data, and access settings. **Managed** services let AWS handle patching and scaling of the underlying engine, whereas **self-managed** compute gives you more control over the OS and software at the cost of extra maintenance.",
+      "title": "What Is the Cloud? Regions and Zones",
+      "summary": "In the past you bought a server, waited weeks, and it stood half empty. In the **cloud** you **rent** computers by the second and give them back when you no longer need them. **AWS** is the largest provider.\n\nWhere do these computers stand?\n\n**Region:** a place in the world, such as Mumbai (`ap-south-1`). Choose one close to your users.\n**Availability Zone (AZ):** one or more data centers in this region, with their own power. A region has at least three.\n\nIf your app runs in **two zones**, it survives the failure of one.\n\n**Who is responsible for what?** AWS protects buildings, hardware and network. **You** protect your data, passwords and settings. Most data leaks come from wrong settings by customers.",
       "bullets": [
-        "AWS **regions** split global locations, and each contains multiple **Availability Zones** for fault isolation.",
-        "**Edge locations** sit closer to end users worldwide to speed up content delivery and lower latency.",
-        "The **shared responsibility model** splits duties: AWS secures underlying infrastructure while you secure your data and config.",
-        "**Managed** services reduce operational toil, while **self-managed** setups offer deeper control with higher maintenance effort."
+        "First thing in a new account: switch on **two-factor login** for the root user, and then do not use it for daily work.",
+        "Second: set a **budget alarm**. Forgotten servers cost money day and night.",
+        "With **managed services** (such as RDS), AWS also takes care of updates and backups.",
+        "Prices and available services differ between regions."
       ],
       "glossary": [
         {
           "term": "Region",
-          "meaning": "Geographic AWS location containing multiple isolated Availability Zones."
+          "meaning": "A place in the world with several data centers."
         },
         {
           "term": "Availability Zone",
-          "meaning": "One or more data centers within a region with independent power and network."
-        },
-        {
-          "term": "Shared responsibility model",
-          "meaning": "Division of security duties between AWS and the customer."
+          "meaning": "A separate part of a region with its own power and network."
         },
         {
           "term": "Managed service",
-          "meaning": "Cloud service where AWS handles underlying infrastructure patching and operations."
+          "meaning": "AWS runs and updates it for you."
         }
       ],
-      "code": "# AWS global layout mental model\n# Region (e.g., ap-south-1) -> AZ-1, AZ-2, AZ-3 (isolated power/network)\n# Edge locations -> global caching points near users\n\n# Check current AWS CLI identity and configured region\naws sts get-caller-identity\naws configure get region",
-      "codeLang": "bash",
+      "code": "AWS\n |\n +- Region Mumbai (ap-south-1)\n |    +- Zone A   [app] [database]\n |    +- Zone B   [app] [copy of database]\n |    +- Zone C\n |\n +- Region Frankfurt (eu-central-1)\n |    +- ...\n |\n +- Edge locations: many small places\n    that keep copies close to the users\n\nWho takes care of it?\n  building, power, hardware   AWS\n  operating system on EC2     you\n  operating system of RDS     AWS\n  passwords and permissions   you\n  your data and your code     you\n\naws sts get-caller-identity   # who am I?",
+      "codeLang": "text",
       "interview": [
         {
-          "q": "Why do teams deploy across multiple Availability Zones inside one AWS region?",
-          "a": "Availability Zones are physically separated with independent power and network paths, so spreading instances across AZs protects an application if one data center experiences a failure. Keeping resources in one region also avoids high cross-region latency and data residency issues. A single AZ is a single point of failure for that workload."
+          "q": "Why do you run an app in several Availability Zones?",
+          "a": "The zones have separate power and networks. If one fails, the app goes on in the others. The delay between zones is very small."
         },
         {
-          "q": "What does the shared responsibility model mean for a backend engineer deploying on AWS?",
-          "a": "AWS is responsible for security of the cloud—physical data centers, hardware, and core infrastructure—while you are responsible for security in the cloud, including IAM permissions, network rules, encryption choices, and app code. Even on managed services, you still control access and data protection. Misconfigured permissions remain a top cause of incidents."
+          "q": "What does the shared responsibility model mean?",
+          "a": "AWS secures the infrastructure, and the customer secures what is in it: access rights, network rules, encryption, data and code."
         }
       ],
       "tldr": "A **region** is a location, and an **availability zone** is one or more separate data centres inside it. AWS secures the cloud, and you secure what you put in it.",
-      "analogy": "The landlord keeps the building safe, but you lock your own flat."
+      "analogy": "The landlord keeps the building safe, but you lock your own flat.",
+      "commonMistakes": []
     },
     {
       "id": "aws-iam-1",
@@ -11011,42 +11008,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 2,
-      "title": "IAM: Users, Roles, Least Privilege, and Service Credentials",
-      "summary": "Imagine handing out a master key to every room in an office when a contractor only needs to open one storage cabinet. **AWS Identity and Access Management** (**IAM**) controls who can authenticate to AWS and what actions they are allowed to perform on which resources.\n\nAn **IAM user** represents a human or legacy credential with long-term keys, while an **IAM role** provides temporary credentials assumed by trusted entities such as an EC2 instance, Lambda function, or federated user. **IAM policies** are JSON documents containing statements with an `Effect` (`Allow` or `Deny`), `Action` (like `s3:GetObject`), and `Resource` (like a specific bucket ARN).\n\nFollow **least privilege** by granting only the exact permissions needed for a task, and attach **IAM roles** to compute workloads instead of hard-coding access keys in code or environment files. By default, access is denied unless explicitly allowed, and an explicit `Deny` overrides any `Allow`. A common mistake is using wildcard `*` permissions or committing long-lived keys to Git.",
+      "title": "IAM: Who May Do What?",
+      "summary": "Your app needs to read files from S3. How does S3 know that it may? That is the job of **IAM**.\n\nThree words are enough to start:\n\n**User:** a person or a program with a fixed key.\n**Role:** a set of rights that someone **puts on for a short time**, like a visitor's badge. The keys expire by themselves.\n**Policy:** a list of what is allowed, written in JSON.\n\nThe most important rule: **give an app a role, never a fixed key.** Keys end up in Git, and attackers search for them automatically, within minutes.\n\nBy default, **everything is forbidden**. You allow single things. If one rule says `Deny`, it always wins.",
       "bullets": [
-        "**IAM roles** supply temporary credentials to AWS services, avoiding hard-coded long-term access keys in code.",
-        "**IAM policies** evaluate permissions using default deny, explicit `Allow`, and explicit `Deny` taking precedence.",
-        "**Least privilege** scopes actions and resources tightly rather than granting broad `*` wildcards.",
-        "Never store static AWS access keys in source repositories or share the AWS root account for daily work."
+        "**As little as possible:** not `s3:*` on `*`, but `s3:GetObject` on this one folder.",
+        "People should log in through **IAM Identity Center** (single sign-on), not with fixed keys.",
+        "A key got into Git? **Disable it at once.** Deleting the commit does not help.",
+        "CI servers can also use roles, for example GitHub Actions through OIDC."
       ],
       "glossary": [
         {
-          "term": "IAM role",
-          "meaning": "Identity issuing short-lived credentials assumed by services or trusted callers."
+          "term": "IAM",
+          "meaning": "Identity and Access Management: users, roles and rights in AWS."
         },
         {
-          "term": "IAM policy",
-          "meaning": "JSON permission document specifying allowed or denied actions on resources."
+          "term": "Role",
+          "meaning": "Rights that are taken on for a short time, with keys that expire."
         },
         {
-          "term": "Least privilege",
-          "meaning": "Granting only the minimal permissions required to complete a job."
+          "term": "Policy",
+          "meaning": "A list of allowed and forbidden actions."
         }
       ],
-      "code": "# Example least-privilege IAM policy allowing read/write to one S3 prefix\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n      \"Resource\": \"arn:aws:s3:::orders-uploads-prod/invoices/*\"\n    }\n  ]\n}",
-      "codeLang": "text",
+      "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"s3:GetObject\",\n        \"s3:PutObject\"\n      ],\n      \"Resource\":\n        \"arn:aws:s3:::shop-files/invoices/*\"\n    }\n  ]\n}",
+      "codeLang": "json",
       "interview": [
         {
-          "q": "Why should a service running on AWS use an IAM role instead of hard-coded IAM user access keys?",
-          "a": "An IAM role issues short-lived credentials that rotate automatically without storing static secrets inside code, config files, or container images. Hard-coded keys can leak in repositories or logs and stay valid until manually revoked. Roles make access safer and easier to audit."
+          "q": "Why is a role better than an access key in the code?",
+          "a": "A role delivers temporary keys that change automatically. Nothing is stored in the code or in files, so nothing can be stolen from there for long."
         },
         {
-          "q": "How does IAM decide whether a request is allowed when policies conflict?",
-          "a": "IAM starts with a default deny; an explicit `Allow` is needed to permit an action, and any explicit `Deny` overrides all allows. This means a broad `Allow` on `*` still loses if a matching explicit `Deny` applies. Always check both identity and resource policies when debugging access errors."
+          "q": "One policy allows an action, another denies it. What applies?",
+          "a": "The deny. The order is: everything is denied by default, an allow opens it, and an explicit deny always wins."
         }
       ],
       "tldr": "**IAM** controls who can do what in AWS. Prefer **roles** with temporary access over long-lived keys.",
-      "analogy": "A visitor badge that expires today, not a copied master key."
+      "analogy": "A visitor badge that expires today, not a copied master key.",
+      "commonMistakes": []
     },
     {
       "id": "aws-s3-1",
@@ -11056,46 +11054,135 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 3,
-      "title": "S3: Buckets, Objects, Storage Classes, Versioning, and Presigned URLs",
-      "summary": "Think of **Amazon S3** as a giant, durable cloud filing cabinet where every file is stored as an **object** inside a **bucket**. Each object holds data plus metadata and a unique key name within its bucket, and S3 provides strong read-after-write consistency for object operations.\n\nS3 offers multiple **storage classes**—such as `STANDARD` for frequent access, `STANDARD_IA` for infrequent access, and Glacier classes for archival—so you can match storage cost to access patterns. **Lifecycle rules** can automatically transition older objects to cheaper tiers or expire temporary files after a set number of days.\n\nEnabling **versioning** keeps multiple variants of an object under the same key, protecting against accidental overwrites or deletes. To let a user upload or download a private file directly without giving them AWS credentials or making the bucket public, your backend can issue a time-limited **presigned URL**. Leaving buckets public or turning off Block Public Access is a frequent security pitfall.",
+      "title": "S3: Storing Files",
+      "summary": "**S3** is an almost endless storage for files: pictures, backups, logs, whole websites. You create a **bucket** and put **objects** (files) into it. Each has a name, the **key**, such as `invoices/2026/17.pdf`.\n\nS3 is not a normal disk. You cannot change part of a file, only replace it completely.\n\n**A clever trick: presigned URLs.** A user wants to upload a large video. Instead of sending it through your server, your server creates a link that works **only for this file and only for ten minutes**. The browser then uploads directly to S3.\n\nThe bucket stays private the whole time.",
       "bullets": [
-        "S3 stores files as **objects** inside **buckets** and provides strong read-after-write consistency.",
-        "**Storage classes** and **lifecycle rules** lower cost by moving cold data to cheaper tiers or expiring old objects.",
-        "**Versioning** preserves previous object versions to help recover from accidental overwrites or deletions.",
-        "**Presigned URLs** grant temporary, scoped access to private objects without exposing AWS credentials or public buckets."
+        "**Keep buckets private.** New ones are private by default. Leave \"Block Public Access\" on.",
+        "**Versioning** keeps old versions, in case somebody deletes or overwrites something. It costs storage space.",
+        "**Lifecycle rules** move old files to cheaper storage or delete them automatically.",
+        "\"Folders\" are only part of the name. S3 itself knows no folders."
       ],
       "glossary": [
         {
           "term": "Bucket",
-          "meaning": "Top-level S3 container namespace holding stored objects."
+          "meaning": "A container for files. Its name is unique worldwide."
         },
         {
           "term": "Object",
-          "meaning": "File payload, metadata, and key stored inside an S3 bucket."
+          "meaning": "A file in S3 together with its details."
         },
         {
           "term": "Presigned URL",
-          "meaning": "Time-limited signed link granting temporary access to a specific S3 object."
-        },
-        {
-          "term": "Lifecycle rule",
-          "meaning": "Automated policy transitioning or expiring S3 objects over time."
+          "meaning": "A link that allows access to one file for a short time."
         }
       ],
-      "code": "# List buckets, upload an object, and generate a 15-minute presigned download URL\naws s3 ls\naws s3 cp report.pdf s3://my-app-docs-bucket/reports/report.pdf\naws s3 presign s3://my-app-docs-bucket/reports/report.pdf --expires-in 900",
-      "codeLang": "bash",
+      "code": "// A link for uploading ONE file,\n// valid for 10 minutes\nPutObjectRequest file = PutObjectRequest\n    .builder()\n    .bucket(\"shop-files\")\n    .key(\"videos/\" + userId + \"/intro.mp4\")\n    .contentType(\"video/mp4\")\n    .build();\n\nString link = presigner.presignPutObject(r -> r\n        .signatureDuration(Duration.ofMinutes(10))\n        .putObjectRequest(file))\n    .url().toString();\n\n// The browser uploads directly to S3:\n//   fetch(link, { method: \"PUT\",\n//                 body: video,\n//     headers: {\"Content-Type\":\"video/mp4\"} })",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "How can a mobile or web client upload a large file to a private S3 bucket without routing bytes through your backend?",
-          "a": "Your backend authenticates the user, checks authorization, and generates a short-lived S3 presigned upload URL scoped to a specific object key. The client uploads directly to S3 using that URL, saving backend bandwidth and compute. Presigned URLs remain valid until expiration, so keep lifetimes short."
+          "q": "How do users upload large files without loading your server?",
+          "a": "My server checks the user and creates a presigned URL for one key with a short lifetime. The client sends the file directly to S3."
         },
         {
-          "q": "What does S3 versioning protect you against, and what cost trade-off does it bring?",
-          "a": "Versioning keeps prior versions when an object is overwritten or deleted, letting you restore earlier versions instead of losing data permanently. The trade-off is paying storage costs for retained versions and delete markers unless lifecycle rules clean up old versions. Deleting a specific version ID removes it permanently."
+          "q": "How do you lower the cost of S3?",
+          "a": "With lifecycle rules: rarely used files move to cheaper classes, old ones and old versions are deleted. If the pattern is unknown, Intelligent-Tiering moves files automatically."
         }
       ],
       "tldr": "**S3** stores files as **objects** in **buckets**. A **presigned URL** gives access to one file for a limited time.",
-      "analogy": "A coat check ticket that works for one coat until closing time."
+      "analogy": "A coat check ticket that works for one coat until closing time.",
+      "commonMistakes": []
+    },
+    {
+      "id": "aws-ec2-asg-1",
+      "category": "Cloud & DevOps",
+      "topic": "AWS",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "EC2 and Auto Scaling: Rented Servers",
+      "summary": "**EC2** gives you a virtual server in the cloud. You choose the size and an image (**AMI**) with the operating system, and a minute later it is running.\n\nBut one server is not enough. It can fail, and at noon it may be too small. So you let an **Auto Scaling group** take care: \"At least 2 servers, at most 10. Keep the CPU at about 60%.\" It starts more if needed, stops them later, and **replaces broken ones**.\n\nHow you pay makes a big difference:\n**On-Demand:** full price, no commitment.\n**Savings Plan:** clearly cheaper, but for 1 or 3 years.\n**Spot:** up to 90% cheaper, but AWS can take it back with a **two-minute warning**.",
+      "bullets": [
+        "Servers must be **replaceable**. Store nothing important on them, but in S3 or a database.",
+        "Give new servers enough time to start (**grace period**). Otherwise they are thrown out before they are ready.",
+        "Distribute them over at least two zones.",
+        "Processors by AWS (**Graviton**) are often cheaper. Java runs on them without changes."
+      ],
+      "glossary": [
+        {
+          "term": "AMI",
+          "meaning": "An image from which a server is started."
+        },
+        {
+          "term": "Auto Scaling group",
+          "meaning": "Keeps the right number of servers running."
+        },
+        {
+          "term": "Spot",
+          "meaning": "Cheap servers that AWS can take back at short notice."
+        }
+      ],
+      "code": "Auto Scaling group \"shop\"\n  minimum 2, maximum 10\n  goal: CPU at about 60%\n\n08:00  [1] [2]                CPU 40%\n12:00  [1] [2]                CPU 85%\n12:03  [1] [2] [3] [4]        CPU 50%\n12:20  [1] [X] [3] [4]        2 is broken\n12:22  [1] [5] [3] [4]        replaced\n23:00  [1] [5]                CPU 30%\n\nHow to pay?\n  always needed (2 servers)  Savings Plan\n  at noon only               On-Demand\n  image processing, can be\n  repeated                   Spot\n  single database            never Spot",
+      "codeLang": "text",
+      "interview": [
+        {
+          "q": "When do you use Spot instances?",
+          "a": "For work that can be interrupted and repeated, such as batch jobs or workers on a queue, or for part of a stateless service. Not for a single database."
+        },
+        {
+          "q": "New servers are always replaced before the app is ready. What do you check?",
+          "a": "The health check and its grace period. The app needs more time to start than the group gives it."
+        }
+      ],
+      "tldr": "**EC2** gives you virtual servers. An **Auto Scaling group** adds, removes and replaces them for you.",
+      "analogy": "Calling in extra staff at busy hours and sending them home when it is quiet.",
+      "commonMistakes": []
+    },
+    {
+      "id": "aws-rds-aurora-dynamodb-1",
+      "category": "Cloud & DevOps",
+      "topic": "AWS",
+      "level": "Beginner",
+      "difficulty": "Beginner",
+      "interviewFrequency": "High",
+      "order": 5,
+      "title": "RDS, Aurora, DynamoDB: Which Database?",
+      "summary": "AWS offers many databases. Three are enough for most apps:\n\n**RDS:** ordinary PostgreSQL or MySQL, but AWS takes care of backups and updates. **The normal choice.**\n\n**Aurora:** compatible with PostgreSQL and MySQL, but rebuilt by AWS. It copies data to three zones and can have more read copies. More powerful, usually more expensive.\n\n**DynamoDB:** not SQL. You ask for a **key** and get the answer in milliseconds, even with millions of users. But no joins, and you must know your questions **in advance**.\n\nNot sure? Take **PostgreSQL on RDS**.",
+      "bullets": [
+        "**Multi-AZ** is for **failures:** a copy in another zone takes over. **Read replicas** are for **more reading**. Those are two different things.",
+        "Read replicas are a little behind. Right after saving, you may still see old data.",
+        "**DynamoDB:** choose a key with many different values, such as the customer number. `status` with four values is a bad key.",
+        "A backup is only good if you have **tried restoring it**."
+      ],
+      "glossary": [
+        {
+          "term": "Multi-AZ",
+          "meaning": "A reserve copy in another zone that takes over after a failure."
+        },
+        {
+          "term": "Read replica",
+          "meaning": "A copy that only answers questions."
+        },
+        {
+          "term": "Partition key",
+          "meaning": "The key by which DynamoDB distributes data."
+        }
+      ],
+      "code": "                 RDS       Aurora    DynamoDB\nSQL and joins    yes       yes       no\nFree questions   yes       yes       no\nMillions of      hard      better    easy\n users\nRuns by itself   partly    partly    yes\nCost when idle   yes       little    almost\n                                     none\n\nMulti-AZ:      [main] ==copy==> [reserve]\n               main fails -> reserve\n               takes over in 1-2 minutes\n\nRead replica:  [main] --copy--> [reader 1]\n                      --copy--> [reader 2]\n               reports ask the readers\n\nDynamoDB key\n  good: customerId   millions of values\n  bad:  status       4 values -> one part\n                     gets all the work",
+      "codeLang": "text",
+      "interview": [
+        {
+          "q": "What is the difference between Multi-AZ and a read replica?",
+          "a": "Multi-AZ keeps a synchronous standby for failover. A read replica is copied asynchronously and takes load from the main database. Many systems use both."
+        },
+        {
+          "q": "When do you choose DynamoDB instead of a relational database?",
+          "a": "When the queries are known and go by key, and I need very high or strongly changing load. With joins, reports or changing questions, I stay with SQL."
+        }
+      ],
+      "tldr": "**RDS** and **Aurora** are managed SQL databases. **DynamoDB** is a key-value store that scales well if you know your queries.",
+      "analogy": "A flexible filing room, or numbered lockers that open instantly.",
+      "commonMistakes": []
     },
     {
       "id": "aws-vpc-1",
@@ -11104,96 +11191,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 4,
-      "title": "VPC: Subnets, Route Tables, Gateways, Security Groups, and NACLs",
-      "summary": "A **Virtual Private Cloud** (**VPC**) is your isolated virtual network inside AWS where you define IP address ranges, subnets, and routing rules. **Subnets** slice a VPC's CIDR block across Availability Zones: a **public subnet** has a route to an **Internet Gateway** (`igw`) so resources with public IPs can reach the internet directly, while a **private subnet** has no direct route to the internet gateway.\n\n**Route tables** control where network traffic goes based on destination IP prefixes. To let instances in a private subnet reach external APIs or package repositories without exposing them to inbound internet traffic, route outbound traffic through a **NAT Gateway** placed in a public subnet.\n\n**Security groups** are **stateful** firewalls attached to elastic network interfaces—if you allow inbound port `443`, return traffic is allowed automatically—whereas **Network ACLs** (**NACLs**) are **stateless** subnet-level rules that evaluate inbound and outbound traffic separately and support explicit `ALLOW` and `DENY` rules. A request to a private app instance typically enters via a public load balancer, crosses route tables to the private subnet, and passes security groups on both tiers.\n\nNAT Gateways are deployed in a specific Availability Zone and incur hourly plus per-gigabyte processing charges, plus cross-AZ data transfer costs if private instances in another AZ route through it. For high availability across AZs, place a NAT Gateway in each AZ used by private workloads.",
+      "order": 6,
+      "title": "VPC: Your Own Network in the Cloud",
+      "summary": "A **VPC** is your private network in AWS. You divide it into parts, the **subnets**:\n\n**Public subnet:** connected to the internet. Here stands the **load balancer**.\n**Private subnet:** not reachable from outside. Here are your **app and database**.\n\nUsers reach only the load balancer. It passes requests on to the app inside.\n\nBut what if the app needs something from outside, such as a payment provider? Then it uses a **NAT gateway**. It lets connections **out** but none **in**.\n\nThe firewall for each server is called a **security group**: \"The database accepts connections only from the app.\"",
       "bullets": [
-        "**Public subnets** route to an **Internet Gateway**, while **private subnets** keep instances off direct inbound internet paths.",
-        "A **NAT Gateway** lets private-subnet resources reach external endpoints outbound without giving them public IPs.",
-        "**Security groups** are stateful and allow-only, whereas **NACLs** are stateless per subnet and support explicit denies.",
-        "Traffic to a private backend typically hits a public load balancer first, then routes into a private subnet."
+        "A subnet is public only because its **route table** leads to the **internet gateway**.",
+        "**Security groups remember:** if a request may come in, the answer may go out. They have only \"allow\" rules.",
+        "**Network ACLs** protect a whole subnet and do not remember. Most teams leave them as they are.",
+        "A NAT gateway costs money per hour **and** per GB. For S3, use a free **gateway endpoint** instead."
       ],
       "glossary": [
         {
-          "term": "Public subnet",
-          "meaning": "Subnet whose route table routes outbound internet traffic to an Internet Gateway."
-        },
-        {
-          "term": "NAT Gateway",
-          "meaning": "Managed service enabling private-subnet instances to make outbound internet requests."
+          "term": "Subnet",
+          "meaning": "A part of your network in one zone."
         },
         {
           "term": "Security group",
-          "meaning": "Stateful instance-level firewall controlling allowed inbound and outbound traffic."
+          "meaning": "A firewall for single servers or databases."
         },
         {
-          "term": "Network ACL",
-          "meaning": "Stateless subnet-level rule list evaluating inbound and outbound traffic separately."
+          "term": "NAT gateway",
+          "meaning": "Lets private servers reach the internet, but not the other way round."
         }
       ],
-      "code": "# Typical request flow into a private backend instance\n# Client -> Internet -> IGW -> Public Subnet (ALB)\n#        -> Private Subnet (App EC2/ECS) -> Private Subnet (RDS)\n# Outbound from Private App to external API -> NAT Gateway (in Public Subnet)",
+      "code": "Internet\n   |\n[Internet gateway]\n   |\n+-- Public subnet ----------------------+\n|  [Load balancer]     [NAT gateway]    |\n+-------|--------------------^----------+\n        v                    |\n+-- Private subnet ----------|----------+\n|  [App] --------------------+          |\n|    |     to the payment provider      |\n|    v                                  |\n|  [Database]                           |\n+---------------------------------------+\n\nSecurity groups\n  load balancer  allows 443  from everyone\n  app            allows 8080 from the\n                 load balancer's group\n  database       allows 5432 from the\n                 app's group",
       "codeLang": "text",
       "interview": [
         {
-          "q": "What is the practical difference between a security group and a network ACL?",
-          "a": "Security groups are stateful and attached to instances or network interfaces, automatically permitting return traffic for allowed connections and supporting allow rules only. NACLs operate at the subnet level, are stateless—requiring explicit rules for both inbound and outbound traffic—and support `DENY` rules. Most teams rely primarily on security groups and use NACLs sparingly."
+          "q": "What makes a subnet public?",
+          "a": "Its route table has a route to an internet gateway. The name does not matter."
         },
         {
-          "q": "How does a service in a private subnet download updates or call an external API securely?",
-          "a": "Its subnet route table sends `0.0.0.0/0` traffic to a NAT Gateway located in a public subnet, which translates the request and sends it out through the Internet Gateway. Because the instance has no public IP and no direct inbound route from the IGW, external hosts cannot initiate connections to it."
+          "q": "What is the difference between a security group and a network ACL?",
+          "a": "A security group belongs to a resource, remembers connections and only allows. A network ACL belongs to a subnet, does not remember, and can also deny. I mostly work with security groups."
         }
       ],
       "tldr": "A **VPC** is your private network. **Security groups** protect resources, and **NACLs** protect whole subnets.",
-      "analogy": "A gated estate: one check at the street, another at each front door."
-    },
-    {
-      "id": "aws-ec2-asg-1",
-      "category": "Cloud & DevOps",
-      "topic": "AWS",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 5,
-      "title": "EC2 and Auto Scaling: Instance Types, Pricing, ASGs, and Health Checks",
-      "summary": "**Amazon EC2** provides resizable virtual servers launched from an **Amazon Machine Image** (**AMI**), which packages the OS and preinstalled software. **Instance families and sizes** balance vCPU, memory, network bandwidth, and local storage for compute-heavy, memory-heavy, or general-purpose backend workloads.\n\nPricing models trade discount against commitment or preemption risk: **On-Demand** charges per-second/hour with no commitment, **Spot** offers steep discounts on spare capacity that AWS can reclaim with a brief warning, and **Reserved / Savings Plans** lower unit cost in exchange for a 1-year or 3-year commitment on steady baseline usage.\n\nAn **Auto Scaling Group** (**ASG**) maintains a desired number of EC2 instances across subnets and scales out or in based on metrics or schedules. Paired with a load balancer, the ASG replaces unhealthy instances detected by **health checks**, though instances need graceful shutdown handling and enough warmup time so traffic does not hit unready apps.\n\nWhen an ASG scales in or replaces an instance behind a load balancer, connection draining lets in-flight requests finish before terminating the instance. For Spot Instances, handle interruption notices cleanly by checkpointing work or draining traffic rather than holding long-running stateful connections on Spot alone.",
-      "bullets": [
-        "Pick EC2 instance types to match workload CPU, memory, and I/O needs, launching from a curated **AMI**.",
-        "Use **On-Demand** for spiky or unpredictable workloads, commitments for steady baseline load, and **Spot** for fault-tolerant tasks.",
-        "An **Auto Scaling Group** scales capacity automatically and replaces instances that fail **health checks**.",
-        "Integrate ASGs with a load balancer and configure sensible health-check grace periods so startup does not trigger false kills."
-      ],
-      "glossary": [
-        {
-          "term": "AMI",
-          "meaning": "Template image containing OS and software used to launch EC2 instances."
-        },
-        {
-          "term": "Spot Instance",
-          "meaning": "Discounted spare EC2 capacity that can be reclaimed by AWS on short notice."
-        },
-        {
-          "term": "Auto Scaling Group",
-          "meaning": "EC2 group that automatically adjusts instance count to match demand and health."
-        },
-        {
-          "term": "Health check",
-          "meaning": "Probe verifying whether an instance or target is healthy and ready for traffic."
-        }
-      ],
-      "code": "# Inspect running EC2 instances and Auto Scaling groups\naws ec2 describe-instances \\\n  --query 'Reservations[].Instances[].{Id:InstanceId,Type:InstanceType,State:State.Name,AZ:Placement.AvailabilityZone}' \\\n  --output table\n\naws autoscaling describe-auto-scaling-groups \\\n  --query 'AutoScalingGroups[].{Name:AutoScalingGroupName,Min:MinSize,Desired:DesiredCapacity,Max:MaxSize}' \\\n  --output table",
-      "codeLang": "bash",
-      "interview": [
-        {
-          "q": "How do On-Demand, Reserved/Savings Plans, and Spot differ when sizing EC2 capacity?",
-          "a": "On-Demand has no commitment and highest unit price, fitting variable or short-lived workloads. Savings Plans or Reserved Instances give lower rates for steady baseline capacity over one or three years. Spot offers big discounts on spare capacity but can be interrupted, making it great for stateless workers, batch jobs, or mixed ASG fleets rather than single-instance stateful nodes."
-        },
-        {
-          "q": "Why can aggressive health checks cause trouble during Auto Scaling scale-out events?",
-          "a": "If a Java or backend app takes 30 seconds to boot and warm up, a health check that marks instances unhealthy too quickly can cause the ASG to terminate and replace them in a loop. Setting an appropriate health-check grace period and readiness path prevents premature replacement during normal startup."
-        }
-      ],
-      "tldr": "**EC2** gives you virtual servers. An **Auto Scaling group** adds, removes and replaces them for you.",
-      "analogy": "Calling in extra staff at busy hours and sending them home when it is quiet."
+      "analogy": "A gated estate: one check at the street, another at each front door.",
+      "commonMistakes": []
     },
     {
       "id": "aws-sqs-1",
@@ -11202,47 +11237,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 6,
-      "title": "SQS: Queues, Visibility Timeout, DLQs, and Idempotent Consumers",
-      "summary": "**Amazon SQS** is a managed message queue that decouples producers from consumers so traffic spikes buffer smoothly instead of overwhelming downstream workers. When a consumer reads a message, SQS hides it from other consumers for a **visibility timeout**; if the consumer finishes and deletes the message in time, it is removed, but if the consumer crashes or takes too long, the message becomes visible again for retry.\n\n**Standard queues** offer high throughput and best-effort ordering with **at-least-once delivery**, meaning a message can occasionally be delivered more than once. **FIFO queues** preserve strict message ordering within a message group and provide **exactly-once processing** deduplication windows at lower throughput limits.\n\nMessages that repeatedly fail processing can be routed to a **dead-letter queue** (**DLQ**) after a `maxReceiveCount` threshold so poison-pill messages do not block healthy traffic and can be inspected later. Because at-least-once delivery can send duplicates, consumers must be **idempotent**—processing the same event twice produces the same side effect without duplicate charges or double writes.\n\nIf a consumer takes 45 seconds to process a job and the visibility timeout is 30 seconds, SQS makes the message visible to another worker at second 30—causing duplicate concurrent work and potentially deleting the wrong receipt handle later. Tune visibility timeout to exceed worst-case processing time plus retry buffer, or heartbeat visibility extensions for long tasks.",
+      "order": 7,
+      "title": "SQS: A Queue for Work",
+      "summary": "A customer uploads a picture, and it should be made smaller in five sizes. That takes ten seconds. Should he wait? No. Your app puts a note into a **queue** and answers at once. A **worker** takes the note and does the work later.\n\nHow does **SQS** make sure nothing is lost?\n\nA worker takes a message. It is now **invisible** for others, for 30 seconds by default (**visibility timeout**). If the worker finishes, it **deletes** the message. If it crashes, the message **appears again**, and another worker takes it.\n\nA message that fails again and again goes to a **dead-letter queue**. There you can look at it in peace.",
       "bullets": [
-        "SQS decouples producers and consumers, absorbing bursts without forcing synchronous coupling.",
-        "Set **visibility timeout** longer than expected processing time—or extend it—so slow jobs are not re-delivered mid-flight.",
-        "Route repeated failures to a **dead-letter queue** so bad messages do not loop infinitely and can be triaged.",
-        "Design consumers to be **idempotent** because **at-least-once delivery** can deliver duplicate messages."
+        "Messages can arrive **twice**. Your worker must be able to handle that (**idempotent**).",
+        "The invisible time must be **longer than the work takes**. Otherwise two workers do the same thing.",
+        "Use **long polling** (`WaitTimeSeconds=20`). It costs less than asking all the time.",
+        "**FIFO queues** keep the order within a group and filter out duplicates sent within five minutes."
       ],
       "glossary": [
         {
           "term": "Visibility timeout",
-          "meaning": "Duration a leased SQS message stays hidden from other consumers while being processed."
+          "meaning": "The time a message is hidden from other workers."
         },
         {
           "term": "Dead-letter queue",
-          "meaning": "Queue receiving messages that fail processing repeatedly after max retries."
+          "meaning": "A place for messages that fail again and again."
         },
         {
-          "term": "At-least-once delivery",
-          "meaning": "Guarantee that a message arrives, with possible duplicate deliveries on retry."
-        },
-        {
-          "term": "Idempotent consumer",
-          "meaning": "Consumer safely handling duplicate messages without repeating harmful side effects."
+          "term": "Long polling",
+          "meaning": "Waiting up to 20 seconds for a message instead of asking all the time."
         }
       ],
-      "code": "# Create a standard SQS queue and inspect its attributes\naws sqs create-queue --queue-name orders-fulfillment-queue \\\n  --attributes VisibilityTimeout=60,MessageRetentionPeriod=345600\n\naws sqs get-queue-attributes \\\n  --queue-url \"$(aws sqs get-queue-url --queue-name orders-fulfillment-queue --query QueueUrl --output text)\" \\\n  --attribute-names All",
-      "codeLang": "bash",
+      "code": "while (running) {\n    var messages = sqs.receiveMessage(r -> r\n        .queueUrl(url)\n        .maxNumberOfMessages(10)\n        .waitTimeSeconds(20)      // long polling\n        .visibilityTimeout(60))   // work < 60 s\n        .messages();\n\n    for (Message m : messages) {\n        try {\n            // must be safe to run twice\n            resizePicture(m.body());\n\n            // only now is it done\n            sqs.deleteMessage(d -> d\n                .queueUrl(url)\n                .receiptHandle(m.receiptHandle()));\n        } catch (Exception e) {\n            // do not delete: it comes back\n            log.warn(\"Will try again\", e);\n        }\n    }\n}",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "What happens if an SQS consumer's visibility timeout is shorter than the time it takes to process a message?",
-          "a": "SQS makes the message visible again while the first consumer is still working on it, so another consumer can pick up and process the same message concurrently. That causes duplicate work and can fail when the first worker tries to delete an expired receipt handle. Increase the visibility timeout or extend it while processing."
+          "q": "What happens if the visibility timeout is too short?",
+          "a": "The message appears again while the first worker is still busy, and a second one does the same work. I set the time longer than the work takes, or extend it on the way."
         },
         {
-          "q": "Why must SQS consumers be idempotent even when using retries and DLQs?",
-          "a": "Standard SQS uses at-least-once delivery, and network timeouts or consumer crashes after completing work can cause a message to be redelivered. An idempotent consumer checks a deduplication key or uses conditional writes so replaying the event does not charge a card twice or insert duplicate orders."
+          "q": "Why must SQS consumers be idempotent?",
+          "a": "Standard queues deliver at least once. After a crash or a timeout, a message comes again. Processing it twice must not cause any damage."
         }
       ],
       "tldr": "**SQS** holds messages until a worker is ready. A message being worked on is **hidden**, and comes back if the work fails.",
-      "analogy": "Taking a ticket off the board. If you do not finish, it goes back up."
+      "analogy": "Taking a ticket off the board. If you do not finish, it goes back up.",
+      "commonMistakes": []
     },
     {
       "id": "aws-sns-1",
@@ -11251,43 +11283,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
-      "order": 7,
-      "title": "SNS: Topics, Push Subscribers, Filtering, and SQS Comparison",
-      "summary": "**Amazon SNS** is a managed publish-subscribe (**pub/sub**) messaging service. A publisher sends a message once to an **SNS topic**, and SNS **pushes** that notification out to subscribed endpoints—such as SQS queues, Lambda functions, HTTP/HTTPS webhooks, SMS, or email.\n\n**Message filtering** lets subscribers attach a JSON filter policy so a consumer only receives events matching specific attributes—for example, `order_status: [\"PAID\"]`—saving downstream processing and unnecessary invocations. SNS supports delivery retries and dead-letter targets for failed webhook or push deliveries, though it does not act as a durable pull buffer for slow consumers the way a queue does.\n\nCompared with **SQS**, SQS is a pull-based point-to-point queue where consumers poll and delete messages at their own pace, whereas SNS is a push-based broadcast topic that delivers to multiple subscribers. When you want durable per-consumer buffering alongside pub/sub fan-out, pairing SNS with SQS gives you both.\n\nWhen SNS pushes directly to a synchronous consumer like a Lambda function or HTTP endpoint, sudden traffic spikes fan out immediately to all subscribers. If a downstream service has tight concurrency or rate limits, placing an SQS queue between SNS and that consumer smooths burst load.",
+      "order": 8,
+      "title": "SNS: One Message to Many",
+      "summary": "An order was paid. The warehouse, the accounting and the email service all want to know. Should the shop call each of them?\n\nWith **SNS** it says it only **once**, to a **topic**. SNS passes it on at once to everyone who has **subscribed**: to queues, functions, web addresses, emails or phones.\n\nThe shop does not even know who is listening. If somebody new comes along, nobody has to change the shop.\n\nThe difference to **SQS**:\n**SQS:** one message for **one** worker, which fetches it when it has time.\n**SNS:** one message for **many**, delivered immediately.",
       "bullets": [
-        "SNS uses a **push model** to broadcast messages from a **topic** to one or more subscribers.",
-        "**Message filtering** routes only relevant events to each subscriber, reducing noise and downstream work.",
-        "Unlike SQS, SNS does not hold messages for a consumer to poll on demand; consumers receive pushed deliveries.",
-        "Combine SNS with SQS when subscribers need independent durable queues, retries, and DLQs."
+        "SNS **does not store** messages for later. If a receiver is down for a long time, the message can be lost.",
+        "That is why a **queue** is often placed behind it. You can see this on the next card.",
+        "With a **filter**, a receiver gets only what interests it, such as \"only cancelled orders\".",
+        "One topic per kind of event is easier to understand than one for everything."
       ],
       "glossary": [
         {
           "term": "Topic",
-          "meaning": "Named SNS pub/sub channel receiving published messages and forwarding to subscribers."
+          "meaning": "A channel to which messages are sent."
         },
         {
-          "term": "Message filtering",
-          "meaning": "Subscription rule delivering only messages matching specified attribute criteria."
+          "term": "Subscriber",
+          "meaning": "A receiver that has registered for a topic."
         },
         {
-          "term": "Push model",
-          "meaning": "Delivery style where the broker pushes messages to subscribers rather than waiting for polls."
+          "term": "Filter policy",
+          "meaning": "A rule about which messages a receiver gets."
         }
       ],
-      "code": "# Create an SNS topic and publish a message with a filterable attribute\nTOPIC_ARN=$(aws sns create-topic --name order-events --query TopicArn --output text)\n\naws sns publish \\\n  --topic-arn \"$TOPIC_ARN\" \\\n  --message '{\"orderId\":\"ord-101\",\"status\":\"PAID\"}' \\\n  --message-attributes '{\"event_type\":{\"DataType\":\"String\",\"StringValue\":\"ORDER_PAID\"}}'",
-      "codeLang": "bash",
+      "code": "// The shop says it once\nsns.publish(r -> r\n    .topicArn(\"arn:aws:sns:...:orders\")\n    .message(\"\"\"\n        {\"orderId\": 17, \"status\": \"PAID\"}\"\"\")\n    .messageAttributes(Map.of(\"type\",\n        MessageAttributeValue.builder()\n            .dataType(\"String\")\n            .stringValue(\"ORDER_PAID\")\n            .build())));\n\n// Everyone who has subscribed gets it:\n//   -> queue of the warehouse\n//   -> Lambda of the accounting\n//   -> email service\n//\n// Filter of the email service:\n//   { \"type\": [\"ORDER_PAID\",\n//              \"ORDER_CANCELLED\"] }",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "When would you choose SNS over SQS, and when do you use both together?",
-          "a": "Choose SNS when one producer needs to broadcast an event to multiple independent subscribers via push, and SQS when a single consumer pool needs a durable queue to pull and buffer tasks at its own speed. Use SNS-to-SQS together when multiple downstream services each need their own durable queue and retry isolation from the same event."
+          "q": "What is the difference between SNS and SQS?",
+          "a": "SNS pushes a message to all subscribers at once and does not keep it. SQS keeps a message until one consumer fetches and deletes it."
         },
         {
-          "q": "How does SNS message filtering help in an event-driven architecture?",
-          "a": "Subscribers define filter policies on message attributes so SNS only delivers matching events to that subscription. Downstream services do not have to wake up and discard irrelevant events. That lowers invocation costs and keeps consumer logic focused."
+          "q": "What are filter policies good for?",
+          "a": "A subscriber receives only matching messages. That saves unnecessary calls and code for sorting them out."
         }
       ],
       "tldr": "**SNS** pushes one message to many subscribers straight away.",
-      "analogy": "A group announcement: say it once and everyone signed up hears it."
+      "analogy": "A group announcement: say it once and everyone signed up hears it.",
+      "commonMistakes": []
     },
     {
       "id": "aws-sns-sqs-fanout-1",
@@ -11296,92 +11329,44 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 8,
-      "title": "SNS to SQS Fan-Out: Failure Isolation and Kafka Comparison",
-      "summary": "Suppose placing an order should trigger billing, inventory reservation, analytics, and email notifications. If the order service calls all four services directly over HTTP, one slow or failing service can delay or break checkout, and adding a fifth consumer requires changing producer code.\n\nThe **SNS-to-SQS fan-out** pattern solves this: the producer publishes one event to an SNS topic, and each downstream service subscribes its own **SQS queue** to that topic. Each consumer pulls from its own queue independently, so if the email worker goes down or backs up, billing and inventory continue processing without impact, and each queue can have its own visibility timeout and DLQ.\n\nHow does this compare to **Kafka consumer groups**? In Kafka, multiple consumer groups can independently read the same topic stream with replayable offset logs and high-throughput partitioning, whereas SNS-to-SQS uses AWS managed push-to-queue delivery with per-queue DLQs and no multi-day stream replay log. Pick SNS-to-SQS for straightforward cloud event fan-out with per-queue retries; pick Kafka when you need log replay, partitioned stream ordering, or heavy streaming analytics.\n\nRemember to attach an SNS topic policy allowing the SNS service principal to `sqs:SendMessage` to each subscribed SQS queue, and enable `RawMessageDelivery` if consumers expect the raw message body rather than the outer SNS envelope JSON.",
+      "order": 9,
+      "title": "SNS + SQS: Everybody Gets Their Own Queue",
+      "summary": "SNS tells everyone at once, but keeps nothing. If the email service is down, it misses the message. SQS keeps messages, but only for one receiver. **Together** they are perfect.\n\nThe shop sends one message to the **topic**. Each service has **its own queue** that has subscribed to it. So each queue gets a **copy**.\n\nNow the services are independent:\nThe email service is down for an hour? Its queue grows. Afterwards it catches up.\nThe warehouse and the accounting notice **nothing** of it.\n\nThis pattern is called **fan-out**. It is one of the most common in AWS.",
       "bullets": [
-        "**SNS-to-SQS fan-out** lets one published event feed separate queues for independent downstream consumers.",
-        "Per-consumer queues provide **failure isolation** and independent retry or DLQ settings without changing the producer.",
-        "Unlike Kafka consumer groups over a retained log, SNS-to-SQS delivers events forward to queues without stream offset replay.",
-        "Use SNS-to-SQS for decoupled AWS event fan-out; use Kafka when stream replay or partitioned log processing is key."
+        "Give each queue its **own dead-letter queue**.",
+        "The topic must be **allowed** to write to the queue. A missing queue policy is the most common mistake.",
+        "Turn on **raw message delivery**. Then your message arrives without a wrapper from SNS.",
+        "**Or Kafka?** If you want to read old messages again or need very high amounts, Kafka fits better."
       ],
       "glossary": [
         {
           "term": "Fan-out",
-          "meaning": "Delivering one published event to multiple independent downstream queues or consumers."
+          "meaning": "One message is copied to many receivers."
         },
         {
           "term": "Failure isolation",
-          "meaning": "Preventing a slowdown or outage in one consumer from blocking others."
+          "meaning": "A problem in one service does not affect the others."
         },
         {
-          "term": "Consumer group",
-          "meaning": "Kafka concept where independent groups read a topic stream with separate offsets."
+          "term": "Raw message delivery",
+          "meaning": "The message arrives without a wrapper from SNS."
         }
       ],
-      "code": "# SNS -> SQS fan-out topology\n# Order Service -> [SNS: orders-topic]\n#                   |--(sub)--> [SQS: billing-q]   -> Billing Worker\n#                   |--(sub)--> [SQS: inventory-q]-> Inventory Worker\n#                   |--(sub)--> [SQS: notify-q]   -> Notification Worker",
+      "code": "                     +-> [queue] -> warehouse\n[shop] -> [topic] ---+-> [queue] -> accounting\n          \"PAID\"     +-> [queue] -> email\n\nThe email service is down for 1 hour:\n  warehouse queue    0 waiting\n  accounting queue   0 waiting\n  email queue      840 waiting <- catches up\n\n                 SNS + SQS     Kafka\nRuns by itself   yes           more work\nRead old         no            yes\n messages again\nOrder            only FIFO     per partition\nNew receiver     add a queue   add a group\n\nPermission that is often missing:\n  queue policy: allow \"sqs:SendMessage\"\n  for sns.amazonaws.com, only if\n  aws:SourceArn is this topic",
       "codeLang": "text",
       "interview": [
         {
-          "q": "Why is SNS-to-SQS fan-out better than having an order service call three downstream APIs synchronously?",
-          "a": "Synchronous calls couple checkout latency and availability to every downstream dependency—if one service times out, order creation can fail or stall. Fan-out via SNS and per-consumer SQS queues decouples them so each consumer processes at its own pace with independent retries and DLQs. The trade-off is eventual consistency rather than an immediate synchronous response from downstream workers."
+          "q": "Why do you put queues between SNS and the services?",
+          "a": "So each service has its own buffer. It can be slow or down without losing messages and without holding up the others, and it has its own retries."
         },
         {
-          "q": "How does SNS-to-SQS fan-out compare with Apache Kafka consumer groups?",
-          "a": "Both let multiple independent consumers react to the same event stream, but Kafka retains an append-only partitioned log where consumer groups track offsets and can replay historical events. SNS-to-SQS pushes matching messages into separate SQS queues without a replayable stream log. SNS-to-SQS often wins for simple managed AWS event routing, while Kafka excels at high-throughput streaming and replay."
+          "q": "When would you choose Kafka instead?",
+          "a": "When consumers must be able to read old events again, when order per key matters at high volume, or for stream processing. For simple distribution in AWS, SNS with SQS is less work."
         }
       ],
       "tldr": "Send one event through **SNS** to several **SQS** queues. Each team then works at its own pace and fails on its own.",
-      "analogy": "One letter copied into several in-trays. A slow reader does not hold up the others."
-    },
-    {
-      "id": "aws-rds-aurora-dynamodb-1",
-      "category": "Cloud & DevOps",
-      "topic": "AWS",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 9,
-      "title": "RDS, Aurora, and DynamoDB: Relational vs Key-Value and HA",
-      "summary": "Choosing the right database starts with your data model, consistency needs, and query patterns. **Amazon RDS** runs managed relational engines (such as PostgreSQL or MySQL) with SQL joins and ACID transactions; **Amazon Aurora** is AWS's cloud-native relational engine compatible with PostgreSQL or MySQL that separates compute from a fault-tolerant distributed storage layer; **Amazon DynamoDB** is a serverless key-value and document database built for predictable single-digit millisecond latency at scale.\n\nFor relational high availability, **Multi-AZ** maintains a synchronous standby replica in another AZ for automatic failover if the primary fails, while **read replicas** offload read queries asynchronously and can serve as promotion targets. In **DynamoDB**, every table uses a **partition key** (and optional sort key) to hash items across partitions—choosing a low-cardinality partition key like `status` creates **hot partitions** that throttle requests.\n\nDynamoDB offers **on-demand** capacity (pay per request, great for spiky or unpredictable traffic) and **provisioned** capacity (set read/write capacity units with optional auto-scaling for steady, predictable load). Pick RDS or Aurora for complex relational joins and ad-hoc SQL queries, and DynamoDB for high-scale key-based lookups with known access patterns.\n\nIn DynamoDB, partitions are split automatically as data grows or throughput demands increase, but a single partition still has throughput ceilings (roughly 3,000 RCU or 1,000 WCU per partition historically). If many requests hit the exact same partition key at once—such as one viral tenant ID—you still hit a hot partition even across a large table.",
-      "bullets": [
-        "Use **RDS** or **Aurora** for relational schemas, SQL joins, and complex queries; use **DynamoDB** for high-scale key access.",
-        "**Multi-AZ** provides high-availability failover across AZs, whereas **read replicas** scale read throughput asynchronously.",
-        "Pick high-cardinality **partition keys** in DynamoDB to spread load evenly and avoid **hot partitions**.",
-        "Choose DynamoDB **on-demand** for bursty traffic and **provisioned** capacity when steady throughput is predictable."
-      ],
-      "glossary": [
-        {
-          "term": "Multi-AZ",
-          "meaning": "High-availability deployment keeping a standby replica in another AZ for failover."
-        },
-        {
-          "term": "Read replica",
-          "meaning": "Replica handling read traffic and helping scale reads beyond the primary."
-        },
-        {
-          "term": "Partition key",
-          "meaning": "Primary attribute hashed by DynamoDB to distribute data across partitions."
-        },
-        {
-          "term": "Hot partition",
-          "meaning": "Uneven traffic hitting one partition key beyond that partition's throughput limit."
-        }
-      ],
-      "code": "# Inspect RDS DB instances and DynamoDB table throughput/key schema\naws rds describe-db-instances \\\n  --query 'DBInstances[].{Id:DBInstanceIdentifier,Engine:Engine,MultiAZ:MultiAZ,Class:DBInstanceClass}' \\\n  --output table\n\naws dynamodb describe-table --table-name orders \\\n  --query 'Table.{Name:TableName,Status:TableStatus,Billing:BillingModeSummary.BillingMode}'",
-      "codeLang": "bash",
-      "interview": [
-        {
-          "q": "What is the difference between a Multi-AZ deployment and a read replica in RDS?",
-          "a": "Multi-AZ is designed for high availability and automatic failover to a standby replica in another AZ during infrastructure or AZ failures, and the standby generally does not serve normal app reads. Read replicas replicate asynchronously and are used to scale read workloads or isolate analytics queries. Using both gives read scaling plus failover resilience."
-        },
-        {
-          "q": "How do you choose between Aurora/RDS and DynamoDB for a new backend service?",
-          "a": "Pick RDS or Aurora when your domain relies on relational joins, flexible ad-hoc SQL queries, or multi-table relational integrity. Pick DynamoDB when access patterns are well-defined around primary/sort keys and you need serverless scaling with consistent low latency at high request rates. Force-fitting complex relational reporting into DynamoDB usually leads to painful workarounds."
-        }
-      ],
-      "tldr": "**RDS** and **Aurora** are managed SQL databases. **DynamoDB** is a key-value store that scales well if you know your queries.",
-      "analogy": "A flexible filing room, or numbered lockers that open instantly."
+      "analogy": "One letter copied into several in-trays. A slow reader does not hold up the others.",
+      "commonMistakes": []
     },
     {
       "id": "aws-lambda-1",
@@ -11391,42 +11376,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 10,
-      "title": "Lambda: Serverless Functions, Cold Starts, Concurrency, and Fit",
-      "summary": "**AWS Lambda** runs event-driven code in stateless execution environments without you managing servers or OS patches. Events from API Gateway, S3, SQS, EventBridge, or schedules trigger your handler function, and Lambda scales instances up or down automatically based on incoming events.\n\nA **cold start** happens when Lambda initializes a new execution environment—downloading code, starting the runtime (such as a JVM), and running initialization logic—before invoking your handler. Java and large deployment packages often experience noticeably longer cold starts than lightweight runtimes unless mitigated with smaller packages, snapshotting/warming strategies where supported, or **provisioned concurrency**.\n\n**Concurrency** controls how many requests a function can handle simultaneously, and account-level or function-level limits protect downstream databases from sudden traffic bursts. Each invocation also has a configurable **timeout** (up to 15 minutes maximum). Lambda is a poor fit for long-running background jobs over 15 minutes, continuous stateful connections, or steady high-throughput workloads where dedicated containers or instances are cheaper and more predictable.\n\nBecause Lambda can scale out to hundreds or thousands of concurrent executions quickly, opening a brand-new database connection inside every invocation can exhaust RDS connection limits. Use an HTTP API, connection pooler/proxy, or keep connection creation outside the handler while capping function concurrency.",
+      "title": "Lambda: Code Without a Server",
+      "summary": "With **Lambda** you upload only a **function**. AWS runs it when something happens: a file is uploaded, a message arrives, somebody calls your API. You pay only for the **milliseconds** it runs. If nobody calls it, it costs nothing.\n\nIf 500 requests come at the same time, AWS starts 500 copies. You do not have to do anything.\n\n**The drawback: the cold start.** If no copy is ready, AWS must start one first. With Java this can take several seconds. **SnapStart** helps: it stores a started state and wakes it up quickly.\n\nOne call may run for **15 minutes** at most.",
       "bullets": [
-        "Lambda runs event-driven code with automatic scaling and zero server patching, bounded by a 15-minute max timeout.",
-        "**Cold starts** add initialization latency on new environments—often more visible for JVM apps—so keep init work lean.",
-        "**Concurrency** caps parallel executions, helping shield downstream databases from connection storms.",
-        "Avoid Lambda for jobs exceeding 15 minutes, persistent stateful sockets, or steady flat load better suited to containers."
+        "**Good for:** irregular load, small tasks, reactions to events. **Bad for:** long jobs and constantly high load.",
+        "Create database clients **outside** the function. Then they are reused.",
+        "500 copies means **500 database connections**. Use RDS Proxy or limit the number of copies.",
+        "Events may arrive **twice**. The function must be able to deal with that."
       ],
       "glossary": [
         {
           "term": "Cold start",
-          "meaning": "Startup delay when Lambda initializes a fresh execution environment for a request."
+          "meaning": "Extra waiting time when a new copy has to be started."
         },
         {
           "term": "Concurrency",
-          "meaning": "Number of Lambda function executions running simultaneously at a moment."
+          "meaning": "How many copies run at the same time."
         },
         {
-          "term": "Provisioned concurrency",
-          "meaning": "Pre-warmed execution environments kept ready to reduce cold starts."
+          "term": "SnapStart",
+          "meaning": "Starts from a stored state and so shortens the cold start."
         }
       ],
-      "code": "# List Lambda functions and inspect concurrency and timeout settings\naws lambda list-functions \\\n  --query 'Functions[].{Name:FunctionName,Runtime:Runtime,MemoryMB:MemorySize,TimeoutSec:Timeout}' \\\n  --output table",
-      "codeLang": "bash",
+      "code": "public class ResizePicture\n        implements RequestHandler<S3Event, Void> {\n\n    // Created once per copy, then reused\n    private static final S3Client s3 =\n        S3Client.create();\n\n    @Override\n    public Void handleRequest(S3Event event,\n                              Context ctx) {\n        for (var r : event.getRecords()) {\n            String key = r.getS3()\n                .getObject().getUrlDecodedKey();\n            makeSmaller(s3, key);\n        }\n        return null;\n    }\n}\n\n// First call (cold):  start + work\n// Next calls (warm):  only work\n//\n// Write to ANOTHER bucket! Otherwise the\n// result starts the function again...",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "Why do Java Lambda functions often face cold-start challenges, and how do you reduce their impact?",
-          "a": "Starting a JVM, loading classes, and initializing dependency-injection frameworks takes noticeably longer on a cold start than starting a lightweight interpreted runtime. You can keep initialization lean, avoid heavy unused dependencies, reuse static clients across warm invocations, or use provisioned concurrency for latency-sensitive paths. For steady traffic, containers may even be simpler and more cost-effective."
+          "q": "What is a cold start, and how do you reduce it with Java?",
+          "a": "A new environment has to load the code and start the JVM. I use SnapStart, keep dependencies few, and use provisioned concurrency if response time is critical."
         },
         {
-          "q": "When is AWS Lambda a bad fit for a backend workload?",
-          "a": "It is a poor fit when tasks run longer than Lambda's 15-minute timeout, rely on long-lived stateful connections, or run continuously at high steady utilization where containers or instances cost less. High-concurrency Lambda spikes can also overwhelm relational databases if connection limits are not managed."
+          "q": "When is Lambda the wrong choice?",
+          "a": "For jobs over 15 minutes, for steady high load, where containers are cheaper, and for long open connections."
         }
       ],
       "tldr": "**Lambda** runs your function when something happens, and you pay for what you use. The first call may be slower: a **cold start**.",
-      "analogy": "A taxi, not your own car: pay per trip, and sometimes wait for it to arrive."
+      "analogy": "A taxi, not your own car: pay per trip, and sometimes wait for it to arrive.",
+      "commonMistakes": []
     },
     {
       "id": "aws-api-gateway-1",
@@ -11436,42 +11422,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
       "order": 11,
-      "title": "API Gateway: REST vs HTTP APIs, Auth, Throttling, and Integrations",
-      "summary": "**Amazon API Gateway** acts as a managed front door for HTTP and WebSocket APIs, handling routing, request/response transformation, authentication, and **throttling** before forwarding requests to backends such as Lambda, HTTP services, or AWS integrations.\n\nAWS offers **REST APIs** and **HTTP APIs**. **HTTP APIs** are lighter, faster, and lower cost for standard JSON/REST proxying, JWT/OIDC auth, and Lambda or HTTP integrations, while **REST APIs** provide richer features such as request/response body mapping templates, usage plans with API keys, and WAF integration options depending on setup.\n\n**Throttling** enforces burst and steady rate limits (`requests per second`) so a misbehaving client or traffic spike cannot flood your backend, returning `429 Too Many Requests` when exceeded. Keep in mind that API Gateway adds network hop latency and per-request charges on top of backend costs, so evaluate whether direct ALB routing or HTTP API fits best for high-volume traffic.\n\nIf a backend already runs on ECS or EC2 behind an Application Load Balancer and does not need API Gateway's specific gateway features, routing directly through ALB can reduce per-request gateway fees and simplify architecture. Conversely, pairing API Gateway with Lambda or microservices gives centralized auth and rate limiting at the edge.",
+      "title": "API Gateway: The Front Door for Your API",
+      "summary": "Your API consists of Lambda functions and a few services. Each one would have to check who is calling, block too many requests and handle HTTPS. An **API Gateway** does this **once, in front of everything**.\n\nFor each request, it checks: Is the caller allowed? Is he calling too often? Then he gets a **429** (too many requests). Where should it go?\n\nAWS has two kinds, with confusing names:\n**HTTP API:** simple, faster, much cheaper. **Start here.**\n**REST API:** more functions, such as API keys with quotas, caching and changing requests on the way.\n\nBoth can be used for ordinary REST interfaces.",
       "bullets": [
-        "Choose **HTTP APIs** for lower cost and latency on standard routing; choose **REST APIs** when you need advanced mapping or features.",
-        "API Gateway centralizes authentication, CORS, and **throttling** (`429` responses) before hitting backend services.",
-        "It integrates smoothly with Lambda, HTTP endpoints, and direct AWS service calls.",
-        "Factor in per-million-request pricing and extra hop latency when designing high-throughput APIs."
+        "An integration may take about **30 seconds** by default. For longer work: accept, put it into a queue, and answer `202`.",
+        "You pay **per request**. With very high traffic, a load balancer can be cheaper.",
+        "An HTTP API can check **JWTs** by itself, without your own code.",
+        "A limit protects against accidents, not against a serious attack. For that, there are WAF and Shield."
       ],
       "glossary": [
         {
-          "term": "HTTP API",
-          "meaning": "Streamlined, lower-cost API Gateway option for modern HTTP and Lambda routing."
-        },
-        {
-          "term": "REST API",
-          "meaning": "Full-featured API Gateway option supporting deeper transformations and request policies."
+          "term": "API Gateway",
+          "meaning": "A managed entrance in front of your services."
         },
         {
           "term": "Throttling",
-          "meaning": "Rate limiting enforcing steady request rates and bursts to protect backends."
-        }
-      ],
-      "code": "# List HTTP and REST APIs configured in API Gateway\naws apigatewayv2 get-apis \\\n  --query 'Items[].{Id:ApiId,Name:Name,Protocol:ProtocolType,Endpoint:ApiEndpoint}' \\\n  --output table",
-      "codeLang": "bash",
-      "interview": [
-        {
-          "q": "How do you decide between an API Gateway HTTP API and a REST API?",
-          "a": "Start with an HTTP API when you need fast, cost-effective HTTP routing, JWT authorization, and Lambda or HTTP proxy integration without heavy transformation templates. Choose a REST API when you specifically need features like request/response payload transformations or richer legacy gateway capabilities. HTTP APIs are usually cheaper and lower latency for straightforward APIs."
+          "meaning": "Limiting how many requests per second are allowed."
         },
         {
-          "q": "How does throttling in API Gateway protect downstream services?",
-          "a": "API Gateway caps steady request rates and bursts per route, stage, or client and rejects excess traffic with `429 Too Many Requests`. That shields downstream Lambda functions or databases from sudden surges. If limits are too tight, legitimate clients see `429` errors under normal peaks."
+          "term": "429",
+          "meaning": "The HTTP answer for \"too many requests\"."
+        }
+      ],
+      "code": "Client\n  |  GET /orders/17\n  |  Authorization: Bearer eyJ...\n  v\n[API Gateway]\n  1. is the token valid?    no -> 401\n  2. too many requests?    yes -> 429\n  3. where does it go?\n       /orders/*   -> Lambda \"orders\"\n       /pictures/* -> service in ECS\n  v\n[your code]\n\n                     HTTP API   REST API\nPrice                low        higher\nCheck JWT            built in   extra\nAPI keys and quotas  no         yes\nCache                no         yes\nChange requests      a little   a lot\nWAF directly         no         yes",
+      "codeLang": "text",
+      "interview": [
+        {
+          "q": "HTTP API or REST API: how do you decide?",
+          "a": "I start with the HTTP API, because it is cheaper and faster. I take the REST API if I need usage plans, caching, request transformation or WAF directly on the API."
+        },
+        {
+          "q": "What is throttling good for?",
+          "a": "It protects the services behind it from too much load, for example from a faulty client. The excess requests get a 429 and can be repeated later."
         }
       ],
       "tldr": "**API Gateway** is a managed front door for APIs. HTTP APIs are simpler and cheaper, and REST APIs have more features.",
-      "analogy": "A doorman who checks passes, limits the crowd and points people to the right floor."
+      "analogy": "A doorman who checks passes, limits the crowd and points people to the right floor.",
+      "commonMistakes": []
     },
     {
       "id": "aws-cloudfront-1",
@@ -11481,46 +11468,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
       "order": 12,
-      "title": "CloudFront: CDN Caching, TTLs, Invalidation, and S3 OAC",
-      "summary": "**Amazon CloudFront** is AWS's content delivery network (**CDN**) that caches static and dynamic content across global edge locations so users fetch data from a nearby location rather than hitting your **origin**—such as an S3 bucket or ALB—every time.\n\n**Caching behaviour** controls which paths, headers, cookies, and query strings form the cache key, while **Time to Live** (**TTL**) settings determine how long edge nodes keep an object before revalidating with the origin. Longer TTLs improve cache hit ratio and reduce origin load and data transfer costs, whereas short TTLs keep content fresher at the cost of more origin requests.\n\nIf you update an asset before its TTL expires, you can trigger a cache **invalidation** or use versioned filenames (like `app.a1b2c3.js`). To serve private S3 content securely without opening the S3 bucket to the public internet, use an **Origin Access Control** (**OAC**) so only CloudFront can read from the bucket, and use **signed URLs** when individual users need time-restricted access to private files.\n\nIncluding unnecessary headers, cookies, or query strings in the CloudFront cache key splits one file into many cache entries and tanks your hit ratio. Only forward and key on values that actually change the response body, and prefer content-hashed asset names for immutable static bundles.",
+      "title": "CloudFront: Close to the User",
+      "summary": "Your server is in Mumbai, and a user is in Brazil. Every picture travels halfway around the world.\n\n**CloudFront** keeps **copies** in hundreds of places around the world. The first user in Brazil waits as usual. The next one gets the picture from **nearby**, in milliseconds. Your server has less work too.\n\nHow long is a copy kept? That is set by the **TTL**. But what if you change the file earlier? The best trick: **a new name for each version**, such as `app.a1b2c3.js`. The old one can then stay for a year, and new pages ask for the new name.\n\nThis is a **CDN** (content delivery network).",
       "bullets": [
-        "CloudFront caches content at edge locations closer to users, reducing latency and load on the **origin**.",
-        "**TTL** and cache key rules govern freshness versus hit ratio; versioned filenames avoid frequent cache **invalidations**.",
-        "Use **Origin Access Control** (**OAC**) so a private S3 bucket is reachable through CloudFront rather than publicly.",
-        "Use **signed URLs** to gate access to private downloads or media for authorized users only."
+        "The page itself (`index.html`) gets a **short** TTL, and everything with a fingerprint in its name a **long** one.",
+        "Keep the **S3 bucket private**. With **Origin Access Control** (OAC), only CloudFront can read it.",
+        "**Careful with personal pages:** if you cache them by mistake, one customer sees the data of another.",
+        "For paid content: **signed URLs** or signed cookies."
       ],
       "glossary": [
         {
+          "term": "CDN",
+          "meaning": "A network of servers that keep copies close to the users."
+        },
+        {
           "term": "Origin",
-          "meaning": "Source server or S3 bucket from which CloudFront fetches content on cache miss."
+          "meaning": "The place the original comes from, such as S3 or your server."
         },
         {
           "term": "TTL",
-          "meaning": "Time to Live setting controlling how long CloudFront caches a response."
-        },
-        {
-          "term": "Origin Access Control",
-          "meaning": "Mechanism restricting private S3 bucket access so only CloudFront can fetch objects."
-        },
-        {
-          "term": "Invalidation",
-          "meaning": "Request telling CloudFront edge locations to clear cached paths before TTL expiry."
+          "meaning": "How long a copy may be used."
         }
       ],
-      "code": "# Create a CloudFront cache invalidation for updated assets\naws cloudfront create-invalidation \\\n  --distribution-id E123456789ABCD \\\n  --paths \"/index.html\" \"/assets/*\"",
-      "codeLang": "bash",
+      "code": "First user in Brazil\n  user -> [CloudFront Sao Paulo] not there\n       -> [S3 in Mumbai] -> 300 ms\n          copy stays in Sao Paulo\n\nNext user in Brazil\n  user -> [CloudFront Sao Paulo] -> 15 ms\n\nHeaders from your server\n  index.html\n    Cache-Control: no-cache\n  app.a1b2c3.js\n    Cache-Control: max-age=31536000,\n                   immutable\n  /account (personal!)\n    Cache-Control: private, no-store\n\nEmergency: throw away copies\n  aws cloudfront create-invalidation \\\n    --distribution-id E123 \\\n    --paths \"/index.html\"",
+      "codeLang": "text",
       "interview": [
         {
-          "q": "How do you keep an S3 bucket private while serving its files through CloudFront?",
-          "a": "Block public access on the S3 bucket and configure an Origin Access Control (OAC) on the CloudFront distribution with a matching bucket policy allowing only that distribution. Users cannot bypass CloudFront to hit the S3 URL directly. If user-level authorization is also required, layer signed URLs or signed cookies on top."
+          "q": "How do you make sure users get new JavaScript files at once?",
+          "a": "Each version has a fingerprint in its file name and may be cached for a long time. Only `index.html`, which names them, is always checked."
         },
         {
-          "q": "When should you use versioned asset filenames instead of CloudFront cache invalidations?",
-          "a": "Content-hashed filenames like `main.9f86d0.js` are ideal for static bundles because each new build gets a unique URL with a long TTL and zero invalidation delay. Use invalidations for unhashed paths like `/index.html` or urgent fixes when TTLs are long. Relying on broad wildcards constantly adds operational overhead."
+          "q": "How do you deliver private files from S3 through CloudFront?",
+          "a": "The bucket stays private and allows only the distribution, through Origin Access Control. If single users need permission, I add signed URLs."
         }
       ],
       "tldr": "**CloudFront** keeps copies of your content near users, so pages load faster and your server does less.",
-      "analogy": "Local shops stocking a product, so nobody travels to the factory."
+      "analogy": "Local shops stocking a product, so nobody travels to the factory.",
+      "commonMistakes": []
     },
     {
       "id": "aws-ecs-vs-eks-1",
@@ -11530,42 +11514,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 13,
-      "title": "ECS vs EKS and Fargate: Container Orchestration Trade-Offs",
-      "summary": "Running dozens of containers across hosts requires scheduling, service discovery, health monitoring, and rolling deployments. **Amazon ECS** is AWS's native container orchestrator with a simpler mental model centered on task definitions, services, and clusters, while **Amazon EKS** runs managed **Kubernetes** control planes so you can use standard Kubernetes APIs, operators, and tooling.\n\nWith both ECS and EKS, you can run tasks on **EC2** worker instances—giving you direct control over instance types and node tuning—or on **AWS Fargate**, a serverless compute engine where AWS manages the underlying virtual machines per task or pod without you patching EC2 nodes.\n\nChoose **ECS** when your team is already on AWS and wants fast setup, native IAM and ALB integration, and lower operational overhead without managing Kubernetes complexity. Choose **EKS** when you need the Kubernetes ecosystem, multi-cloud or hybrid portability, or complex platform custom controllers—keeping in mind that EKS brings higher cognitive and operational overhead.\n\nFargate is convenient and avoids node patching, but steady high-utilization workloads can sometimes cost more per vCPU/GB than well-sized EC2 or Spot instances. Many teams run stateless APIs on Fargate or Spot-backed nodes and keep steady baseline workloads tuned carefully.",
+      "title": "ECS or EKS: Running Containers on AWS",
+      "summary": "You have a container image. How do you run it on AWS?\n\n**ECS** is AWS's own way: simple, fewer terms, fits well with everything else in AWS. **A good start for most teams.**\n\n**EKS** is **Kubernetes**, managed by AWS. More possibilities and thousands of ready-made tools, but much more to learn and look after.\n\nA second question is: **on which machines?**\n**Fargate:** you see no servers at all. You say \"half a CPU, 1 GB\", and it runs.\n**EC2:** your own servers. More work, but cheaper with a high, steady load.\n\nECS and EKS can both use Fargate or EC2.",
       "bullets": [
-        "**ECS** offers a simpler AWS-native container workflow, while **EKS** provides managed Kubernetes and its ecosystem.",
-        "**Fargate** removes EC2 host management per task or pod, whereas EC2 launch type gives deeper node control.",
-        "Pick **ECS** to ship fast on AWS with lower operational complexity; pick **EKS** when Kubernetes tooling or portability matters.",
-        "Factor in control-plane, add-on, and engineering maintenance costs before adopting Kubernetes for a small team."
+        "Small team, new to containers? **ECS with Fargate.**",
+        "Choose EKS if you already know Kubernetes or need tools that exist only for it.",
+        "With EKS, you must update the version regularly. Plan time for it.",
+        "**Fargate Spot** is much cheaper, for work that may be interrupted."
       ],
       "glossary": [
         {
-          "term": "Amazon ECS",
-          "meaning": "AWS-native container orchestration service using tasks, services, and clusters."
+          "term": "ECS",
+          "meaning": "AWS's own service for running containers."
         },
         {
-          "term": "Amazon EKS",
-          "meaning": "Managed Kubernetes service running control planes on AWS."
+          "term": "EKS",
+          "meaning": "Kubernetes, managed by AWS."
         },
         {
-          "term": "AWS Fargate",
-          "meaning": "Serverless compute option running containers without managing underlying EC2 hosts."
+          "term": "Fargate",
+          "meaning": "Runs containers without servers that you have to look after."
         }
       ],
-      "code": "# List ECS clusters and services in the current AWS region\naws ecs list-clusters --output table\naws ecs list-services --cluster prod-backend-cluster --output table",
-      "codeLang": "bash",
+      "code": "                  ECS        EKS\nBuilt by          AWS        Kubernetes\nTime to learn     days       weeks, months\nExtra tools       few        very many\nCost of the       none       per hour\n control part\nAlso outside AWS  hardly     yes\n\n                  Fargate    EC2\nSee servers       no         yes\nUpdates of the    AWS        you\n system\nSteady high load  expensive  cheaper\nFew containers    good       too much work\n\nQuick decision\n  new, small team        ECS + Fargate\n  know Kubernetes        EKS\n  graphics cards         EC2\n  very high, steady load EC2 +\n                         Savings Plan",
+      "codeLang": "text",
       "interview": [
         {
-          "q": "How do you decide between ECS and EKS for a backend team on AWS?",
-          "a": "If the team is focused on building product services on AWS and does not need Kubernetes-specific ecosystem tools or portability, ECS is often simpler, faster to operate, and tightly integrated with AWS primitives. Choose EKS when the organization already standardizes on Kubernetes, relies on Kubernetes operators, or needs cross-environment consistency. Over-engineering a small team on EKS can slow delivery."
+          "q": "How do you decide between ECS and EKS?",
+          "a": "For a team that works only in AWS and wants little operating effort, ECS. If the company already uses Kubernetes or needs its tools, EKS. Kubernetes only \"because everyone does\" is not a good reason."
         },
         {
-          "q": "What does AWS Fargate change when running ECS or EKS workloads?",
-          "a": "Fargate runs each task or pod in an isolated serverless compute environment so you do not provision, patch, or scale EC2 worker nodes yourself. You still manage container images, networking, IAM permissions, and scaling rules. For steady heavy usage, EC2 instances can sometimes be more cost-effective than Fargate."
+          "q": "What does Fargate take off your hands, and what not?",
+          "a": "Servers, their updates and their scaling. I am still responsible for images, permissions, network rules and the number of containers."
         }
       ],
       "tldr": "**ECS** is AWS's simpler container service. **EKS** is managed Kubernetes. **Fargate** runs containers without servers to look after.",
-      "analogy": "An automatic car, a manual car, and a chauffeur."
+      "analogy": "An automatic car, a manual car, and a chauffeur.",
+      "commonMistakes": []
     },
     {
       "id": "aws-eventbridge-1",
@@ -11575,42 +11560,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
       "order": 14,
-      "title": "EventBridge: Event Buses, Content Filtering, Rules, and SNS Comparison",
-      "summary": "**Amazon EventBridge** is a serverless event bus service that routes JSON events from AWS services, custom applications, or SaaS partners to targets such as Lambda, SQS, Step Functions, or ECS tasks. Instead of a producer hardcoding every consumer's destination, the producer publishes an event to an **event bus**, and **rules** match events by source, detail type, or JSON payload attributes and forward them to configured **targets**.\n\nEventBridge's **content-based filtering** can inspect nested fields inside the JSON event body—such as `{\"detail\": {\"amount\": [{\"numeric\": [\">\", 10000]}]}}`—and route only matching events to specific targets. It also supports **schema** discovery/registries and scheduled rules.\n\nCompared with **SNS**, SNS is a fast, lightweight pub/sub fan-out topic where filtering primarily checks message attributes (with payload filtering supported on SNS too), whereas EventBridge excels at multi-source event routing, rich JSON payload pattern matching, and cross-service/cross-account event buses. Use EventBridge when routing diverse domain or AWS events with rich JSON rules, and SNS when simple high-throughput fan-out is your primary need.\n\nEventBridge supports both the `default` bus (which receives many AWS service events) and custom event buses for specific domains or applications. Separating domain buses helps isolate permissions and rules across teams while keeping event schemas clear.",
+      "title": "EventBridge: Sorting Events by Content",
+      "summary": "**EventBridge** is like a sorting office. Events come in, from your apps, from AWS itself, or from other companies such as Shopify. **Rules** look **into** each event and decide where it goes.\n\nFor example: \"Orders over 10,000 → to the fraud check.\" \"Server stopped → message to the team.\"\n\nThe sender knows nothing about the receivers.\n\n**And the difference to SNS?** SNS is simpler, quicker and made for very large numbers. EventBridge can sort more precisely, receives events from AWS services automatically, can **store and replay** them, and can also start things **on a schedule**.",
       "bullets": [
-        "EventBridge routes events from AWS, custom apps, or SaaS sources through an **event bus** using **rules** and **targets**.",
-        "**Content-based filtering** matches nested JSON fields so consumers only receive relevant events.",
-        "EventBridge supports rich event routing and cross-service integration, while SNS focuses on straightforward pub/sub fan-out.",
-        "Attach dead-letter targets and retry policies to EventBridge rules so failed target deliveries are not lost."
+        "Give each rule a **dead-letter queue**. Otherwise events that cannot be delivered are lost after a day of retries.",
+        "Your own events belong on your **own bus**, not on the default one.",
+        "Events can arrive twice and **in a different order**.",
+        "Watch out for **loops:** a rule starts something that creates the same event again."
       ],
       "glossary": [
         {
           "term": "Event bus",
-          "meaning": "EventBridge router receiving events and evaluating rules to dispatch to targets."
+          "meaning": "The channel on which events arrive."
         },
         {
           "term": "Rule",
-          "meaning": "EventBridge pattern or schedule matching events and routing them to targets."
+          "meaning": "Describes which events go to which target."
         },
         {
-          "term": "Content-based filtering",
-          "meaning": "Matching rules against values inside a JSON event payload."
+          "term": "Event pattern",
+          "meaning": "The conditions that an event must meet."
         }
       ],
-      "code": "# List EventBridge event buses and rules on the default bus\naws events list-event-buses --output table\naws events list-rules --event-bus-name default --output table",
-      "codeLang": "bash",
+      "code": "{\n  \"source\": [\"shop.orders\"],\n  \"detail-type\": [\"OrderPlaced\"],\n  \"detail\": {\n    \"amount\": [\n      { \"numeric\": [\">\", 10000] }\n    ],\n    \"country\": [\n      { \"anything-but\": [\"IN\"] }\n    ]\n  }\n}",
+      "codeLang": "json",
       "interview": [
         {
-          "q": "When should you choose EventBridge over SNS for event-driven communication?",
-          "a": "Choose EventBridge when you want a central event bus routing events from multiple producers using rich JSON payload content filtering, scheduled triggers, or cross-account/cross-service event rules. Choose SNS when you want straightforward pub/sub broadcasting from a topic to subscribers with minimal indirection. Both pair well with SQS queues for durable consumer buffering."
+          "q": "When do you use EventBridge and when SNS?",
+          "a": "EventBridge if events come from many sources and must be sorted by content, or for AWS events and other companies' events. SNS for simple distribution to many receivers with very high throughput and low delay."
         },
         {
-          "q": "How does content-based filtering in EventBridge help decoupled microservices?",
-          "a": "Rules can inspect specific fields inside an event's JSON structure—such as event type, region, or numeric thresholds—and send only matching events to a consumer's queue or function. Producers stay unaware of downstream consumers and their filtering logic. That keeps services loosely coupled."
+          "q": "How do you make sure that no event is lost?",
+          "a": "Each target gets a retry policy and a dead-letter queue, and I set an alarm on that queue. An archive also makes it possible to replay events."
         }
       ],
       "tldr": "**EventBridge** receives events and sends them to targets based on **rules about their content**.",
-      "analogy": "A mail room that reads the subject line and sends each letter to the right team."
+      "analogy": "A mail room that reads the subject line and sends each letter to the right team.",
+      "commonMistakes": []
     },
     {
       "id": "aws-well-architected-cost-1",
@@ -11620,42 +11606,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "High",
       "order": 15,
-      "title": "Well-Architected and Cost: Resilience, Cost Levers, and Surprise Bills",
-      "summary": "The **AWS Well-Architected Framework** groups architecture best practices into six pillars: **operational excellence**, **security**, **reliability**, **performance efficiency**, **cost optimization**, and **sustainability**. Designing for failure in production means assuming components—single AZs, instances, dependencies, or networks—will fail, spreading workloads across multiple AZs, using retries with backoff and jitter, isolating failures with timeouts and circuit breakers, and automating recovery.\n\nOn the **cost optimization** pillar, major levers include **right-sizing** over-provisioned instances and storage, using **Savings Plans** or Reserved capacity for steady baseline usage, leveraging **Spot** capacity for fault-tolerant workloads, and eliminating idle resources like unattached volumes or over-retained snapshots.\n\n**Data transfer** is one of the most common sources of surprise AWS bills: cross-AZ traffic, NAT Gateway data processing, and egress to the internet add up quickly when chatty services talk across AZs or move large payloads through NAT gateways. Keep chatty components in the same AZ when possible without sacrificing HA, monitor billing alerts and Cost Explorer regularly, and keep data transfer visible during design reviews.\n\nA classic production cost trap is pairing a chatty microservices call chain or large data transfer across AZs with a NAT Gateway or public IP path when a VPC endpoint (Gateway endpoint for S3, Interface endpoints where appropriate) or co-located processing could avoid unnecessary hops. Always measure real bytes transferred per request path during load and cost reviews.",
+      "title": "Building Well and Paying Less",
+      "summary": "A surprise on the bill: 4,000 dollars instead of 800. No new servers, the same number of users. Where does it come from?\n\nOften from things nobody looks at:\n**Data transfer:** out to the internet, between zones, and through the **NAT gateway**, which charges for each GB.\n**Forgotten things:** old test servers, disks without a server, databases nobody uses.\n**Logs** that are kept for ever.\n\nThe biggest savings are simple: switch off what nobody needs, choose the **right size**, and take a **Savings Plan** for what always runs.\n\nAWS has collected good practice in six areas, the **Well-Architected Framework**: operation, security, reliability, performance, cost, sustainability.",
       "bullets": [
-        "Design for failure across multiple AZs with timeouts, bounded retries, and graceful degradation rather than assuming perfection.",
-        "Cut waste via **right-sizing**, **Savings Plans** for steady baseline load, **Spot** for flexible workers, and cleanup of idle assets.",
-        "Watch **data transfer** across AZs, NAT gateways, and internet egress—a frequent cause of unexpected cloud bills.",
-        "Set billing alarms and review cost drivers early so architecture choices stay aligned with budget."
+        "**On the first day:** a budget with an alarm, and **tags** that show which team owns what.",
+        "Reach S3 and DynamoDB through a free **gateway endpoint** instead of the NAT gateway.",
+        "Set a storage time for logs, for example 30 days. The default is \"never delete\".",
+        "**Do not save in the wrong place:** a second zone costs money, but an outage costs more."
       ],
       "glossary": [
         {
-          "term": "Well-Architected Framework",
-          "meaning": "Six-pillar guide covering operational, security, reliability, performance, cost, and sustainability design."
-        },
-        {
           "term": "Right-sizing",
-          "meaning": "Matching instance size or resource capacity to actual observed workload demand."
+          "meaning": "Choosing the size that is really needed."
         },
         {
-          "term": "Data transfer cost",
-          "meaning": "Charges for moving network traffic across AZs, regions, NAT gateways, or out to internet."
+          "term": "Data transfer",
+          "meaning": "Data that leaves a zone, a region or AWS. It often costs money."
+        },
+        {
+          "term": "Tag",
+          "meaning": "A label on a resource, such as `team=shop`."
         }
       ],
-      "code": "# Check current-month AWS cost and usage by service using Cost Explorer\naws ce get-cost-and-usage \\\n  --time-period Start=$(date -u +%Y-%m-01),End=$(date -u +%Y-%m-%d) \\\n  --granularity MONTHLY \\\n  --metrics \"UnblendedCost\" \\\n  --group-by Type=DIMENSION,Key=SERVICE",
-      "codeLang": "bash",
+      "code": "Where to look first\n 1. Cost Explorer: group by \"usage type\"\n 2. NAT gateway: how many GB?\n      -> gateway endpoint for S3\n 3. Traffic between zones\n      -> services that talk a lot\n         should be close together\n 4. CloudWatch Logs: kept for how long?\n 5. Disks without a server, old snapshots\n 6. Servers with CPU below 10%\n      -> smaller size\n 7. What runs day and night?\n      -> Savings Plan\n 8. Test systems at night\n      -> switch off (saves about 65%)\n\naws logs put-retention-policy \\\n  --log-group-name /shop/app \\\n  --retention-in-days 30",
+      "codeLang": "text",
       "interview": [
         {
-          "q": "What are the most common sources of surprise AWS bills for backend teams, and how do you prevent them?",
-          "a": "Surprise bills often come from data transfer—especially NAT Gateway processing fees, cross-AZ traffic, and internet egress—alongside over-provisioned instances, unattached EBS volumes, and runaway logs or retries. Prevent them by right-sizing from metrics, using Savings Plans or Spot appropriately, keeping chatty calls efficient, and setting budget alerts with regular cost reviews."
+          "q": "The AWS bill has suddenly gone up. How do you proceed?",
+          "a": "In Cost Explorer, I group by service and usage type and compare it with last month. Then I check the usual suspects: NAT gateway, traffic between zones and to the internet, logs, and forgotten resources."
         },
         {
-          "q": "How do reliability and cost optimization interact in a multi-AZ production design?",
-          "a": "Multi-AZ redundancy increases cost compared to a single-AZ setup because you run capacity across multiple zones and may pay for cross-AZ traffic or multiple NAT gateways. You balance them by keeping critical availability across AZs while right-sizing instances, using Spot or commitments where appropriate, and avoiding chatty cross-AZ loops on hot paths."
+          "q": "How do you balance reliability and cost?",
+          "a": "By the damage an outage causes. A payment system runs in several zones, an internal test system in one and only during the day. The decision should be made on purpose."
         }
       ],
       "tldr": "Good cloud design balances safety, reliability, speed and **cost**. Check for idle resources and data transfer charges.",
-      "analogy": "Leaving lights on in empty rooms: each one is cheap, but the bill adds up."
+      "analogy": "Leaving lights on in empty rooms: each one is cheap, but the bill adds up.",
+      "commonMistakes": []
     },
     {
       "id": "net-osi-tcpip-1",
@@ -21394,15 +21381,15 @@
       "relatedCardId": "aws-cloud-basics-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What is the relationship between an AWS Region and an Availability Zone?",
+      "question": "What protects your app if a single data center fails?",
       "options": [
-        "A Region is a geographic area containing multiple isolated Availability Zones with independent power and network",
-        "A Region is a single virtual server, while an Availability Zone is a billing invoice format",
-        "An Availability Zone is a country containing multiple AWS Regions connected by a single data center",
-        "Regions and Availability Zones are identical terms for edge caching servers"
+        "Running it in the newest region",
+        "Running it on a larger server",
+        "Running it in two Availability Zones",
+        "Running it twice in the same zone"
       ],
-      "answerIndex": 0,
-      "explanation": "Each AWS Region consists of multiple physically separated Availability Zones that have independent power, cooling, and networking for fault isolation. Edge locations handle global caching rather than defining Regions.",
+      "answerIndex": 2,
+      "explanation": "The zones are independent of each other. If one is down, the other takes over.",
       "level": "Beginner"
     },
     {
@@ -21410,15 +21397,15 @@
       "relatedCardId": "aws-cloud-basics-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Under the AWS shared responsibility model, who is responsible for configuring access permissions and protecting application data?",
+      "question": "A storage bucket was open to the public by mistake, and data was stolen. Who was responsible?",
       "options": [
-        "Neither party, because cloud environments automatically block all unauthorized access without configuration",
-        "The customer, because AWS secures the underlying infrastructure while customers manage security in the cloud",
-        "AWS exclusively, because moving to the cloud transfers all data and access security duties to AWS",
-        "Only third-party auditors, because engineers cannot configure access or data controls on AWS"
+        "AWS, because the data was on its servers",
+        "The customer, because of the wrong setting",
+        "Nobody, since this can always happen",
+        "The internet provider of the attacker"
       ],
       "answerIndex": 1,
-      "explanation": "AWS secures the underlying cloud infrastructure and facilities, while customers remain responsible for access controls, data protection, and application configuration. Security in the cloud is not automatic.",
+      "explanation": "Permissions and settings are always the customer's task.",
       "level": "Beginner"
     },
     {
@@ -21426,15 +21413,15 @@
       "relatedCardId": "aws-iam-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Why is attaching an IAM role to an EC2 instance or Lambda function better than embedding IAM user access keys in code?",
+      "question": "Your app on EC2 needs access to S3. What is the best way?",
       "options": [
-        "IAM roles allow unlimited access to every AWS account globally without policy checks",
-        "IAM roles replace the need for any IAM policy statements on AWS resources",
-        "IAM roles provide temporary credentials automatically without storing static secrets in code or config",
-        "IAM roles disable encryption on S3 buckets so applications can read files faster"
+        "Use the key of the account's root user",
+        "Make the bucket readable for everybody",
+        "Write an access key into the source code",
+        "Give the server a role with a small policy"
       ],
-      "answerIndex": 2,
-      "explanation": "IAM roles supply short-lived credentials that rotate automatically, avoiding hard-coded long-term keys that could leak in code or repositories. Roles still require policies to grant permissions.",
+      "answerIndex": 3,
+      "explanation": "The app gets short-lived keys automatically, and nothing secret is in the code.",
       "level": "Beginner"
     },
     {
@@ -21442,15 +21429,15 @@
       "relatedCardId": "aws-iam-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A principal has one policy with an explicit `Allow` on `s3:*` and another policy with an explicit `Deny` on `s3:DeleteObject`. What happens when deleting an object?",
+      "question": "One policy allows `s3:*`, and another has a `Deny` for `s3:DeleteObject`. May the user delete?",
       "options": [
-        "The delete request succeeds after retrying three times with temporary credentials",
-        "IAM deletes the policy containing the `Deny` statement and permits the action",
-        "The delete request succeeds because `s3:*` wildcard always overrides explicit deny statements",
-        "The delete request is denied because an explicit `Deny` overrides any `Allow` in IAM evaluation"
+        "Only the first time it is tried",
+        "Yes, since `s3:*` covers everything",
+        "No, a `Deny` always wins",
+        "Yes, if the first one is older"
       ],
-      "answerIndex": 3,
-      "explanation": "In IAM policy evaluation, an explicit `Deny` always overrides any `Allow`, even when a wildcard allow is present. IAM does not remove deny policies on retry.",
+      "answerIndex": 2,
+      "explanation": "It does not matter how many rules allow it. One explicit `Deny` is enough.",
       "level": "Beginner"
     },
     {
@@ -21458,15 +21445,15 @@
       "relatedCardId": "aws-s3-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "How does a presigned URL let a client upload or download a private S3 object safely?",
+      "question": "A customer should download one private invoice. What is the best way?",
       "options": [
-        "It grants time-limited access to a specific object without exposing AWS credentials or making the bucket public",
-        "It bypasses S3 object keys and streams files directly from a local developer laptop",
-        "It converts private S3 objects into free public web pages with no expiration",
-        "It makes the entire S3 bucket permanently public to all internet traffic forever"
+        "Make the whole bucket public for a day",
+        "Copy the file to a public web server",
+        "Send the customer an AWS access key",
+        "Create a presigned URL for this file"
       ],
-      "answerIndex": 0,
-      "explanation": "A presigned URL embeds signature parameters with an expiration time so a client can perform a scoped operation without static AWS credentials or public bucket access. Buckets stay private unless explicitly opened.",
+      "answerIndex": 3,
+      "explanation": "The link works only for this file and expires soon. Everything else stays private.",
       "level": "Beginner"
     },
     {
@@ -21474,15 +21461,15 @@
       "relatedCardId": "aws-s3-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Your S3 bucket stores millions of log files that are read often for 30 days and rarely afterward. What S3 feature helps lower storage costs automatically?",
+      "question": "Log files are needed for 30 days and almost never after that. What lowers the cost?",
       "options": [
-        "Removing read permissions so S3 hides old files from billing",
-        "Lifecycle rules that transition older objects to lower-cost storage classes or expire them",
-        "Disabling bucket names so S3 stops charging for object bytes stored",
-        "Changing object keys to uppercase letters every morning via cron jobs"
+        "Shorter names for all of the log files",
+        "A second bucket with a copy of all files",
+        "A lifecycle rule that moves or deletes them",
+        "Versioning, so that each change is kept"
       ],
-      "answerIndex": 1,
-      "explanation": "S3 lifecycle rules automate transitioning aging objects to cheaper storage classes or expiring old data after defined retention periods. Storage billing is based on stored data and classes, not key casing.",
+      "answerIndex": 2,
+      "explanation": "The rule works automatically, every day, for every file.",
       "level": "Beginner"
     },
     {
@@ -21490,15 +21477,15 @@
       "relatedCardId": "aws-vpc-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What distinguishes a public subnet from a private subnet in an AWS VPC?",
+      "question": "Where do you put your database?",
       "options": [
-        "Public and private subnets cannot exist inside the same VPC or Availability Zone",
-        "A public subnet can only hold databases, whereas a private subnet can only hold static websites",
-        "A public subnet has a route to an Internet Gateway, whereas a private subnet has no direct IGW route",
-        "A public subnet encrypts all traffic automatically, whereas a private subnet sends plaintext over the internet"
+        "In a private subnet",
+        "Directly on the internet gateway",
+        "In the subnet of the load balancer",
+        "In a public subnet with a password"
       ],
-      "answerIndex": 2,
-      "explanation": "Whether a subnet is public or private depends on its route table—specifically whether outbound internet traffic routes to an Internet Gateway. Both can exist within the same VPC and AZ.",
+      "answerIndex": 0,
+      "explanation": "Nobody can reach it from outside. Only the app may connect.",
       "level": "Intermediate"
     },
     {
@@ -21506,15 +21493,15 @@
       "relatedCardId": "aws-vpc-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A backend service in a private subnet needs to call an external payment API over HTTPS without receiving unsolicited inbound internet traffic. What do you use?",
+      "question": "Your app in a private subnet must call a payment provider on the internet. What does it need?",
       "options": [
-        "Moving the database onto a public IP address with no firewall rules",
-        "An open inbound `0.0.0.0/0` rule on the instance's security group for all ports",
-        "Disabling the VPC route table so all packets broadcast globally",
-        "A NAT Gateway in a public subnet with a route from the private subnet so outbound traffic exits safely"
+        "A public IP address for the database",
+        "A NAT gateway",
+        "A second load balancer for users",
+        "An open security group for everyone"
       ],
-      "answerIndex": 3,
-      "explanation": "A NAT Gateway in a public subnet lets private-subnet resources initiate outbound internet requests while blocking unsolicited inbound connections from the internet. Opening all inbound ports or disabling routing is unsafe.",
+      "answerIndex": 1,
+      "explanation": "It allows outgoing connections, but nobody can connect from outside.",
       "level": "Intermediate"
     },
     {
@@ -21522,47 +21509,47 @@
       "relatedCardId": "aws-ec2-asg-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "When is an EC2 Spot Instance a good fit compared with On-Demand or Reserved/Savings Plans?",
+      "question": "Which work is right for cheap Spot servers?",
       "options": [
-        "For fault-tolerant, flexible, or stateless workloads that can handle capacity reclamation with notice",
-        "When you want to avoid configuring any Auto Scaling or retry handling",
-        "When you need guaranteed uninterrupted capacity with zero possibility of reclamation",
-        "For single-node databases that cannot tolerate interruption or sudden termination"
+        "The only database of a shop",
+        "Converting pictures from a queue",
+        "A 20-hour job without saved steps",
+        "The login service with one server"
       ],
-      "answerIndex": 0,
-      "explanation": "Spot Instances offer steep discounts on spare capacity but can be reclaimed by AWS, making them great for resilient workers, batch jobs, or diversified fleets rather than single-instance stateful databases.",
-      "level": "Intermediate"
+      "answerIndex": 1,
+      "explanation": "If a server disappears, another one simply takes the picture again.",
+      "level": "Beginner"
     },
     {
       "id": "q-aws-ec2-asg-1-2",
       "relatedCardId": "aws-ec2-asg-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "An Auto Scaling Group launches new EC2 instances when traffic spikes, and new instances get terminated before the Java app finishes starting up. What should you check?",
+      "question": "A server in your Auto Scaling group breaks. What happens?",
       "options": [
-        "Switch all instances to manual SSH restarts instead of health checks",
-        "Health-check grace period and readiness checks so instances are not marked unhealthy before startup completes",
-        "Set `MaxSize` to `0` so the Auto Scaling Group stops launching replacement instances",
-        "Delete the AMI used by the launch template so new instances boot without an OS"
+        "The group stops all other servers too",
+        "The group waits until you repair it",
+        "The group replaces it with a new one",
+        "The group moves its disk to your laptop"
       ],
-      "answerIndex": 1,
-      "explanation": "A short health-check grace period or premature health probe can mark a slowly booting app unhealthy and trigger replacement before startup finishes. Tuning health checks and grace periods aligns scaling with readiness.",
-      "level": "Intermediate"
+      "answerIndex": 2,
+      "explanation": "The number of healthy servers must be right. So nothing important may be stored only there.",
+      "level": "Beginner"
     },
     {
       "id": "q-aws-sqs-1-1",
       "relatedCardId": "aws-sqs-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What happens in SQS if a consumer reads a message, fails to finish before the visibility timeout expires, and does not delete it?",
+      "question": "A worker crashes in the middle of its work. What happens to the message?",
       "options": [
-        "SQS permanently deletes the message from the queue without sending it to a DLQ",
-        "SQS locks the entire queue forever until an administrator resets it manually",
-        "The message becomes visible again so another consumer can receive and retry processing it",
-        "The message is converted into a synchronous HTTP response back to the producer"
+        "It goes back to the user who uploaded the file",
+        "It is lost, because the worker had taken it",
+        "It stays hidden until the queue is deleted",
+        "It becomes visible again and is tried once more"
       ],
-      "answerIndex": 2,
-      "explanation": "Once the visibility timeout expires without deletion, SQS returns the message to visible state so it can be retried (and eventually moved to a DLQ after max receives). It is not lost immediately on timeout.",
+      "answerIndex": 3,
+      "explanation": "It was never deleted. After the visibility timeout, another worker takes it.",
       "level": "Intermediate"
     },
     {
@@ -21570,15 +21557,15 @@
       "relatedCardId": "aws-sqs-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Your SQS payment worker occasionally receives the same order message twice due to transient network retries. How should you design the consumer?",
+      "question": "The work takes 90 seconds, and the visibility timeout is 30 seconds. What happens?",
       "options": [
-        "Ignore duplicate checks and charge the customer every time a message arrives",
-        "Delete messages before processing them so SQS never retries failures",
-        "Disable retries everywhere so any transient timeout drops the order permanently",
-        "Make processing idempotent using an order/payment key so duplicate deliveries do not charge twice"
+        "The queue accepts no more messages",
+        "The message is deleted after 30 seconds",
+        "Several workers do the same work",
+        "The worker is stopped after 30 seconds"
       ],
-      "answerIndex": 3,
-      "explanation": "At-least-once delivery means duplicates can happen, so idempotent handling ensures replaying a message produces the same safe outcome. Deleting before processing risks losing failed work.",
+      "answerIndex": 2,
+      "explanation": "After 30 seconds, the message is visible for others again. Set the time higher.",
       "level": "Intermediate"
     },
     {
@@ -21586,15 +21573,15 @@
       "relatedCardId": "aws-sns-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "How does Amazon SNS deliver messages to subscribers compared with SQS?",
+      "question": "Three services should learn about each new order. What fits best?",
       "options": [
-        "SNS pushes messages from a topic to subscribers, whereas SQS queues are polled by consumers",
-        "SNS requires consumers to manually delete every topic before receiving a message",
-        "SNS stores messages in SQL tables for consumers to query with joins, whereas SQS only sends emails",
-        "SNS and SQS both require consumers to poll every second with no push support"
+        "A table that all ask every second",
+        "Three calls, one after the other",
+        "An SNS topic with three subscribers",
+        "One SQS queue that all three read"
       ],
-      "answerIndex": 0,
-      "explanation": "SNS is a push-based pub/sub topic service that fans out notifications to subscribers, while SQS is a pull-based queue service where consumers poll and delete messages.",
+      "answerIndex": 2,
+      "explanation": "With a single queue, each message would reach only one of the three.",
       "level": "Intermediate"
     },
     {
@@ -21602,15 +21589,15 @@
       "relatedCardId": "aws-sns-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A notification service subscribes to an `orders` SNS topic and only cares about `ORDER_CANCELLED` events, ignoring `ORDER_CREATED`. What feature handles this cleanly?",
+      "question": "A service wants only messages about cancelled orders. What do you use?",
       "options": [
-        "Hardcoding a sleep loop in the consumer that ignores all non-empty payloads",
-        "SNS message filtering on the subscription so only matching events are delivered",
-        "Creating a separate AWS account for every single order status enum value",
-        "Disabling HTTPS on the endpoint so cancelled orders bypass filtering"
+        "A filter on its subscription",
+        "A longer waiting time for it",
+        "A larger server for the service",
+        "A second AWS account for it"
       ],
-      "answerIndex": 1,
-      "explanation": "SNS message filtering evaluates subscription filter policies and delivers only events matching the desired attributes, avoiding unnecessary downstream invocations.",
+      "answerIndex": 0,
+      "explanation": "SNS then delivers only matching messages.",
       "level": "Intermediate"
     },
     {
@@ -21618,15 +21605,15 @@
       "relatedCardId": "aws-sns-sqs-fanout-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Why does the SNS-to-SQS fan-out pattern improve failure isolation across multiple downstream consumers?",
+      "question": "The email service fails for an hour. What happens to the warehouse service?",
       "options": [
-        "It skips retries completely so failed messages never affect queue depth",
-        "It merges all consumers into a single shared process so one crash restarts everything cleanly",
-        "Each consumer reads its own queue independently, so one slow or failing consumer does not block others",
-        "It forces the producer to wait synchronously for every downstream worker before responding"
+        "It waits until the emails were sent",
+        "Nothing, it has a queue of its own",
+        "It has to do the work of the emails",
+        "It loses all messages of this hour"
       ],
-      "answerIndex": 2,
-      "explanation": "Giving each downstream service its own SQS queue subscribed to SNS decouples processing rates, retries, and DLQs so a lag or outage in one consumer does not stall others.",
+      "answerIndex": 1,
+      "explanation": "Each service works at its own pace. The email queue just gets longer for a while.",
       "level": "Intermediate"
     },
     {
@@ -21634,15 +21621,15 @@
       "relatedCardId": "aws-sns-sqs-fanout-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Your team needs multiple independent consumers to react to order events, and also needs to replay historical events from earlier in the week from a partitioned log. Which fits better?",
+      "question": "You subscribed a queue to a topic, but no messages arrive. What is the most likely cause?",
       "options": [
-        "Removing all queues and calling every consumer synchronously in a loop",
-        "Plain text files copied manually over FTP once a week",
-        "A single shared SQS queue where one consumer deletes messages for everyone",
-        "Kafka with consumer groups over a retained partitioned log, rather than SNS-to-SQS alone"
+        "The message was sent in JSON and not in XML",
+        "The topic can only be used by a single queue",
+        "The queue does not allow the topic to write to it",
+        "The queue is in the same region as the topic"
       ],
-      "answerIndex": 3,
-      "explanation": "Kafka retains a partitioned event log with consumer group offsets supporting stream replay, whereas SNS-to-SQS delivers events forward to queues without stream log replay.",
+      "answerIndex": 2,
+      "explanation": "The queue policy must permit `sqs:SendMessage` for SNS.",
       "level": "Intermediate"
     },
     {
@@ -21650,47 +21637,47 @@
       "relatedCardId": "aws-rds-aurora-dynamodb-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What is the main purpose of a Multi-AZ configuration versus a read replica in a relational database?",
+      "question": "You want your database to go on running if a data center fails. What do you turn on?",
       "options": [
-        "Multi-AZ provides high-availability failover across AZs, while read replicas scale read traffic asynchronously",
-        "Multi-AZ is only for development laptops, while read replicas are only for billing reports",
-        "Multi-AZ deletes backups automatically, while read replicas encrypt data in transit",
-        "Multi-AZ converts SQL tables into NoSQL documents, while read replicas run MapReduce jobs"
+        "A read replica in the same zone",
+        "Multi-AZ",
+        "More storage space",
+        "A larger server"
       ],
-      "answerIndex": 0,
-      "explanation": "Multi-AZ keeps a standby replica across AZs for availability and failover, whereas read replicas serve asynchronous read scaling and can be promoted if needed.",
-      "level": "Intermediate"
+      "answerIndex": 1,
+      "explanation": "A standby in another zone is always up to date and takes over automatically.",
+      "level": "Beginner"
     },
     {
       "id": "q-aws-rds-aurora-dynamodb-1-2",
       "relatedCardId": "aws-rds-aurora-dynamodb-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A DynamoDB table uses `order_status` (only four possible values) as its partition key, and traffic spikes on one status. What problem is likely to occur?",
+      "question": "You build a new app and do not know all the questions to your data yet. What fits best?",
       "options": [
-        "Automatic SQL joins across all DynamoDB tables at zero latency",
-        "Hot partitions throttling requests on that partition key because traffic concentrates on few keys",
-        "Automatic conversion of the table into a PostgreSQL cluster",
-        "Infinite free storage with no partition limits in any region"
+        "PostgreSQL on RDS",
+        "DynamoDB",
+        "A queue in SQS",
+        "Files in S3"
       ],
-      "answerIndex": 1,
-      "explanation": "A low-cardinality partition key like `order_status` concentrates reads and writes onto a small set of partitions, causing hot-partition throttling even if the table is large.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "With SQL you can ask new questions at any time. DynamoDB must be planned around known questions.",
+      "level": "Beginner"
     },
     {
       "id": "q-aws-lambda-1-1",
       "relatedCardId": "aws-lambda-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What causes a Lambda cold start, and why is it often more noticeable for Java functions?",
+      "question": "Your job converts videos and takes 45 minutes. Why does Lambda not fit?",
       "options": [
-        "Deleting the function code after every single warm request completes",
-        "Exceeding the 15-minute execution timeout while reading from an S3 bucket",
-        "Initializing a new execution environment and runtime before running the handler, which takes longer for JVM startup",
-        "Running out of IAM roles when two functions share the same AWS account"
+        "Lambda can only be started by hand",
+        "A call may last 15 minutes at most",
+        "Lambda cannot read files from S3",
+        "Lambda works only with small texts"
       ],
-      "answerIndex": 2,
-      "explanation": "A cold start occurs when Lambda spins up a fresh execution environment and initializes the runtime and dependencies; JVM startup and framework loading add extra overhead compared with lightweight runtimes.",
+      "answerIndex": 1,
+      "explanation": "Use a container, for example on Fargate, or split the work into small parts.",
       "level": "Intermediate"
     },
     {
@@ -21698,15 +21685,15 @@
       "relatedCardId": "aws-lambda-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "You have a batch video-transcoding worker that routinely runs for 45 minutes per job and maintains steady continuous load. Why is Lambda a poor fit?",
+      "question": "Suddenly 800 Lambda copies run, and the database refuses new connections. What helps?",
       "options": [
-        "Lambda requires manually patching Linux kernels on every invocation",
-        "Lambda cannot be triggered by events or run code written in standard programming languages",
-        "Lambda charges per line of source code instead of runtime execution",
-        "Lambda has a 15-minute maximum timeout, and steady continuous workloads often fit containers or instances better"
+        "A new connection for every query",
+        "A longer time limit for the function",
+        "More memory for each single copy",
+        "RDS Proxy or a limit on concurrency"
       ],
       "answerIndex": 3,
-      "explanation": "Jobs exceeding 15 minutes cannot finish in a single Lambda invocation, and steady continuous workloads are often simpler and more cost-predictable on containers or EC2.",
+      "explanation": "Each copy opens its own connection. A proxy shares a few among many.",
       "level": "Intermediate"
     },
     {
@@ -21714,15 +21701,15 @@
       "relatedCardId": "aws-api-gateway-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "When is an API Gateway HTTP API generally preferred over a REST API?",
+      "question": "You need a simple, cheap entrance for a few Lambda functions with JWT login. What do you choose?",
       "options": [
-        "When you want lower cost and latency for standard HTTP/Lambda routing without heavy REST mapping features",
-        "When your API must run on bare-metal servers outside AWS",
-        "When you need to bypass authentication and rate limiting completely on every endpoint",
-        "When you want to run raw SQL queries directly inside API Gateway without a backend"
+        "A NAT gateway",
+        "An S3 bucket",
+        "A REST API",
+        "An HTTP API"
       ],
-      "answerIndex": 0,
-      "explanation": "HTTP APIs are designed for lower cost and reduced latency on common HTTP and Lambda integrations when you do not need REST API's extra transformation or specialized gateway features.",
+      "answerIndex": 3,
+      "explanation": "It can check JWTs itself and costs much less than a REST API.",
       "level": "Intermediate"
     },
     {
@@ -21730,15 +21717,15 @@
       "relatedCardId": "aws-api-gateway-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A partner integration sends an accidental traffic burst to your API Gateway endpoint and begins receiving `429 Too Many Requests` responses. What is happening?",
+      "question": "A partner calls your API in an endless loop and gets `429`. What does this mean?",
       "options": [
-        "The VPC route table has dropped all IPv4 addresses",
-        "API Gateway throttling is rate-limiting excess requests to protect your backend service",
-        "The IAM role for the Lambda function has expired and cannot be recreated",
-        "The S3 bucket hosting your HTML files has been permanently deleted"
+        "His password is wrong or has expired",
+        "He has exceeded the allowed number of requests",
+        "Your server has crashed because of him",
+        "The address he is calling does not exist"
       ],
       "answerIndex": 1,
-      "explanation": "HTTP `429 Too Many Requests` indicates rate limiting or throttling kicking in when traffic exceeds configured steady or burst limits, protecting downstream services.",
+      "explanation": "The gateway stops the excess, and your services keep running normally.",
       "level": "Intermediate"
     },
     {
@@ -21746,15 +21733,15 @@
       "relatedCardId": "aws-cloudfront-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "How does Origin Access Control (OAC) protect an S3 bucket used as a CloudFront origin?",
+      "question": "You publish a new version of your website, but users still see the old JavaScript. What is the best solution for the future?",
       "options": [
-        "It disables TTL caching so every request hits S3 with zero edge caching",
-        "It converts S3 into a relational SQL database with foreign keys",
-        "It restricts bucket access so requests go through CloudFront rather than exposing the S3 bucket publicly",
-        "It automatically compresses all video files into plain text before storing them in S3"
+        "Turning off all caching completely",
+        "A second server in another country",
+        "A fingerprint in each file name",
+        "Asking users to clear their browser"
       ],
       "answerIndex": 2,
-      "explanation": "OAC ensures private S3 objects are accessed via CloudFront rather than direct public bucket access, preserving origin privacy while using CDN caching.",
+      "explanation": "A new name is a new file for the browser and for the CDN. Old copies do no harm.",
       "level": "Intermediate"
     },
     {
@@ -21762,15 +21749,15 @@
       "relatedCardId": "aws-cloudfront-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "You deploy a new JavaScript bundle and want existing cached files to be bypassed cleanly without constantly invalidating paths. What is a clean approach?",
+      "question": "Which page must never be stored in a shared cache?",
       "options": [
-        "Set all TTLs to zero globally and forward every possible cookie and header in the cache key",
-        "Delete the CloudFront distribution on every release and recreate a new one",
-        "Ask every user worldwide to clear their browser cache manually",
-        "Use versioned or content-hashed filenames (like `app.1234abcd.js`) with appropriate cache TTLs"
+        "The logo of the company",
+        "The account page with personal data",
+        "A style sheet with a fingerprint",
+        "The public page with opening hours"
       ],
-      "answerIndex": 3,
-      "explanation": "Content-hashed filenames give each new bundle a unique URL so long TTLs stay safe and effective without frequent invalidations or destroying cache hit ratios.",
+      "answerIndex": 1,
+      "explanation": "Otherwise the next visitor could see somebody else's data. Use `private, no-store`.",
       "level": "Intermediate"
     },
     {
@@ -21778,15 +21765,15 @@
       "relatedCardId": "aws-ecs-vs-eks-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What is the main trade-off between choosing Amazon ECS versus Amazon EKS?",
+      "question": "Three developers without Kubernetes experience want to run four small services on AWS. What fits?",
       "options": [
-        "ECS offers simpler AWS-native container management, while EKS provides managed Kubernetes and its ecosystem",
-        "ECS cannot integrate with AWS IAM or load balancers, while EKS requires no configuration",
-        "ECS requires managing a Kubernetes control plane manually, while EKS runs without any containers",
-        "ECS only runs Windows desktop apps, while EKS only runs static HTML websites"
+        "A Kubernetes cluster built by hand",
+        "One large server for everything",
+        "EKS with their own servers",
+        "ECS with Fargate"
       ],
-      "answerIndex": 0,
-      "explanation": "ECS provides a straightforward AWS-native orchestration model, whereas EKS gives you managed Kubernetes APIs and ecosystem tooling with added Kubernetes operational complexity.",
+      "answerIndex": 3,
+      "explanation": "Little to learn, no servers to look after, and quickly in production.",
       "level": "Intermediate"
     },
     {
@@ -21794,15 +21781,15 @@
       "relatedCardId": "aws-ecs-vs-eks-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A small backend team on AWS wants to run containerized microservices on Fargate without managing EC2 worker nodes or Kubernetes clusters. Which path fits best?",
+      "question": "What is the main difference between Fargate and EC2 for containers?",
       "options": [
-        "Replacing all containers with manual FTP uploads to an S3 bucket",
-        "ECS with Fargate, keeping orchestration simple while letting AWS manage underlying compute hosts",
-        "Running every microservice as a cron script on a single shared developer laptop",
-        "Building a custom hypervisor from scratch on bare-metal servers in every region"
+        "With Fargate, you do not look after any servers",
+        "EC2 can run only one container on each server",
+        "EC2 works only together with Kubernetes",
+        "With Fargate, you do not need container images"
       ],
-      "answerIndex": 1,
-      "explanation": "ECS with Fargate gives managed container orchestration and serverless task compute on AWS without EC2 host patching or Kubernetes cluster overhead.",
+      "answerIndex": 0,
+      "explanation": "You just say how much CPU and memory you need.",
       "level": "Intermediate"
     },
     {
@@ -21810,15 +21797,15 @@
       "relatedCardId": "aws-eventbridge-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "What is a key strength of Amazon EventBridge compared with a basic SNS topic?",
+      "question": "Only orders over 10,000 should go to the fraud check. Where do you define this?",
       "options": [
-        "EventBridge replaces the need for network routing or IAM permissions in AWS",
-        "EventBridge only works with local files and cannot trigger AWS services",
-        "EventBridge routes events across sources and targets using rich JSON content-based rules and event buses",
-        "EventBridge stores petabytes of relational SQL rows with ACID transactions"
+        "In the settings of the database",
+        "In a rule that looks at the amount",
+        "In the name of the event bus",
+        "In the code of the ordering service"
       ],
-      "answerIndex": 2,
-      "explanation": "EventBridge excels at routing events from multiple sources to targets through event buses and content-based JSON pattern rules, whereas SNS focuses on straightforward pub/sub fan-out.",
+      "answerIndex": 1,
+      "explanation": "The rule checks the content of each event. The sender does not need to know anything about it.",
       "level": "Intermediate"
     },
     {
@@ -21826,15 +21813,15 @@
       "relatedCardId": "aws-eventbridge-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "An EventBridge rule matches high-value order events (`amount` greater than `10000`) and sends them to a fraud-review queue. Why is content-based filtering helpful here?",
+      "question": "You want to be told whenever any server in your AWS account is stopped. What is easiest?",
       "options": [
-        "Every low-value event is automatically refunded by EventBridge before reaching the producer",
-        "It converts all JSON events into CSV files stored on EC2 disks",
-        "It encrypts all event buses so no other AWS service can read any event",
-        "Only matching events reach the fraud-review target, keeping the consumer focused without extra filtering code"
+        "A program that asks for all servers each minute",
+        "A daily look at the list of servers by hand",
+        "An SQS queue on every one of the servers",
+        "An EventBridge rule for this AWS event"
       ],
       "answerIndex": 3,
-      "explanation": "Content-based filtering evaluates JSON attributes at the rule level so downstream targets only receive events matching their criteria, reducing unnecessary invocations and consumer noise.",
+      "explanation": "AWS services send such events to the default bus by themselves.",
       "level": "Intermediate"
     },
     {
@@ -21842,15 +21829,15 @@
       "relatedCardId": "aws-well-architected-cost-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "Which combination represents practical cost-optimization levers in an AWS architecture?",
+      "question": "Your app loads many files from S3 through a NAT gateway, and the bill is high. What helps at once?",
       "options": [
-        "Right-sizing over-provisioned resources, using Savings Plans or Spot appropriately, and reducing waste",
-        "Disabling billing alerts and turning off all monitoring so no metrics are collected",
-        "Copying every production dataset across every region regardless of access need",
-        "Doubling instance sizes across all environments and leaving unused NAT gateways and volumes running"
+        "A gateway endpoint for S3",
+        "A copy of S3 in another region",
+        "A second NAT gateway",
+        "A larger server for the app"
       ],
       "answerIndex": 0,
-      "explanation": "Right-sizing to real demand, matching commitments or Spot to workload traits, and cleaning up idle or wasteful resources directly lower AWS costs.",
+      "explanation": "The traffic no longer goes through the NAT gateway, and the endpoint itself is free.",
       "level": "Advanced"
     },
     {
@@ -21858,15 +21845,15 @@
       "relatedCardId": "aws-well-architected-cost-1",
       "category": "Cloud & DevOps",
       "topic": "AWS",
-      "question": "A backend team notices an unexpected jump in their monthly AWS bill even though instance counts did not change. Which culprit should they check first?",
+      "question": "What should you set up on the first day of a new AWS account?",
       "options": [
-        "A requirement to pay per line of JSON in a template",
-        "Data transfer charges—such as NAT Gateway traffic, cross-AZ calls, or internet egress—and storage/log growth",
-        "A rule that charges extra whenever an IAM role is assumed more than once",
-        "A change in the speed of light inside AWS fiber cables"
+        "A copy of everything in each region",
+        "A Savings Plan for three years",
+        "The largest available servers",
+        "A budget with an alarm"
       ],
-      "answerIndex": 1,
-      "explanation": "Data transfer (especially NAT Gateways, cross-AZ hops, and outbound egress) and growing storage or log volumes are frequent causes of unexpected bill increases when instance counts stay flat.",
+      "answerIndex": 3,
+      "explanation": "You notice mistakes after a day, not when the bill comes.",
       "level": "Advanced"
     },
     {
