@@ -6408,77 +6408,89 @@
       "difficulty": "Beginner",
       "interviewFrequency": "Medium",
       "order": 1,
-      "title": "Resource Modeling and URI Design: Nouns, Plural Collections, Nesting Depth, and Versioning",
+      "title": "Designing Good REST URLs",
       "tldr": "In REST, URLs name **things**, not actions. Use plural nouns, keep nesting shallow, and plan for versions.",
       "analogy": "Street addresses say where something is. What you do there is a separate matter.",
-      "summary": "A **REST API** is a map of resources, not a list of remote procedures. **The first rule is**: URIs identify resources (nouns), HTTP methods express actions (verbs). GET `/users/42`, POST `/users`, PUT `/users/42`, DELETE `/users/42` — the method tells you what happens, the URI tells you what it happens to. The anti-pattern is verbs in the URI: POST `/createUser`, POST `/getUser`, GET `/user`?action=delete. These treat HTTP as a transport for RPC, which defeats caching, uniform tooling, and the whole point of REST.\n\nCollections are plural nouns in lowercase kebab-case: `/users`, `/orders`, `/shipping-addresses`, `/order-items`. A **single resource** is the collection plus an identifier: `/users/42`. Use plural consistently — `/users` for the collection, `/users/42` for one member. Do not mix `/user` and `/users` across endpoints. For singleton sub-resources that exist per user (the current user's profile), a singular path is acceptable: `/me/profile` or `/user-profile` — but the collection naming rule still holds for any resource that can have many instances.\n\n**Nesting expresses relationships**: `/users/42/orders` means 'the orders belonging to user 42'. **The rule is**: nest only when the child cannot be identified without the parent, or when the relationship is genuinely hierarchical. Do not nest more than two to three levels deep. A path like `/companies/123/departments/456/teams/789/members/012/tasks/345` is unreadable, hard to cache correctly, and forces every client to carry five parent IDs to reach a task. The fix is to promote the deep resource to a top-level collection with a filter: `/tasks/345`?member=012&team=789. The canonical URL for a resource should be stable and shallow; nesting is for traversal, not for permanent identity.\n\nFiltering, sorting, and field selection belong in query parameters, not in path segments. GET `/orders`?status=shipped&sort=-`created_at`&fields=id,total is correct; GET `/orders/shipped` is not. Query parameters are optional modifiers on a collection, not new resources. Pagination is also a query-parameter concern, covered separately — but the URI shape stays clean: `/orders`?cursor=abc&limit=25.\n\nVersioning is the most debated URI design decision. There are four common strategies. URI path versioning (`/api/v1/users`) is the most common because it is visible, easy to route, and easy to cache; its cost is that it is not 'RESTful pure' — the URI now includes a version that is not a resource. Query-parameter versioning (`/api/users`?version=1) keeps paths clean but pollutes the query string and makes routing and caching awkward. Header versioning (X-API-Version: 1 or Accept-Version: v1) keeps URIs clean but requires every client to set a header correctly. Media-type versioning (Accept: application/`vnd.myapi.v1`+json) is the purist approach — the representation format carries the version — but it is the hardest for clients and intermediaries to get right. **The pragmatic industry answer**: use URI path versioning for public APIs where clients need clarity, and header or media-type versioning for internal APIs where you control every client. In all cases, version for breaking changes only; additive changes (new optional fields, new endpoints) should not require a version bump.\n\nHATEOAS (Hypermedia as the Engine of Application State) deserves a mention because interviewers ask about it. In a fully HATEOAS API, responses include links to related actions: an order response contains a link to cancel it, a link to its invoice, and a link to the next page. Clients navigate by following links rather than hardcoding URIs. In practice, most public APIs do not implement HATEOAS fully because the cost is high and the benefit (client decoupling) is rarely realized when clients are written by the same organization. A strong interview answer acknowledges HATEOAS as the purist ideal, explains why it is rarely implemented, and focuses on the practical rules above.\n\nThe interview-quality answer names the noun/verb rule, the plural-kebab convention, the two-to-three-level nesting limit with the flatten-to-query-parameter fix, and the versioning trade-offs. It also notes that filtering/sorting belong in query parameters, not in paths. That shows you can design an API, not just consume one.",
+      "summary": "In REST, a **URL names a thing**, and the **HTTP method says what to do** with it.\n\n`GET /users/42`: show user 42\n`POST /users`: create a user\n`PATCH /users/42`: change some fields\n`DELETE /users/42`: remove the user\n\nSo there is no verb in the URL. `/getUser` or `/deleteUser` says the same thing twice.\n\nSome simple habits:\nUse the **plural**: `/orders`, `/orders/7`.\nFilters go after the `?`: `/orders?status=open&sort=-date`.\nKeep it **shallow**. `/users/42/orders` is fine. Five levels are hard to use. Give deep things their own address, such as `/tasks/345`.",
       "bullets": [
-        "URIs identify resources (nouns); HTTP methods express actions (verbs). `/users/42` is correct; `/getUser` is the RPC anti-pattern.",
-        "**Collections are plural lowercase kebab-case**: `/users`, `/shipping-addresses`. A single resource is `/users/42`.",
-        "Nest only for genuine relationships, and limit depth to 2–3 levels. Beyond that, flatten to a top-level collection with filter parameters: `/tasks/345`?team=789.",
-        "Filtering, sorting, and field selection belong in query parameters, not in path segments: `/orders`?status=shipped&sort=-`created_at`.",
-        "**Versioning strategies**: URI path (most common, visible), query param (pollutes), header (clean but client-dependent), media type (purist, hard).",
-        "**Version only for breaking changes** — additive changes (new optional fields, new endpoints) should not require a new version.",
-        "HATEOAS is the purist ideal (responses include links to related actions) but is rarely implemented in full; mention it with the cost/benefit trade-off."
+        "For actions that do not fit, a small sub-path is fine: `POST /orders/7/cancel`.",
+        "Put a **version** in the path from the start: `/v1/orders`.",
+        "A **new optional field** needs no new version. Removing or renaming a field does.",
+        "Write names of several words with a dash: `/order-items`."
       ],
-      "glossary": [],
-      "code": "Resource-oriented URIs\n\n  GET    /users              list users\n  POST   /users              create user\n  GET    /users/42           get user 42\n  PUT    /users/42           replace user 42\n  PATCH  /users/42           partial update user 42\n  DELETE /users/42           delete user 42\n\n  GET    /users/42/orders    orders belonging to user 42\n  GET    /orders/789         direct access to order 789\n\nAnti-patterns\n\n  POST /getUser              verb in URI\n  POST /createUser           verb in URI\n  GET  /user?action=delete   action as query param\n  /userProfiles              camelCase\n  /user_profiles             snake_case\n  /companies/1/depts/2/teams/3/members/4/tasks/5   too deep\n\nNesting depth rule\n\n  GOOD  /users/42/orders\n  GOOD  /users/42/orders/789\n  BAD   /users/42/orders/789/items/012/reviews/345\n  FIX   /reviews/345?order=789&item=012\n\nQuery parameters for modifiers\n\n  GET /orders?status=shipped&sort=-created_at&limit=25&cursor=abc\n  GET /users?role=admin&fields=id,name,email\n\nVersioning strategies\n\n  URI path        /api/v1/users          visible, cacheable, not pure REST\n  Query param     /api/users?version=1   clean path, awkward routing\n  Header          X-API-Version: 1       clean URL, client must set header\n  Media type      Accept: application/vnd.myapi.v1+json   purist, hardest\n\n  Public API  -> URI path versioning\n  Internal API -> header or media type",
-      "codeLang": "text",
+      "glossary": [
+        {
+          "term": "Resource",
+          "meaning": "A thing your API offers, such as a user or an order."
+        },
+        {
+          "term": "Endpoint",
+          "meaning": "One address of the API together with its method."
+        },
+        {
+          "term": "Breaking change",
+          "meaning": "A change that makes existing clients fail."
+        }
+      ],
+      "code": "@RestController\n@RequestMapping(\"/v1/orders\")\nclass OrderController {\n\n    @GetMapping                 // list, filter\n    List<OrderDto> list(\n        @RequestParam(required = false)\n        String status) { ... }\n\n    @GetMapping(\"/{id}\")        // one order\n    OrderDto get(@PathVariable long id) { ... }\n\n    @PostMapping                // create\n    @ResponseStatus(HttpStatus.CREATED)\n    OrderDto create(\n        @Valid @RequestBody NewOrder o) { ... }\n\n    @DeleteMapping(\"/{id}\")     // remove\n    @ResponseStatus(HttpStatus.NO_CONTENT)\n    void delete(@PathVariable long id) { ... }\n}",
+      "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What makes a REST URL good?",
+          "a": "It names a resource with a plural noun, uses the HTTP method for the action, stays shallow, and keeps filters in the query part."
+        },
+        {
+          "q": "When do you need a new API version?",
+          "a": "Only for changes that break existing clients, such as removing a field or changing its type. New optional fields or endpoints are safe."
+        }
+      ]
     },
     {
       "id": "rest-constraints-http-semantics-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 2,
-      "title": "REST Constraints and HTTP Semantics: Safe vs Idempotent, and Why POST Retries Create Duplicates",
+      "title": "HTTP Methods and Status Codes: What Can You Safely Repeat?",
       "tldr": "**Safe** methods do not change data. **Idempotent** ones have the same effect if repeated. `POST` is neither, so a retry can create duplicates.",
       "analogy": "Pressing a lift button twice changes nothing. Pressing \"Buy\" twice may buy two.",
-      "summary": "REST is not a protocol; it is an architectural style defined by six constraints. **The first is Client-Server**: the UI and the data store are separated so each can evolve independently. **The second is Statelessness**: every request must contain all the information needed to understand it — the server does not store session context between requests. This is why a JWT or an API key travels on every call; the server can be any instance behind a load balancer because no instance holds state from a previous request. **The third is Cacheability**: responses must explicitly declare whether they can be cached (Cache-Control, ETag), so clients and intermediaries can skip unnecessary calls. The **fourth** is a Uniform Interface — resource identification in URIs, manipulation through representations (JSON), self-descriptive messages (Content-Type), and optionally HATEOAS (hypermedia links). The **fifth** is a Layered System: the client cannot tell whether it is talking to the origin server or to a proxy, gateway, or CDN. The sixth is Code on Demand (optional): servers may send executable code (JavaScript) to clients.\n\nThe single most tested semantic distinction is safe versus idempotent. A method is safe if calling it does not change server state — GET, HEAD, and OPTIONS are safe. A method is idempotent if calling it multiple times produces the same server state as calling it once. GET, HEAD, OPTIONS, PUT, and DELETE are idempotent. POST is neither safe nor idempotent: two identical POST requests create two resources. PATCH is not inherently idempotent either — PATCH { \"op\": \"increment\", \"value\": 1 } called twice increments twice; PATCH { \"name\": \"Alice\" } called twice leaves the name as Alice. The spec does not guarantee PATCH idempotence, but a well-designed PATCH endpoint can be idempotent by using absolute values rather than deltas.\n\nWhy does idempotence matter in interviews? Because retries are unavoidable. Network timeouts, load balancer 502s, and client crashes happen. If a client retries a GET, nothing changes. If a client retries a DELETE, the second call returns 404 but the resource is still deleted — the effect is the same. If a client retries a POST to create an order, two orders are created unless the server implements idempotency keys (covered in a separate card). This is why the HTTP specification's idempotence guarantee is the foundation of safe retry logic, and why non-idempotent POST requires application-level protection.\n\n**Status codes** are the server's three-digit verdict, and precision matters in interviews. 200 OK is success with a body; 201 Created is success for POST and must include a Location header pointing to the new resource; 204 No Content is success with no body, typical for DELETE or a PUT that returns nothing. 400 Bad Request means malformed syntax or invalid parameters; 401 Unauthorized means authentication is missing or invalid (the client is not logged in); 403 Forbidden means authentication succeeded but authorization failed (logged in, no permission); 404 Not Found means the resource does not exist; 409 Conflict means a state conflict such as a duplicate or a version mismatch; 422 Unprocessable Entity means the syntax is valid but the semantics are invalid (business rule violation); 429 Too Many Requests means rate limited, and should include Retry-After; 500 is a generic server error; 502 Bad Gateway means an upstream returned an invalid response; 503 Service Unavailable means the server is down or overloaded and should include Retry-After. The interview trap is to use 400 for validation failures — many teams standardize on 422 for semantic validation and reserve 400 for malformed syntax, but consistency matters more than the specific choice.\n\nThe strongest interview answer names the six constraints (not just 'REST means JSON over HTTP'), precisely distinguishes safe from idempotent with POST and PATCH as counterexamples, and explains why idempotence is the contract that makes retries safe.",
+      "summary": "Your request times out. Did it arrive or not? You do not know. Can you just send it again?\n\nThat depends on the method:\n\n**Safe:** changes nothing. `GET`. Repeat as often as you like.\n**Idempotent:** doing it twice has the same result as once. `PUT`, `DELETE`. Deleting user 42 twice still means: user 42 is gone.\n**Neither:** `POST`. Sending it twice may create **two orders**.\n\nThe server answers with a **status code**:\n**2xx** it worked, **4xx** the client made a mistake, **5xx** the server has a problem.\n\nREST is also **stateless**: each request brings everything it needs, such as the login token. So any server can answer it.",
       "bullets": [
-        "**REST has six constraints**: Client-Server, Statelessness, Cacheability, Uniform Interface, Layered System, and optional Code on Demand.",
-        "**Safe methods do not change server state**: GET, HEAD, OPTIONS. Idempotent methods produce the same state when called multiple times: GET, HEAD, OPTIONS, PUT, DELETE.",
-        "**POST is neither safe nor idempotent** — two identical POSTs create two resources unless the server enforces idempotency keys.",
-        "**PATCH is not inherently idempotent**: a delta operation (increment) is not idempotent; an absolute-value operation (set name) is.",
-        "**Idempotence is what makes retries safe** — network failures and 502s force clients to retry, and non-idempotent methods need application-level protection.",
-        "**Status code precision**: 201 (POST + Location), 204 (DELETE/PUT no body), 401 (not authenticated) vs 403 (not authorized), 409 (conflict), 422 (semantic validation), 429 (rate limit + Retry-After)."
+        "**401 or 403?** 401: \"I don't know who you are.\" 403: \"I know you, but you may not.\"",
+        "**201** created, **204** done and nothing to show, **404** not found, **409** conflict, **429** too many requests.",
+        "`PATCH` is idempotent only if it **sets** a value. \"Add 1\" is not.",
+        "Never change data in a `GET`. Browsers and search engines call it whenever they like."
       ],
-      "glossary": [],
-      "code": "REST constraints\n\n  1. Client-Server       UI and data store evolve independently\n  2. Stateless           every request carries all needed context\n  3. Cacheable           responses declare Cache-Control / ETag\n  4. Uniform Interface    resource IDs in URI, JSON representations\n  5. Layered System       client cannot tell proxy from origin\n  6. Code on Demand       optional: server sends executable code\n\nSafe vs Idempotent\n\n  Method   Safe   Idempotent   Example\n  ------   ----   ----------   -------\n  GET      Yes    Yes          GET /users/42\n  HEAD     Yes    Yes          HEAD /users/42\n  OPTIONS  Yes    Yes          OPTIONS /users\n  PUT      No     Yes          PUT /users/42 { full body }\n  DELETE   No     Yes          DELETE /users/42\n  POST     No     No           POST /users { new user }\n  PATCH    No     No*          PATCH /users/42 { op: increment }\n\n  *PATCH can be idempotent if the operation uses absolute values\n   (set name=X) rather than deltas (increment counter by 1).\n\nWhy idempotence matters\n\n  Timeout -> client retries GET   -> safe, no change\n  Timeout -> client retries DELETE -> second 404, resource still gone\n  Timeout -> client retries POST   -> SECOND RESOURCE CREATED\n                                    -> need idempotency key\n\nStatus code ladder (common set)\n\n  200 OK            success with body\n  201 Created       POST success + Location header\n  204 No Content    DELETE or empty PUT success\n  400 Bad Request   malformed syntax / invalid parameters\n  401 Unauthorized  not authenticated (no/bad token)\n  403 Forbidden     authenticated but not authorized\n  404 Not Found     resource does not exist\n  409 Conflict      duplicate or version mismatch\n  422 Unprocessable valid syntax, semantic/business rule failure\n  429 Too Many      rate limited; include Retry-After\n  500 Internal      generic server error\n  502 Bad Gateway   upstream invalid response\n  503 Unavailable   server down/overloaded; include Retry-After",
+      "glossary": [
+        {
+          "term": "Idempotent",
+          "meaning": "Doing it several times has the same effect as doing it once."
+        },
+        {
+          "term": "Stateless",
+          "meaning": "The server keeps nothing about you between requests."
+        },
+        {
+          "term": "Status code",
+          "meaning": "A three-digit number that tells how the request went."
+        }
+      ],
+      "code": "Method   Safe?  OK to repeat?\nGET      yes    yes\nPUT      no     yes\nDELETE   no     yes\nPOST     no     NO -> may create two\nPATCH    no     depends\n\nStatus codes you need most\n200 OK             409 Conflict\n201 Created        422 Invalid data\n204 No content     429 Too many requests\n400 Bad request    500 Server error\n401 Not logged in  502 Bad gateway\n403 Not allowed    503 Unavailable\n404 Not found\n\nSame result, different answer:\nDELETE /users/42  -> 204\nDELETE /users/42  -> 404  (still gone)",
       "codeLang": "text",
       "commonMistakes": [],
-      "interview": []
-    },
-    {
-      "id": "rest-pagination-1",
-      "category": "Architecture & Design",
-      "topic": "API Design",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 3,
-      "title": "Offset vs Cursor Pagination: O(n) Deep Pages, Page Drift, and the Keyset Fix",
-      "tldr": "**Offset** paging is simple but slow on deep pages and can skip rows. **Cursor** paging continues from the last item you saw.",
-      "analogy": "\"Skip 5,000 pages\" against \"continue from my bookmark\".",
-      "summary": "Every list endpoint eventually paginates, and the choice between **offset** and **cursor pagination** is a classic interview discriminator because it exposes whether a candidate understands database performance, not just API syntax.\n\n**Offset pagination** is the tutorial default. The client sends page=3&`per_page`=25; the server runs LIMIT 25 OFFSET 50. It is trivial to implement, and it supports jumping to any page — a feature users expect in admin tables. The first structural problem is page drift. OFFSET counts rows from the top of the result, not from 'where the client left off'. If three new orders are inserted between page 1 and page 2, the rows the user just saw are pushed down, and page 2 repeats them. If three rows are deleted from page 1, page 2 silently skips three rows the user never saw. For a static report nobody scrolls in real time, drift is harmless; for an activity feed, a sync endpoint, or anything walked by a script while writes continue, drift means duplicates or missing records, and no error is returned.\n\nThe second structural problem is deep-offset cost. OFFSET 500000 does not teleport to row 500,001. The database must scan and discard every row before the offset. For a primary-key-ordered table this is `O(n)` in the offset depth; on a table with a join or a sort, it is worse. Benchmarks commonly show cursor pagination 17× faster than offset pagination on a million-row dataset, and the gap widens as depth grows. The root cause is that offset is not using the index to jump — it is using the index to count, and counting is proportional to the offset.\n\nCursor pagination (also called keyset pagination) fixes both problems by replacing 'skip N rows' with 'start after this row'. The server returns a cursor — an opaque token that encodes the last row's sort key (and a unique tiebreaker). The client sends cursor=abc for the next page. The database runs WHERE (`sort_key`, id) > (`last_sort_key`, `last_id`) ORDER BY `sort_key`, id LIMIT 25. Because the query seeks directly into the index at the last position, each page is `O(log n)` or `O(1)` with the right index — independent of how deep the page is. Because the predicate is anchored to a row, inserts and deletes do not shift the window, so page drift disappears: the client sees a stable sequence even while writes continue.\n\nThe **non-obvious implementation trap** is the tiebreaker. A cursor built on a non-unique column (`created_at`, status) can skip or duplicate rows when multiple rows share the same value. The fix is to append a unique column — usually the primary key id — as the final sort key and include it in the cursor. The sort order becomes (`created_at` DESC, id DESC), and the WHERE predicate becomes (`created_at`, id) < (`last_created_at`, `last_id`). The index must match the sort order: an index on (`created_at` DESC, id DESC). Without this matching index, the cursor query falls back to a sort and loses its performance advantage.\n\nWhat you give up with cursor pagination is jump-to-page and total count. The client cannot ask for 'page 47' because there is no page — there is only a cursor. If the UI genuinely needs a total count, run a separate COUNT query (which is `O(n)` on large tables) or maintain a cached counter. For infinite scroll, activity feeds, search results, and large exports, cursor is the right choice. For small admin tables, settings lists, and any UI with numbered pages, offset is acceptable and simpler.\n\nIn an interview, name the two problems (drift and deep-offset cost), state the keyset query shape, insist on the unique tiebreaker and matching index, and state the trade-off (no jump-to-page, no total count). That is the complete answer.",
-      "bullets": [
-        "Offset pagination uses LIMIT/OFFSET; simple, supports jump-to-page, but has page drift and `O(n)` deep-offset cost.",
-        "**Page drift**: inserts or deletes between pages shift the window — the client sees duplicates or misses rows, silently.",
-        "**Deep-offset cost**: OFFSET 500000 makes the database scan 500,000 rows to discard them; cost grows with depth.",
-        "**Cursor (keyset) pagination anchors to the last row**: WHERE (`sort_key`, id) > (`last_key`, `last_id`) — `O(log n)` per page via the index, stable under writes.",
-        "The cursor must include a unique tiebreaker (primary key) as the final sort key; without it, non-unique sort columns skip or duplicate rows.",
-        "**The index must match the sort order**: (`created_at` DESC, id DESC) for a cursor sorted by `created_at` then id.",
-        "**Trade-off**: cursor gives up jump-to-page and total count; offset is acceptable for small admin tables, cursor is mandatory for feeds, search, and large exports."
-      ],
-      "glossary": [],
-      "code": "Offset pagination\n\n  GET /orders?page=3&per_page=25\n\n  SELECT id, customer_id, total_cents, created_at\n  FROM orders\n  ORDER BY created_at DESC\n  LIMIT 25 OFFSET 50;\n\n  -- OFFSET 500000 scans 500,000 rows before returning page 20,001\n  -- page drift: new rows push old rows down -> duplicates\n  -- deletions pull rows up -> missed records\n\nCursor (keyset) pagination\n\n  GET /orders?cursor=eyJjcmVhdGVkX2F0IjoiMjAyNi0wOC0zMFQxNDoyMjowN1oiLCJpZCI6ODgyMX0&limit=25\n\n  SELECT id, customer_id, total_cents, created_at\n  FROM orders\n  WHERE (created_at, id) < (:last_created_at, :last_id)\n  ORDER BY created_at DESC, id DESC\n  LIMIT 25;\n\n  -- seeks into index at the last row's position\n  -- O(log n) per page, independent of depth\n  -- stable under concurrent writes\n\nRequired index\n\n  CREATE INDEX idx_orders_created_id\n    ON orders (created_at DESC, id DESC);\n\n  -- index order MUST match ORDER BY order\n\nCursor payload (opaque to client)\n\n  {\n    \"created_at\": \"2026-08-30T14:22:07Z\",\n    \"id\": 8821\n  }\n  -- base64-encoded, client treats as opaque token\n\nTrade-offs\n\n  Offset                      Cursor\n  ----------------------      ----------------------\n  jump to page 47             forward-only (or backward with prev cursor)\n  total count available       separate COUNT query or cached counter\n  simple SQL                  moderate: encoding, tiebreaker, index\n  O(n) at depth               O(log n) per page\n  drifts under writes         stable under writes\n  small admin tables          feeds, search, infinite scroll, exports",
-      "codeLang": "sql",
-      "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What is the difference between safe and idempotent?",
+          "a": "Safe methods change nothing, such as `GET`. Idempotent methods may change something, but repeating them has no further effect, such as `PUT` and `DELETE`."
+        },
+        {
+          "q": "What is the difference between 401 and 403?",
+          "a": "401 means the caller is not logged in or the token is invalid. 403 means the caller is known but does not have permission."
+        }
+      ]
     },
     {
       "id": "rest-error-idempotency-1",
@@ -6487,25 +6499,90 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 4,
-      "title": "Error Contracts and Idempotency Keys: RFC 9457 Problem Details and the Stripe Retry Pattern",
+      "order": 3,
+      "title": "Clear Errors and Safe Retries",
       "tldr": "Return errors in a standard format so programs can read them. An **idempotency key** makes it safe to retry a payment.",
       "analogy": "A cloakroom ticket: show the same ticket twice and you still get one coat.",
-      "summary": "Two API design concerns are asked together in senior interviews because both are about making failures predictable. The **first** is the error contract: when a request fails, what exactly does the client receive, and can the client parse it programmatically without reverse-engineering your messages? The second is **idempotency keys**: when a client retries a non-idempotent POST, how does the server avoid doing the work twice?\n\nThe error contract problem is that every team invents its own error shape. One service returns { \"error\": \"not found\" }, another returns { \"message\": \"...\", \"code\": 404 }, a third returns { \"errors\": [{ \"field\": \"email\", \"message\": \"invalid\" }] }. Clients end up with a per-service parser. RFC 9457 (Problem Details for HTTP APIs), which replaced RFC 7807 in 2023, standardizes the shape. The media type is application/problem+json, and the body has five standard members: type (a stable URI that identifies the problem type), title (a human-readable summary), status (the HTTP status code duplicated in the body), detail (a human-readable explanation specific to this occurrence), and instance (a URI that identifies this specific occurrence, useful for support tickets). **Extensions are allowed**: a validation error can add an errors array with field-level details. The **type URI** is the machine-readable identifier — clients can switch on it without parsing prose. The instance URI lets support trace a specific failure. The status member duplicates the HTTP status code, but RFC 9457 itself warns that intermediaries (proxies, load balancers) may not respect the body's status — the HTTP status line is the authoritative one.\n\nThe practical rule for a strong error contract is: use RFC 9457 for every error response, make the type URI stable and documented, include a correlation ID (often in the instance URI or a separate header) for tracing, and never leak stack traces or internal implementation details. Validation errors should include a machine-readable field list, not just a prose message. A 422 with a problem+json body containing errors: [{ field: \"email\", code: \"`invalid_format`\" }] lets the client highlight the field without string matching.\n\nIdempotency keys solve the retry problem for POST. The client generates a unique key (a UUID v4 is the standard recommendation) and sends it in the Idempotency-Key header. The server stores the key alongside the response it produced, in a durable store (Redis, a database table) with a TTL. When a retry arrives with the same key, the server returns the stored response instead of executing the operation again. Stripe's implementation — the de facto reference — stores the status code and body of the first request after endpoint execution begins; retries with the same key return the saved response, including 500 errors. The key must be unique per logical operation, not per HTTP attempt. If the client retries a payment, it reuses the same key; if it makes a genuinely new payment, it generates a new key. Stripe recommends UUIDs or another random string with enough entropy to avoid collisions, and warns against using sensitive data (email addresses, personal identifiers) as keys. Keys are up to 255 characters and are pruned after at least 24 hours in API v1; a key reused after pruning starts a new request. The idempotency layer also compares the incoming parameters to the original request and errors if they differ — this prevents a client from accidentally reusing a key for a different operation.\n\nThe **subtle failure mode** is the dual-write gap. If the server executes the operation, then crashes before storing the idempotency record, a retry will re-execute the operation — duplicate charge. The fix is to store the idempotency record in the same database transaction as the domain change, so either both succeed or neither does. This is the same pattern as the inbox table in the Kafka cards: the idempotency key is the deduplication key, and the domain write and the dedup record commit atomically. If the operation calls an external system (a payment provider), the external call must also accept the same idempotency key — Stripe, for example, accepts Idempotency-Key on its own API, so the retry chain is deduplicated end to end.\n\nIn an interview, name both halves: the error contract (RFC 9457 with stable type URIs, validation field details, and no leaked internals) and the idempotency key pattern (client-generated UUID, server-side stored response, TTL, parameter comparison, atomic dedup record). Mention Stripe as the production reference and the dual-write gap as the subtle failure. That shows you have designed APIs that survive retries, not just happy-path APIs.",
+      "summary": "Two things make an API pleasant to use when something goes wrong.\n\n**1. Errors a program can read.** `\"email is invalid\"` helps a person but not an app that wants to mark the email field. Use one fixed format everywhere. The standard is **Problem Details** (RFC 9457), and Spring supports it as `ProblemDetail`.\n\n**2. Payments that are safe to repeat.** The client sends an **idempotency key**, a random ID, with the request. The server stores the key with its answer. If the same key comes again, it **does not pay again**. It returns the stored answer.\n\nThe client must use the **same key** when it retries, and a **new one** for a new payment.",
       "bullets": [
-        "**RFC 9457 Problem Details standardizes error responses**: application/problem+json with type, title, status, detail, and instance — plus extension fields like errors[] for validation.",
-        "The type URI is the machine-readable identifier; clients switch on it instead of parsing prose. The instance URI identifies a specific occurrence for support tracing.",
-        "**Never leak stack traces or internal details in error responses** — RFC 9457 explicitly warns about information disclosure.",
-        "**Idempotency keys make POST retries safe**: the client sends a unique key (UUID v4) in Idempotency-Key, the server stores the response, and a retry returns the stored response instead of re-executing.",
-        "**The key must be unique per logical operation, not per HTTP attempt** — reuse it for retries, generate a new one for a new operation.",
-        "**The dual-write gap is the subtle failure**: store the idempotency record in the same transaction as the domain change, or a crash between the two causes a duplicate on retry.",
-        "**Stripe is the reference implementation**: stores status and body after execution, returns the saved response on retry, compares parameters, prunes keys after 24 hours."
+        "Never show stack traces or SQL in an error. They help attackers.",
+        "Save the key and the payment **in the same transaction**. Otherwise a crash in between leads to a second payment.",
+        "Same key but a different amount? Return an **error**.",
+        "Delete old keys after some time, for example 24 hours."
       ],
-      "glossary": [],
-      "code": "RFC 9457 error response\n\n  HTTP/1.1 422 Unprocessable Entity\n  Content-Type: application/problem+json\n\n  {\n    \"type\": \"https://api.example.com/errors/validation\",\n    \"title\": \"Validation failed\",\n    \"status\": 422,\n    \"detail\": \"The request body contains invalid fields.\",\n    \"instance\": \"/orders/req_8f3a2c1e\",\n    \"errors\": [\n      { \"field\": \"email\", \"code\": \"invalid_format\" },\n      { \"field\": \"amount\", \"code\": \"must_be_positive\" }\n    ]\n  }\n\n  -- type is stable and documented; clients switch on it\n  -- instance identifies this occurrence for support\n  -- status duplicates HTTP status, but HTTP status line is authoritative\n\nIdempotency key flow (Stripe-style)\n\n  Client                          Server\n  ------                          ------\n  POST /charges\n  Idempotency-Key: 9f2a-...\n  { amount: 100 }   ----------->  check key store\n                                   if key exists:\n                                     return stored response\n                                   else:\n                                     execute operation\n                                     store key + response (TTL 24h)\n                                     return response\n\n  retry POST /charges\n  Idempotency-Key: 9f2a-...\n  { amount: 100 }   ----------->  key exists -> return stored response\n                                   (no second charge)\n\nKey rules\n\n  unique per logical operation (not per attempt)\n  UUID v4 or high-entropy random string\n  do not use sensitive data (email, personal id) as key\n  parameter comparison: same key + different body = error\n  TTL: at least 24h (Stripe prunes after 24h in API v1)\n\nDual-write gap (the subtle bug)\n\n  BEGIN;\n    INSERT INTO charges(id, amount) VALUES (...);\n    INSERT INTO idempotency_keys(key, response) VALUES (...);\n  COMMIT;\n  -- both succeed or neither does -> retry sees the key\n\n  BAD:\n    charge succeeded\n    CRASH before INSERT INTO idempotency_keys\n    retry -> key missing -> charge again -> duplicate",
+      "glossary": [
+        {
+          "term": "Idempotency key",
+          "meaning": "A random ID that marks one operation, so that it is done only once."
+        },
+        {
+          "term": "Problem Details",
+          "meaning": "The standard JSON format for errors in web APIs."
+        },
+        {
+          "term": "Retry",
+          "meaning": "Sending the same request again."
+        }
+      ],
+      "code": "POST /v1/payments\nIdempotency-Key: 9f2a-41bc-77e0\n{ \"orderId\": 7, \"amount\": 900 }\n\n-- The first time: pay, store key + answer\n-- Same key again: return stored answer\n\nHTTP/1.1 422 Unprocessable Content\nContent-Type: application/problem+json\n{\n  \"type\": \"https://api.shop.com/errors/\n           validation\",\n  \"title\": \"Validation failed\",\n  \"status\": 422,\n  \"detail\": \"2 fields are invalid\",\n  \"errors\": [\n    { \"field\": \"email\",\n      \"code\": \"invalid_format\" },\n    { \"field\": \"amount\",\n      \"code\": \"must_be_positive\" }\n  ]\n}",
+      "codeLang": "http",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "How do you make a `POST` safe to retry?",
+          "a": "The client sends an idempotency key. The server stores the key and the result together with the change, and returns the stored result if the key comes again."
+        },
+        {
+          "q": "What belongs in a good error response?",
+          "a": "The right status code, a fixed error type that code can check, a short text for people, and for invalid input a list of fields. No internal details."
+        }
+      ]
+    },
+    {
+      "id": "rest-pagination-1",
+      "category": "Architecture & Design",
+      "topic": "API Design",
+      "level": "Intermediate",
+      "difficulty": "Intermediate",
+      "interviewFrequency": "High",
+      "order": 4,
+      "title": "Pagination: Page Numbers or a Bookmark?",
+      "tldr": "**Offset** paging is simple but slow on deep pages and can skip rows. **Cursor** paging continues from the last item you saw.",
+      "analogy": "\"Skip 5,000 pages\" against \"continue from my bookmark\".",
+      "summary": "Nobody can load a million orders at once, so an API sends them in pages. There are two ways.\n\n**Offset:** \"skip 50, give me 25\". Easy, and users can jump to page 7. But it has two problems:\n**It gets slow.** To skip 500,000 rows, the database must read all of them first.\n**It shifts.** If a new order arrives while you read, page 2 shows something you have already seen.\n\n**Cursor:** \"give me 25 **after this one**\". It works like a bookmark. The database jumps straight there through the index, and new rows do not disturb you.\n\nThe price of a cursor: no jumping to page 7, and no total number of pages.",
+      "bullets": [
+        "**Feeds, exports, big tables:** cursor. **Small admin lists:** offset is fine.",
+        "Sort by a value that is **unique in the end**, such as `created_at, id`. Two rows with the same time could otherwise be skipped.",
+        "You need an index in the same order as the sort.",
+        "Always set a **maximum page size** on the server."
+      ],
+      "glossary": [
+        {
+          "term": "Offset",
+          "meaning": "How many rows to skip."
+        },
+        {
+          "term": "Cursor",
+          "meaning": "A marker for the last item you have seen."
+        },
+        {
+          "term": "Page drift",
+          "meaning": "Items move between pages because data was added or removed."
+        }
+      ],
+      "code": "-- Offset: GET /orders?page=3&size=25\nSELECT * FROM orders\nORDER BY created_at DESC, id DESC\nLIMIT 25 OFFSET 50;   -- reads 75 rows\n\n-- Page 20,001 reads 500,025 rows!\n\n-- Cursor: GET /orders?after=abc&size=25\n-- \"abc\" holds the last time and id\nSELECT * FROM orders\nWHERE (created_at, id) < (:time, :id)\nORDER BY created_at DESC, id DESC\nLIMIT 25;             -- reads 25 rows\n\nCREATE INDEX idx_orders_page\nON orders (created_at DESC, id DESC);\n\n-- The answer includes the next cursor:\n-- { \"items\": [...], \"next\": \"def\" }",
       "codeLang": "sql",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "Compare offset and cursor pagination.",
+          "a": "Offset is simple and allows jumping to a page, but it is slow on deep pages and shifts when data changes. A cursor continues after the last item, so it stays fast and stable, but it can only move step by step."
+        },
+        {
+          "q": "Why does a cursor need a unique column?",
+          "a": "If several rows have the same time, the position is not clear and rows can be skipped or repeated. Adding the ID makes every position unique."
+        }
+      ]
     },
     {
       "id": "rpc-model-vs-rest-1",
@@ -6515,24 +6592,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 5,
-      "title": "RPC vs REST: Remote Procedure Calls, the Fallacies They Expose, and When RPC Wins",
+      "title": "RPC and REST: Two Ways to Talk to Another Service",
       "tldr": "**RPC** calls an action on another machine, while **REST** works with resources. An RPC looks like a local call but can be slow or fail.",
       "analogy": "A phone call can feel like talking in person, until the line drops.",
-      "summary": "Remote Procedure Call (RPC) is the oldest API style: a client invokes a method on a stub that looks like a local object, and the stub serializes the arguments, sends them over the network to a server, deserializes them, invokes the real method, and returns the result. To the caller, it feels like a local function call — `getUserById(42)` — even though the work happened on another machine. RPC predates **REST** by decades (Sun RPC, DCE, CORBA, Java RMI, SOAP), and modern gRPC is its most refined incarnation.\n\nThe reason REST became the default for public APIs is that RPC's illusion of locality is dangerous. The classic essay 'Fallacies of Distributed Computing' lists the assumptions that RPC encourages: the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology does not change, one administrator exists, transport cost is zero, and the network is homogeneous. Every one of these is false in real distributed systems. RPC's surface makes them feel true: if a local method call can throw an exception, an RPC call should too (it can, but the failure modes are entirely different — network partition, retry duplication, partial failure, unknown commit state). REST's resource-oriented style surfaces the network (HTTP status codes, idempotence rules, cacheability) and makes failures explicit. That is why REST is preferred for public, browser-facing, and cacheable APIs.\n\nThe counterargument for RPC is equally strong: for internal service-to-service calls where both sides are controlled, the resource model is artificial. Why should I model 'get the user's shipping address for order 42' as a resource with a URI and cache headers? It is a procedure — take an order ID, return an address. Modeling it as POST `/getShippingAddress` or GET `/orders/42/shipping-address` adds REST ceremony (noun-based URIs, careful status codes, hypermedia) without any real benefit — nobody caches it, nobody bookmarks it, no third party consumes it. RPC lets me write `ShippingService.getAddress(orderId)` and move on. This is why large tech companies (Google, Netflix, Uber, Facebook) use RPC — gRPC or Thrift — for most internal traffic and reserve REST for public APIs.\n\nThe decision matrix in one place: REST wins for public APIs (cacheable, discoverable, tooling-rich — `curl`, Postman, browsers), browser clients (native HTTP support, no code generation), and resource-oriented domains (CRUD, documents, catalogs). RPC wins for internal service-to-service calls (high throughput, low latency, strongly typed contracts, code generation), polyglot environments (protobuf schema shared across Java, Go, Python, Rust), streaming workloads (gRPC bidirectional streaming, which REST does not model well), and performance-critical paths (binary encoding, HTTP/2 multiplexing). **GraphQL** is a third style worth mentioning: it is neither RPC nor REST — it is a query language over a graph, best for aggregating multiple services for a UI (covered in a separate card).\n\nThe practical rule that senior engineers use: use REST for anything external or human-facing, use RPC for anything internal and performance-sensitive, and never let RPC's method-call syntax hide the network. In an interview, name the fallacies (reliable network, zero latency, infinite bandwidth), explain why REST surfaces the network while RPC hides it, and give the decision matrix. A candidate who says 'RPC is bad because REST is modern' or 'REST is slow, use gRPC for everything' is missing the nuance — the answer is contextual, and the strongest candidates demonstrate judgment.",
+      "summary": "**REST** works with **things**: `GET /orders/7`.\n**RPC** (remote procedure call) works with **actions**: `shipping.getAddress(7)`. In your code it looks like a normal method call, although the work happens on another machine.\n\nRPC is comfortable between your own services. You get typed methods, and calls are small and fast.\n\nBut the comfort is also the danger. A local method cannot be \"half done\". A remote call can be slow, get lost, or succeed while the answer never arrives. So each call needs a **timeout** and a plan for errors, even if it looks harmless.",
       "bullets": [
-        "**RPC makes a remote call look like a local method call**: stub serializes arguments, sends over network, deserializes on server, invokes real method, returns result.",
-        "**RPC's illusion of locality is dangerous** — it encourages the fallacies of distributed computing (reliable network, zero latency, infinite bandwidth).",
-        "REST surfaces the network (status codes, idempotence, cacheability) and is the default for public, browser-facing, and cacheable APIs.",
-        "**RPC wins for internal service-to-service calls**: strongly typed contracts, code generation, binary encoding, streaming, and no resource-model ceremony for procedural operations.",
-        "**Real-world pattern**: big tech uses gRPC/Thrift for internal traffic and REST for public APIs.",
-        "**GraphQL is a third style** — a query language over a graph — best for UI aggregation, not a replacement for REST or RPC.",
-        "**Never let RPC hide the network**: timeouts, retries, idempotency, and partial failure still apply."
+        "**REST** for public APIs and browsers: everybody can use it, it can be cached, and it is easy to test.",
+        "**RPC (gRPC)** between your own services: fast, typed, with streaming.",
+        "Never call a remote method **inside a loop**. One hundred calls of 5 ms are half a second.",
+        "Neither is \"more modern\". Choose by who calls."
       ],
-      "glossary": [],
-      "code": "RPC shape\n\n  // client looks local\n  User u = userService.getUserById(42);\n\n  // under the hood:\n  // 1. stub serializes args -> bytes\n  // 2. client sends request to server\n  // 3. server deserializes, calls real method\n  // 4. result serialized, sent back\n  // 5. stub deserializes, returns to caller\n\n  // failure modes are NOT like local calls:\n  // - network timeout (unknown if server processed)\n  // - partial failure (server crashed mid-operation)\n  // - retry duplication (calling twice has side effects)\n  // - version skew (client and server disagree on schema)\n\nREST shape\n\n  GET /users/42\n  // HTTP semantics make failure explicit:\n  // 200 OK, 404 Not Found, 503 Service Unavailable\n  // idempotence and safety declared by method\n  // cacheability declared by headers\n\nDecision matrix\n\n  Public API, browser client     -> REST\n  Resource-oriented domain       -> REST\n  Cacheable data                 -> REST\n  Internal service-to-service    -> gRPC / Thrift\n  Streaming (bidi, server push)  -> gRPC\n  Polyglot clients               -> gRPC + Protobuf\n  UI aggregation over many APIs  -> GraphQL\n\nFallacies of distributed computing (RPC invites all of these)\n\n  1. The network is reliable\n  2. Latency is zero\n  3. Bandwidth is infinite\n  4. The network is secure\n  5. Topology does not change\n  6. One administrator exists\n  7. Transport cost is zero\n  8. The network is homogeneous",
-      "codeLang": "text",
+      "glossary": [
+        {
+          "term": "RPC",
+          "meaning": "Remote procedure call: calling a method on another machine."
+        },
+        {
+          "term": "Latency",
+          "meaning": "The time until an answer comes back."
+        },
+        {
+          "term": "Partial failure",
+          "meaning": "One part works while another has failed."
+        }
+      ],
+      "code": "// Looks local, but goes over the network\nAddress a = shipping.getAddress(orderId);\n\n// So plan for problems\ntry {\n    Address address = shipping\n        .withDeadlineAfter(500, MILLISECONDS)\n        .getAddress(request);\n} catch (StatusRuntimeException e) {\n    // too slow? not reachable?\n    // Did the server do it anyway?\n}\n\n// REST shows the network clearly\n// GET /orders/7/shipping-address\n//   200 here it is\n//   404 there is none\n//   503 try again later",
+      "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "When do you prefer RPC to REST?",
+          "a": "For calls between our own services with a lot of traffic, clear methods and maybe streaming. For public or browser-facing APIs, REST is easier to use and to cache."
+        },
+        {
+          "q": "Why can RPC be dangerous?",
+          "a": "A call looks like a local method, so people forget timeouts, retries and lost answers. The network can fail at any time."
+        }
+      ]
     },
     {
       "id": "grpc-internals-1",
@@ -6542,51 +6638,89 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 6,
-      "title": "gRPC Internals: HTTP/2, Protocol Buffers, and the Four Streaming Modes",
+      "title": "gRPC: Fast Calls with a Contract",
       "tldr": "**gRPC** sends compact binary messages over HTTP/2. It supports single calls and streaming in one or both directions.",
       "analogy": "A walkie-talkie channel where both sides use an agreed short code.",
-      "summary": "gRPC is Google's open-source RPC framework, built on two technology choices that determine everything about its performance and behavior. The first is HTTP/2 as the transport. HTTP/2 gives gRPC multiplexing (many concurrent RPCs on one TCP connection, with no head-of-line blocking at the HTTP layer), header compression (HPACK, which makes the many small request/response headers cheap), binary framing (no more text parsing), flow control per stream, and server push (used for streaming). HTTP/1.1 required a new TCP connection per request or pipelining workarounds; HTTP/2 multiplexes hundreds of RPCs on one connection, which is why gRPC throughput per connection is orders of magnitude higher. gRPC over HTTP/1.1 is technically possible but loses most of the benefits.\n\nThe second choice is Protocol Buffers as the interface definition and serialization format. A .proto file defines messages (structured data) and services (RPC methods). The protoc compiler generates client stubs and server skeletons for any supported language — Java, Go, Python, C++, Rust, Ruby, C#, JavaScript, and more. Protobuf serialization is compact (fields are tagged with numbers, not names; variable-length integers; no JSON braces or quotes), fast (no reflection, schema compiled into code), and schema-evolution-friendly (fields can be added with new tag numbers, and unknown fields are preserved by the runtime). A typical protobuf payload is 3–10× smaller than JSON and 2–5× faster to serialize. The .proto file is the contract; both client and server are generated from it, so drift is impossible unless you skip regeneration.\n\ngRPC supports four communication patterns, and knowing all four is interview table stakes. **Unary**: one request, one response — the same as a normal REST call. **Server streaming**: one request, many responses — the client asks for a feed and the server streams events as they happen. **Client streaming**: many requests, one response — the client uploads a stream of records and the server returns a summary. **Bidirectional streaming**: both sides send independent streams — used for chat, real-time sync, collaborative editing, and long-lived connections where both sides push data. In Java, the generated stub exposes a blocking variant (unary and server-streaming) and an async stub (all four patterns with `StreamObserver` callbacks).\n\nDeadlines and cancellation are first-class in gRPC, and this is what makes it operationally superior to most RPC frameworks. Every RPC can carry a deadline (a point in time, not a duration) which propagates across the call graph — if service A calls B calls C, all three share a deadline budget. When the deadline expires, the whole chain is cancelled, and gRPC returns `DEADLINE_EXCEEDED`. This prevents the classic cascade where a slow downstream holds resources across every layer. Cancellation works the same way: if the client cancels, the server's `Context.isCancelled()` returns true and the server can stop work. The context carries this state; the server must check it in long-running loops or streaming handlers to avoid wasting cycles after the client has gone.\n\nThe operational details interviewers probe: gRPC uses HTTP/2 trailers to send status after the body, so error handling is separate from HTTP status codes — the response status is one of sixteen canonical gRPC codes (OK, CANCELLED, UNKNOWN, `INVALID_ARGUMENT`, `DEADLINE_EXCEEDED`, `NOT_FOUND`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `RESOURCE_EXHAUSTED`, `FAILED_PRECONDITION`, ABORTED, `OUT_OF_RANGE`, UNIMPLEMENTED, INTERNAL, UNAVAILABLE, `DATA_LOSS`). The mapping to HTTP is lossy — a gRPC error is not a REST status code and must not be treated as one. Metadata (headers) can carry auth tokens, trace IDs, and custom key-value pairs, and is accessible via `MetadataUtils`. Reflection is available for tooling (grpcurl) but should usually be disabled in production for security.\n\nIn an interview, name the two foundational choices (HTTP/2 + Protobuf), the four streaming modes with a use case for each, and the two features that elevate gRPC over naive RPC (deadlines with propagation, cancellation). That shows you understand gRPC as a system, not just as 'faster JSON'.",
+      "summary": "With REST and JSON, both sides must agree on field names, and nobody checks it. **gRPC** starts with a **contract**: a `.proto` file that lists the methods and messages. From it, code is generated for both sides, even in different languages.\n\nIt is fast for two reasons:\n**Protocol Buffers:** messages are sent in a compact binary form. Field names are not sent, only numbers.\n**HTTP/2:** many calls share one connection at the same time.\n\nThere are four kinds of calls:\none question, one answer (the normal case),\none question, **many answers** (a live feed),\n**many messages**, one answer (an upload),\nand **both ways** at once (a chat).",
       "bullets": [
-        "gRPC runs on HTTP/2 (multiplexing, HPACK header compression, binary framing) and uses Protocol Buffers for serialization and schema.",
-        "Protobuf is compact (tag numbers, varints), fast (compiled, no reflection), and schema-evolution-friendly (new tag numbers, unknown fields preserved).",
-        "**Four streaming modes**: unary (1-to-1), server streaming (1-to-many), client streaming (many-to-1), bidirectional streaming (many-to-many).",
-        "**Deadlines propagate across the call graph** — every downstream service shares the remaining budget; expiry cancels the whole chain.",
-        "Cancellation is explicit via `Context.isCancelled()`; long-running handlers must check it to avoid wasting work after the client leaves.",
-        "**Errors use sixteen canonical gRPC status codes, delivered in HTTP/2 trailers** — not REST status codes.",
-        "Metadata carries auth tokens and trace IDs; reflection (grpcurl) should be disabled in production."
+        "Always set a **deadline**. It is passed on: if A gives B 500 ms, then C gets only what is left.",
+        "**Never reuse a field number.** Add new fields with new numbers.",
+        "Errors have their own codes, such as `NOT_FOUND`, not HTTP codes.",
+        "The messages are not readable by eye. Use the `grpcurl` tool to test."
       ],
-      "glossary": [],
-      "code": "// .proto -- one file generates client + server in any language\nsyntax = \"proto3\";\n\nmessage OrderRequest {\n  int64  order_id = 1;\n  string customer_id = 2;\n}\n\nmessage OrderResponse {\n  int64  order_id = 1;\n  string status = 2;\n  int64  total_cents = 3;\n}\n\nservice OrderService {\n  // unary\n  rpc GetOrder(OrderRequest) returns (OrderResponse);\n\n  // server streaming\n  rpc StreamOrderUpdates(OrderRequest) returns (stream OrderResponse);\n\n  // client streaming\n  rpc UploadOrders(stream OrderRequest) returns (OrderResponse);\n\n  // bidirectional\n  rpc Chat(stream OrderRequest) returns (stream OrderResponse);\n}\n\n// Java: blocking stub for unary / server-streaming\nOrderResponse resp = blockingStub.withDeadlineAfter(500, MILLISECONDS)\n                                .getOrder(req);\n\n// Java: async stub for all four modes\nasyncStub.getOrder(req, new StreamObserver<>() {\n    public void onNext(OrderResponse r) { /* handle */ }\n    public void onError(Throwable t)    { /* cancelled / failed */ }\n    public void onCompleted()           { /* done */ }\n});\n\n// Server-side deadline check\npublic void streamUpdates(OrderRequest req, StreamObserver<OrderResponse> obs) {\n    Context ctx = Context.current();\n    while (!ctx.isCancelled()) {\n        obs.onNext(nextUpdate(req));\n    }\n}\n\n// Status codes (subset)\n// OK, CANCELLED, UNKNOWN, INVALID_ARGUMENT, DEADLINE_EXCEEDED,\n// NOT_FOUND, ALREADY_EXISTS, PERMISSION_DENIED, RESOURCE_EXHAUSTED,\n// FAILED_PRECONDITION, ABORTED, OUT_OF_RANGE, UNIMPLEMENTED,\n// INTERNAL, UNAVAILABLE, DATA_LOSS\n\n// Status delivered in HTTP/2 trailers, not in the HTTP status line",
-      "codeLang": "java",
+      "glossary": [
+        {
+          "term": "Protocol Buffers",
+          "meaning": "A compact binary format for messages, also called protobuf."
+        },
+        {
+          "term": "Stub",
+          "meaning": "Generated code that you call like a normal object."
+        },
+        {
+          "term": "Deadline",
+          "meaning": "The latest moment by which an answer must arrive."
+        }
+      ],
+      "code": "// order.proto: the contract\nsyntax = \"proto3\";\n\nmessage OrderRequest {\n  int64 order_id = 1;     // number, not name\n}\n\nmessage OrderReply {\n  int64  order_id = 1;\n  string status   = 2;\n}\n\nservice OrderService {\n  // one question, one answer\n  rpc GetOrder(OrderRequest)\n      returns (OrderReply);\n\n  // one question, many answers\n  rpc WatchOrder(OrderRequest)\n      returns (stream OrderReply);\n}\n\n// Java: call it with a deadline\n// stub.withDeadlineAfter(500, MILLISECONDS)\n//     .getOrder(request);",
+      "codeLang": "protobuf",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "Why is gRPC faster than REST with JSON?",
+          "a": "Messages are compact and binary, so they are smaller and quicker to read. HTTP/2 also lets many calls share one connection."
+        },
+        {
+          "q": "What are the four call types in gRPC?",
+          "a": "Unary, server streaming, client streaming and bidirectional streaming: one or many messages on each side."
+        }
+      ]
     },
     {
       "id": "grpc-tradeoffs-lb-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Advanced",
+      "difficulty": "Advanced",
       "interviewFrequency": "High",
       "order": 7,
-      "title": "gRPC Trade-offs and Load Balancing: Long-Lived Connections vs L4 Proxies",
+      "title": "gRPC in Production: Why One Server Gets All the Work",
       "tldr": "gRPC keeps one long connection open, so a simple load balancer may send **every call to the same server**.",
       "analogy": "You always stay in the queue you joined first, even when other tills are empty.",
-      "summary": "gRPC's performance comes with operational costs that interviewers love to probe because they expose whether you have actually run it in production. The biggest surprise for teams migrating from REST is **load balancing**: gRPC's long-lived HTTP/2 connections break the classic L4 (TCP) load balancer model, and fixing this requires understanding how HTTP/2 works at the connection level.\n\nThe root cause is HTTP/2 connection reuse. A gRPC client opens one (or a few) TCP connections to a server and multiplexes all RPCs over them for the lifetime of the connection — hours, sometimes days. An L4 load balancer (AWS NLB, an IPVS-based service, a Kubernetes Service of type `LoadBalancer`) distributes TCP connections, not requests. If a client opens one connection and sends ten thousand RPCs over it, all ten thousand go to the same backend pod because they share one TCP connection. Meanwhile, other pods sit idle. This is connection-level stickiness by accident: you did not configure sticky sessions, but you got them anyway because gRPC reuses connections.\n\nThe fix is L7 load balancing, which understands HTTP/2 and can distribute individual streams, not just connections. There are three common approaches. First, use an L7 proxy — Envoy, NGINX, HAProxy, or a service mesh sidecar (Istio, Linkerd) — between the client and the backend. The client connects to the proxy; the proxy maintains multiple connections to backends and load-balances per-request. This is the standard pattern in Kubernetes: gRPC services sit behind a service mesh, and Envoy handles the balancing. Second, use client-side load balancing: the client is given the list of backend addresses (via DNS, a service registry, or a control plane) and creates a subchannel per backend; the gRPC client library itself balances across the subchannels. This is the pattern gRPC was designed for, and it is what Google uses internally. Third, use a purpose-built L7 load balancer like Google Cloud's gRPC-aware load balancing or AWS's ALB (with HTTP/2 support) — but ALB terminates HTTP/2 and re-encodes, which loses end-to-end streaming benefits unless you enable end-to-end HTTP/2.\n\nThe second major trade-off is browser support. Browsers do not expose HTTP/2 framing APIs to JavaScript, so a browser cannot speak gRPC natively. The workaround is gRPC-Web — a translation layer that runs as a proxy (Envoy, or a purpose-built gateway) and converts gRPC-Web (browser-friendly HTTP/1.1 or HTTP/2 with a different framing) to native gRPC on the backend. This adds a hop and a proxy to maintain. If a service must be callable from browsers, you either accept gRPC-Web + proxy or expose a REST/JSON gateway alongside it (grpc-gateway generates the REST endpoints from the .proto). Either way, gRPC-only is a server-to-server decision.\n\nThe third trade-off is debugging and observability. A **gRPC error** is a status code in HTTP/2 trailers, not the HTTP status line — so `curl` and browser devtools do not show it. **grpcurl** is the standard CLI (grpcurl -d '{\"`orderId`\": 42}' server:50051 order.`OrderService`/`GetOrder`), and reflection must be enabled on the server. Tracing works the same as REST (propagate trace IDs in metadata), but distributed tracing tools need to be configured for gRPC interceptors. Metrics come from interceptors — request count, latency histogram by method, error codes — the same categories as REST but keyed by full method name (`/order.OrderService/GetOrder`) rather than URI.\n\nThe fourth trade-off is schema evolution and deployment coupling. Protobuf allows adding fields with new tag numbers, but removing fields or changing types is breaking. Two services that share a .proto file must be deployed with compatible versions, and the contract is harder to see than JSON (a .proto file is not `curl`-able). **The discipline is**: add fields, never remove; reserve removed tag numbers; version the service name (`order.v1`.`OrderService`, `order.v2`.`OrderService`) for breaking changes; and use buf to lint and detect breaking changes in CI.\n\nThe fifth trade-off is resource management. HTTP/2 connections are long-lived, which means graceful shutdown is harder — you must send GOAWAY, drain in-flight streams, then close. gRPC's `ServerBuilder` exposes this: `server.shutdown()` sends GOAWAY and waits, but Kubernetes readiness probes must fail before shutdown so the load balancer stops routing new traffic. Misconfigured, this causes 5xx errors on every deploy.\n\nIn an interview, name the L4 stickiness problem and the L7 solution (proxy or client-side LB), the browser problem (gRPC-Web + proxy), the debugging problem (grpcurl, reflection, trailers), and the schema-evolution discipline. That demonstrates operational experience, not just syntax.",
+      "summary": "You run ten copies of a gRPC service in Kubernetes. One is overloaded, and nine do nothing. Why?\n\ngRPC opens **one connection** and sends all calls through it, for hours. A simple load balancer distributes **connections**, not calls. So once the connection goes to server 3, **every call** goes to server 3. A normal Kubernetes Service behaves like this.\n\nTwo solutions:\n**A smarter balancer (layer 7)** that understands HTTP/2 and distributes each **call**. Envoy does this, and so do service meshes such as Istio.\n**Client-side balancing:** the client knows all servers and takes turns.\n\nAlso remember: **browsers cannot speak gRPC directly.** They need gRPC-Web with a proxy, or a REST API beside it.",
       "bullets": [
-        "**gRPC's long-lived HTTP/2 connections break L4 (TCP) load balancers** — one client connection sends all RPCs to one backend pod, leaving others idle.",
-        "**The fix is L7 load balancing**: Envoy/NGINX/HAProxy sidecar (service mesh) or client-side load balancing with a subchannel per backend.",
-        "**Browsers cannot speak gRPC natively** — use gRPC-Web + a proxy (Envoy) or generate a REST gateway (grpc-gateway) for browser-facing services.",
-        "**Debugging is harder**: errors live in HTTP/2 trailers, not the HTTP status line — use grpcurl with reflection enabled.",
-        "**Metrics and tracing need gRPC interceptors** — request count, latency histogram by full method name, error code.",
-        "**Schema evolution discipline**: add fields (never remove), reserve removed tags, version the service name for breaking changes, lint with buf.",
-        "Graceful shutdown requires GOAWAY + readiness probe failure before shutdown; misconfiguration causes 5xx on every deploy."
+        "In Kubernetes, a **headless Service** gives the client the addresses of all Pods, for client-side balancing.",
+        "Limit the age of connections (`maxConnectionAge`), so that new Pods get traffic too.",
+        "For testing, use `grpcurl`. `curl` cannot read the messages.",
+        "Let a tool such as `buf` check in CI that nobody breaks the contract."
       ],
-      "glossary": [],
-      "code": "Problem: L4 load balancing breaks gRPC\n\n  Client --(one TCP/HTTP2 conn)--> [L4 LB] --> Backend Pod A\n                                                  (all RPCs go here)\n                                              Backend Pod B (idle)\n                                              Backend Pod C (idle)\n\n  L4 LB distributes TCP connections, not RPCs.\n  gRPC reuses one connection -> one pod gets 100% of traffic.\n\nSolution 1: L7 proxy (service mesh / Envoy)\n\n  Client --HTTP2--> [Envoy sidecar] --HTTP2--> Backend Pod A\n                                    --HTTP2--> Backend Pod B\n                                    --HTTP2--> Backend Pod C\n\n  Envoy multiplexes per-stream and load-balances per-RPC.\n  Standard pattern in Istio / Linkerd / Kubernetes.\n\nSolution 2: client-side LB (gRPC-native)\n\n  Client is given backend list (DNS SRV, control plane).\n  Creates a subchannel per backend, balances across them.\n  This is what Google uses internally.\n\nBrowser problem\n\n  Browsers cannot speak gRPC (no HTTP/2 framing access).\n  Options:\n    1. gRPC-Web + Envoy proxy (translates framing)\n    2. grpc-gateway (generates REST/JSON from .proto)\n\nDebugging\n\n  grpcurl -d '{\"orderId\": 42}' \\\n    -plaintext server:50051 order.OrderService/GetOrder\n\n  Requires reflection enabled on the server:\n    ServerBuilder.forPort(50051)\n                 .addService(ServerInterceptors.intercept(svc, ...))\n                 .addService(ProtoReflectionService.newInstance());\n\nGraceful shutdown\n\n  1. readiness probe fails -> LB stops routing\n  2. server.shutdown() sends GOAWAY\n  3. in-flight streams complete\n  4. server.awaitTermination(timeout)\n\nSchema evolution\n\n  ADD:    field with new tag number (old readers skip unknown tags)\n  RESERVE: removed tag numbers (reserved 3, 5 to 10;)\n  VERSION: order.v1.OrderService -> order.v2.OrderService for breaking\n  LINT:   buf lint / buf breaking in CI",
-      "codeLang": "text",
+      "glossary": [
+        {
+          "term": "Layer 4 balancer",
+          "meaning": "Distributes connections and does not look inside."
+        },
+        {
+          "term": "Layer 7 balancer",
+          "meaning": "Understands HTTP and distributes single requests."
+        },
+        {
+          "term": "Headless Service",
+          "meaning": "A Kubernetes Service that returns all Pod addresses."
+        }
+      ],
+      "code": "// Problem: layer 4 balances connections\n//\n// client ==1 connection==> LB ==> Pod 3\n//                                 Pod 1 idle\n//                                 Pod 2 idle\n\n// Solution: the client knows all Pods\nManagedChannel channel =\n    ManagedChannelBuilder\n        .forTarget(\n            \"dns:///orders-headless:9090\")\n        .defaultLoadBalancingPolicy(\n            \"round_robin\")\n        .usePlaintext()   // inside the cluster\n        .build();\n\n// The server closes old connections,\n// so clients also find new Pods\nNettyServerBuilder.forPort(9090)\n    .maxConnectionAge(5, TimeUnit.MINUTES)\n    .addService(new OrderService())\n    .build();",
+      "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "Why does gRPC have a problem with simple load balancers?",
+          "a": "It keeps one long connection for all calls. A layer 4 balancer sends the whole connection to one server, so the others stay idle. You need layer 7 or client-side balancing."
+        },
+        {
+          "q": "How can a browser use a gRPC service?",
+          "a": "Not directly. You use gRPC-Web with a proxy such as Envoy, or offer a REST or GraphQL API in front of it."
+        }
+      ]
     },
     {
       "id": "graphql-model-resolvers-1",
@@ -6596,78 +6730,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 8,
-      "title": "GraphQL Model and Resolvers: Schema-First Design, Query Execution, and the Resolver Tree",
+      "title": "GraphQL: The Client Chooses the Fields",
       "tldr": "In **GraphQL**, the client asks for exactly the fields it wants. A **resolver** function fetches each field.",
       "analogy": "Ordering by item from a menu, not taking a fixed set meal.",
-      "summary": "**GraphQL** is a query language and runtime for APIs, developed at Facebook in 2012 and open-sourced in 2015. Its central idea is that the client specifies exactly what data it wants, and the server returns exactly that — nothing more, nothing less. This solves two problems that plague REST at scale: over-fetching (GET `/users/42` returns 40 fields when the mobile UI needs 3) and under-fetching (the UI needs the user plus their last 5 orders plus each order's items, requiring three or more round trips). With GraphQL, one query can traverse the graph and return the precise shape the client needs in one round trip.\n\nThe **GraphQL schema** is the contract. It defines types, fields, and relationships using the Schema Definition Language (SDL). There are scalar types (Int, Float, String, Boolean, ID), object types (User, Order, Product), enums, interfaces, unions, and input types (for mutations). The schema declares what queries (read), mutations (write), and subscriptions (real-time) are available. The schema is strongly typed: a field has a type, may take arguments with their own types, and may return null or a list. Introspection is built in — clients can query __schema and __type to discover the entire API at runtime, which is how GraphiQL, Apollo Studio, and code generators work.\n\n**Execution** is a tree walk of **resolvers**. The server receives a query, validates it against the schema (rejecting unknown fields, wrong argument types, missing required arguments), then executes it. Execution starts at the root query type, and for each field in the query, the runtime calls that field's resolver — a function that receives (parent object, arguments, context, info) and returns the field's value. If the field returns an object type, the runtime then executes the nested selections on that object, calling resolvers for each nested field. This is why GraphQL is described as 'a resolver tree': every field the client selects corresponds to a resolver call. A query for { user(id: 42) { name orders { total } } } calls `userResolver(42)`, then `nameResolver(user)`, then `ordersResolver(user)`, then `totalResolver(order)` for each order.\n\nResolvers come from two sources. The default resolver (sometimes called the property resolver) handles the common case: if the parent object has a field with the same name, return it. This means most resolvers are not hand-written — an object returned by the parent's resolver already has the data for simple fields. Custom resolvers are needed when a field must fetch data from somewhere else: a database, another service, a computed value. So in practice, only the boundary fields (user, orders, top-level queries) have custom resolvers; the leaf fields use the default. This is why GraphQL servers can be surprisingly small — the schema and the top-level resolvers do most of the work.\n\nThe context object is where per-request state lives: the authenticated user, the correlation ID, data loaders, database connections. Every resolver receives the same context, so it is the correct place to hold request-scoped dependencies without using globals or `ThreadLocals`. The info argument carries metadata about the current field — its name, parent type, the query AST, and the list of selected subfields. Advanced resolvers use info to optimize: if the client only asked for { id name }, a resolver can select fewer database columns.\n\nThe four resolver arguments are worth memorizing: parent (the object returned by the parent field's resolver, or the root value for top-level fields), args (the field's arguments, already type-checked against the schema), context (per-request shared object), and info (metadata about the field and query). A common mistake in interviews is to think a resolver 'knows' the parent's ID because it was in the query — it does not; it only knows what the parent resolver returned. If a parent resolver returns an object without an id, a nested resolver that needs the id must fetch it separately, or the parent must include it. This is the root cause of the N+1 problem discussed in the next card.\n\nIn an interview, name the two problems GraphQL solves (over- and under-fetching), explain the schema-first design (SDL, introspection), the resolver tree (each selected field = one resolver call), and the context object as the per-request state holder. Mentioning the resolver tree as the source of N+1 sets up the next topic. That is the complete conceptual foundation.",
+      "summary": "Your phone app needs only a user's name. `GET /users/42` returns 40 fields: too much. For the user's orders it needs a second request, and for the items a third: too many trips.\n\nWith **GraphQL**, the client writes down **exactly what it wants** and gets it in **one answer**.\n\nThe server has a **schema**: a list of all types and fields. For each field there is a function, called a **resolver**, that knows how to get the value. To answer a question, the server calls the resolvers one level after another: first the user, then the orders, then their totals.",
       "bullets": [
-        "**GraphQL lets the client specify exactly the fields it needs** — solves over-fetching (too many fields) and under-fetching (too many round trips) that plague REST at scale.",
-        "**The schema (SDL) is the contract**: scalar types, object types, enums, interfaces, unions, input types, plus Query/Mutation/Subscription root types.",
-        "**Introspection (__schema, __type) lets clients discover the API at runtime** — powers GraphiQL, Apollo Studio, and code generation.",
-        "**Execution is a resolver tree**: each selected field invokes a resolver with (parent, args, context, info); object-valued fields recurse into nested selections.",
-        "**The default resolver reads the field from the parent object** — only boundary fields (top-level queries, cross-service lookups) need custom resolvers.",
-        "Context holds per-request state (auth user, correlation ID, data loaders) and is the correct alternative to globals/`ThreadLocals` in GraphQL.",
-        "**A resolver only knows what its parent returned** — forgetting to include an id in the parent's return value is the root cause of N+1 in GraphQL."
+        "A **query** reads, a **mutation** changes data, and a **subscription** delivers live updates.",
+        "Simple fields such as `name` need no code. You write resolvers only where data comes from somewhere else.",
+        "The schema can be queried itself, so tools can offer suggestions.",
+        "Check permissions in the server. The client can ask for **any** field in the schema."
       ],
-      "glossary": [],
-      "code": "// SDL schema\n type User {\n   id: ID!\n   name: String!\n   email: String!\n   orders(first: Int = 10): [Order!]!\n }\n\n type Order {\n   id: ID!\n   total: Int!\n   items: [OrderItem!]!\n }\n\n type OrderItem {\n   productId: ID!\n   quantity: Int!\n   price: Int!\n }\n\n type Query {\n   user(id: ID!): User\n   orders(status: OrderStatus): [Order!]!\n }\n\n enum OrderStatus { PLACED  PAID  SHIPPED  DELIVERED }\n\n // Query the client sends\n query {\n   user(id: \"42\") {\n     name\n     orders(first: 5) {\n       total\n       items { quantity price }\n     }\n   }\n }\n\n // Response -- exactly the shape requested\n {\n   \"data\": {\n     \"user\": {\n       \"name\": \"Alice\",\n       \"orders\": [\n         { \"total\": 4500, \"items\": [{ \"quantity\": 2, \"price\": 1500 }] }\n       ]\n     }\n   }\n }\n\n // Java resolver skeleton (graphql-java)\n @Component\n class UserResolver implements GraphQLResolver<User> {\n     // called for the `orders` field on a User\n     public List<Order> orders(User parent, @Argument int first,\n                               DataFetchingEnvironment env) {\n         return orderService.byUser(parent.getId(), first);\n     }\n }\n\n @Component\n class QueryResolver implements GraphQLQueryResolver {\n     public User user(String id) {\n         return userService.byId(id);\n     }\n }\n\n // Resolver tree for { user(id:42) { name orders { total } } }\n // user(42)         -> QueryResolver.user\n // name             -> default resolver on User\n // orders           -> UserResolver.orders\n // total (each)     -> default resolver on Order\n\n // Four arguments every resolver receives\n // parent  - object returned by parent resolver (root value for top-level)\n // args    - field arguments, already schema-validated\n // context - shared per-request object (auth, loaders, trace id)\n // info    - metadata: field name, parent type, selections, AST",
-      "codeLang": "java",
-      "commonMistakes": [],
-      "interview": []
-    },
-    {
-      "id": "graphql-tradeoffs-1",
-      "category": "Architecture & Design",
-      "topic": "API Design",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 9,
-      "title": "GraphQL Trade-offs: Caching, Query Complexity Attacks, and When NOT to Use It",
-      "tldr": "GraphQL reduces wasted data, but makes caching harder and allows costly queries. Set **depth and cost limits**.",
-      "analogy": "A buffet with no plate limit: great choice, until one person takes everything.",
-      "summary": "GraphQL is often presented in tutorials as strictly better than REST, which is why strong candidates stand out by explaining when it is the wrong choice. The pattern solves specific problems (over- and under-fetching for complex, multi-service UIs) at the cost of new problems that REST does not have. Interviewers probe this because it reveals design judgment, not just familiarity.\n\nThe first trade-off is HTTP caching. REST endpoints are cacheable by design: GET `/users/42` has a URL, the response can carry Cache-Control and ETag, and every CDN, browser, and intermediary can cache it without knowing what the body contains. GraphQL breaks this. Almost all GraphQL traffic is POST `/graphql` with the query in the body. CDNs and browsers do not cache POST responses, and the same URL returns different data depending on the query. GET-based GraphQL (with the query in the URL) is possible — the GraphQL-over-HTTP spec supports it — but URLs become huge, they leak query structure into logs and referrers, and caching still requires the CDN to key on the full query string. The practical answer is that GraphQL shifts caching from HTTP to the application layer: persisted queries (the client sends a hash, the server looks up the full query), response caching inside the server, and Apollo-style client-side caching. None of these are as simple as a CDN in front of a REST endpoint. For a public, read-heavy, cacheable API, REST with a CDN is dramatically cheaper and simpler than GraphQL.\n\nThe second trade-off is query complexity and denial-of-service risk. In REST, the server decides what each endpoint returns; a client can only ask for GET `/users/42`. In GraphQL, the client writes the query, and a malicious or careless client can ask for { `user(id:42)` { orders { items { product { reviews { user { orders { items { ... } } } } } } } } — a query that fans out exponentially at each level. Without protection, one request can exhaust the database. **The defenses are**: depth limiting (reject queries deeper than N levels), complexity scoring (assign a cost per field, multiply by expected list sizes, reject above a budget), persisted queries (only allow queries the server has seen and approved), timeouts on resolvers, and per-client rate limiting on complexity, not just on request count. This entire category of defense does not exist in REST, because the server controls the shape. The interview trap is to say 'GraphQL is more efficient' without acknowledging that it moves the performance decision to the client.\n\nThe third trade-off is schema exposure and versioning. GraphQL has no URLs and no version numbers — the schema is the contract, and evolving it requires care. Deprecating a field is possible (@deprecated(reason: \"use email instead\")) and clients are warned via introspection, but nothing prevents a client from querying a removed field — it just fails. The discipline is stricter than REST: add fields (never remove), deprecate in place, monitor field usage via server-side analytics, and only remove a field after usage drops to zero. In REST, versioning via `/v1`, `/v2` is a blunt tool but a well-understood one; GraphQL replaces this with continuous evolution, which requires more discipline and better analytics.\n\nThe fourth trade-off is file uploads, error semantics, and tooling gaps. GraphQL does not natively support multipart file upload — the de facto standard is the GraphQL multipart request spec, which is implemented in many clients and servers but is not in the core spec. Error handling differs from REST: GraphQL returns HTTP 200 even for partial failures, with an errors array alongside a data field. This is by design (partial success is common with federated services), but it means a naive monitoring setup that alerts on non-2xx will miss most GraphQL errors. Rate limiting, WAF rules, and CDN policies designed for REST URL patterns must be rethought for a single `/graphql` endpoint. None of these are dealbreakers, but each adds operational work.\n\nThe **fifth trade-off** is the federation complexity cliff. Small GraphQL servers are simple. Large GraphQL deployments that federate across many services (Apollo Federation, GraphQL Mesh) introduce schema stitching, gateway hops, resolver tracing, and a new class of 'where did this field come from?' problems. Federation is powerful but is a real investment — teams that adopt it without a clear need often find the operational cost exceeds the REST they replaced.\n\nWhen NOT to use GraphQL is the most important answer. Do not use it for: public, cacheable, read-heavy APIs where REST + CDN is cheaper and simpler (catalogs, documentation sites, image metadata); simple CRUD APIs where the over/under-fetching problem does not exist; teams without the appetite to build query complexity limits and schema analytics; and services whose clients are stable and known — where a well-designed REST endpoint with Sparse Fieldsets (?fields=id,name) delivers most of the benefit at a fraction of the cost.\n\nIn an interview, name the specific problems GraphQL solves (client-driven data shape for multi-service UIs), the trade-offs (caching moves to the app layer, query complexity attacks, versioning discipline, HTTP 200 error semantics), and the decision rule (use it when multiple clients with different data needs read a graph of services; do not use it for public cacheable reads or simple CRUD). That judgment is what distinguishes a senior answer.",
-      "bullets": [
-        "**GraphQL trades REST's HTTP caching for client-driven data shape** — most GraphQL traffic is POST, so CDNs and browsers cannot cache it; caching shifts to persisted queries and app-layer caches.",
-        "**Query complexity attacks are a GraphQL-specific DoS risk** — mitigate with depth limits, complexity scoring, persisted queries, resolver timeouts, and complexity-based rate limiting.",
-        "**No URL versioning** — evolve the schema by adding fields, deprecating (@deprecated), monitoring field usage, and removing only when usage drops to zero.",
-        "File uploads need the GraphQL multipart request spec (not core); errors use HTTP 200 with an errors array — non-2xx alerting misses GraphQL errors.",
-        "Federation (Apollo, GraphQL Mesh) is powerful but introduces gateway hops, schema stitching, and a new class of operational problems.",
-        "Do NOT use GraphQL for public cacheable reads, simple CRUD, or stable known clients — REST + Sparse Fieldsets (?fields=) often delivers the benefit at far lower cost.",
-        "Use GraphQL when multiple clients with different data needs read a graph of services — mobile needs few fields, web needs many, one schema serves both."
+      "glossary": [
+        {
+          "term": "Schema",
+          "meaning": "The list of all types and fields that the API offers."
+        },
+        {
+          "term": "Resolver",
+          "meaning": "A function that gets the value of a field."
+        },
+        {
+          "term": "Over-fetching",
+          "meaning": "Getting more data than you need."
+        }
       ],
-      "glossary": [],
-      "code": "HTTP caching -- the core GraphQL trade-off\n\n  REST:  GET /users/42\n         Cache-Control: max-age=60, ETag: ...\n         CDN caches by URL -> nearly free for repeated reads\n\n  GraphQL: POST /graphql\n           body: { query: \"{ user(id:42) { name } }\" }\n           CDNs do not cache POST responses\n           same URL, different bodies -> different results\n\n  Mitigations:\n    - Persisted queries: client sends a hash, server looks up the query\n      -> GET /graphql?extensions={\"persistedQuery\":{\"sha256Hash\":\"abc\"}}\n      -> cacheable by CDN (query is a URL parameter)\n    - Apollo client-side cache (normalized by __typename + id)\n    - Server-side response cache keyed on (query hash, variables, auth scope)\n\nQuery complexity attack\n\n  {\n    user(id: 1) {\n      orders {\n        items { product { reviews { user {\n          orders { items { product { reviews { user { ... } } } } }\n        } } } }\n      }\n    }\n  }\n\n  Defenses:\n    1. Depth limit (e.g., reject depth > 8)\n    2. Complexity score (cost per field x expected list size, budget per request)\n    3. Persisted queries (only pre-approved queries allowed)\n    4. Resolver timeout + max page size on lists\n    5. Rate limit on complexity units, not just request count\n\nSchema evolution\n\n  # add a field\n  type User {\n    id: ID!\n    name: String!\n    displayName: String          # new -- additive, safe\n    legacyName: String @deprecated(reason: \"use name\")\n  }\n\n  # monitoring\n  # track per-field usage server-side\n  # remove only when usage drops to 0 for a full deprecation window\n\nError semantics\n\n  HTTP/1.1 200 OK\n  Content-Type: application/json\n\n  {\n    \"data\": { \"user\": { \"name\": \"Alice\", \"orders\": null } },\n    \"errors\": [\n      {\n        \"message\": \"orders service unavailable\",\n        \"path\": [\"user\", \"orders\"],\n        \"extensions\": { \"code\": \"SERVICE_UNAVAILABLE\" }\n      }\n    ]\n  }\n\n  -- partial success is normal\n  -- non-2xx monitoring misses these errors\n  -- alert on errors[].extensions.code, not on HTTP status\n\nWhen NOT to use GraphQL\n\n  - public cacheable catalog (REST + CDN wins on cost)\n  - simple CRUD with stable clients (REST + ?fields= is simpler)\n  - no appetite for complexity limits and field-level analytics\n  - single client with known data needs (over/under-fetch is not a problem)\n\nWhen GraphQL wins\n\n  - multiple clients (mobile/web/partner) with different shapes\n  - UI aggregates data from many services (BFF / federation)\n  - API graph traversal is core (social graph, product catalog)\n  - rapid client iteration without backend changes",
-      "codeLang": "yaml",
+      "code": "# The schema (server)\ntype User {\n  id: ID!\n  name: String!\n  orders(first: Int = 10): [Order!]!\n}\ntype Order { id: ID!  total: Int! }\ntype Query { user(id: ID!): User }\n\n# The question (client)\nquery {\n  user(id: \"42\") {\n    name\n    orders(first: 2) { total }\n  }\n}\n\n# The answer has exactly this shape\n# { \"data\": { \"user\": {\n#     \"name\": \"Asha\",\n#     \"orders\": [ { \"total\": 920 },\n#                 { \"total\": 150 } ] } } }\n#\n# Spring for GraphQL:\n#   @QueryMapping User user(...)\n#   @SchemaMapping List<Order> orders(User u)",
+      "codeLang": "graphql",
       "commonMistakes": [],
-      "interview": []
-    },
-    {
-      "id": "api-decision-matrix-1",
-      "category": "Architecture & Design",
-      "topic": "API Design",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 10,
-      "title": "REST vs gRPC vs GraphQL: A Decision Framework You Can Defend in an Interview",
-      "tldr": "**REST** suits public APIs, **gRPC** suits fast calls between services, and **GraphQL** suits screens that need varied data.",
-      "analogy": "Post, phone and a personal shopper: each is best for a different job.",
-      "summary": "The highest-signal API interview question is not 'what is the difference between REST, gRPC, and GraphQL?' — that is a definitions question. **The signal is**: 'given this scenario, which would you pick, and what trade-off are you accepting?' A strong answer names the scenario's constraints first, then chooses, then states what the choice costs. A weak answer lists features from a comparison table.\n\n**REST** is the default for public and browser-facing APIs. Its strengths are universal tooling (`curl`, Postman, browsers, every HTTP library), native HTTP semantics (methods, status codes, cacheability, idempotence), a mature ecosystem (OpenAPI, Swagger UI, API gateways, CDNs), and low on-ramp cost for any client. Its weaknesses are over-fetching (the server decides the response shape), under-fetching (multiple round trips for related data), and the resource-model mismatch for procedural operations. Choose REST when the API is public, cacheable, resource-oriented, or consumed by browsers and third parties.\n\n**gRPC** is the default for internal, high-performance service-to-service calls. Its strengths are strongly typed contracts (protobuf), efficient binary serialization, HTTP/2 multiplexing, streaming (four modes), deadline propagation, and code generation across languages. Its weaknesses are browser incompatibility (gRPC-Web requires a proxy), the L4 load-balancing trap (long-lived HTTP/2 connections need L7 or client-side LB), harder debugging (status codes in trailers), and schema-evolution discipline. Choose gRPC when the callers are internal services, throughput and latency matter, the contract is stable enough to version, and streaming or deadline propagation is valuable.\n\n**GraphQL** is the default for multi-client UI aggregation over a graph of services. Its strengths are client-driven data shape (no over- or under-fetching), a single endpoint and single schema across many services, introspection and tooling, and rapid client iteration without backend changes. Its weaknesses are HTTP caching (moved to the app layer), query complexity attacks, schema-evolution discipline, HTTP 200 error semantics, and the federation complexity cliff. Choose GraphQL when multiple clients (mobile, web, partner) read a graph of services with different data needs, and when the team can invest in complexity limits, persisted queries, and field-level analytics.\n\nThe realistic production picture is that these styles coexist. A typical senior architecture uses: GraphQL at the edge (a BFF or gateway that aggregates multiple services for the UI), REST for public APIs and partner integrations, and gRPC for internal service-to-service calls and streaming. The choice is per-boundary, not per-company. This is why the strongest interview answer is not 'pick one' — it is 'pick one per boundary based on who the client is, what the data shape is, and what the performance requirement is.'\n\nA compact decision heuristic worth memorizing: if the caller is a browser or an unknown third party, and the data is cacheable or resource-oriented → REST. If the caller is another internal service, and latency/throughput matter or streaming is required → gRPC. If there are multiple UI clients with different data shapes over a graph of services → GraphQL (typically at the edge, aggregating gRPC or REST backends). If the operation is a fire-and-forget command with no need for a synchronous response → a message queue (Kafka/SQS) is often better than any of the three, which is the answer that most candidates miss.\n\nThe remaining nuance interviewers test: hybrid patterns and migration paths. GraphQL can sit in front of REST and gRPC backends (GraphQL Mesh, Apollo Federation). gRPC can expose a REST/JSON surface via grpc-gateway for browsers while keeping gRPC internally. REST can be the public contract with gRPC internally (the 'facade' pattern). Each of these is legitimate; the answer depends on which boundary is being designed and what each side can support. A candidate who names the boundary and its clients before naming the technology has demonstrated architectural thinking.\n\nIn an interview, open with 'who is the caller?' and 'what is the data shape?', choose the style that fits, state the trade-off you are accepting, and mention that different boundaries in the same system often use different styles. That is the answer that separates seniors from mid-levels.",
-      "bullets": [
-        "REST: default for public/browser-facing, cacheable, resource-oriented APIs — universal tooling, HTTP semantics, mature ecosystem.",
-        "gRPC: default for internal, high-performance, strongly typed service-to-service calls — protobuf, HTTP/2, streaming, deadlines, code generation.",
-        "**GraphQL**: default for multi-client UI aggregation over a graph of services — client-driven shape, single schema, but app-layer caching and complexity limits required.",
-        "**In practice, the three coexist per boundary**: GraphQL at the edge (BFF), gRPC internally, REST for public/partner APIs.",
-        "For fire-and-forget commands with no synchronous response, a message queue (Kafka/SQS) often beats all three API styles — the answer most candidates miss.",
-        "**Hybrid patterns are legitimate**: GraphQL over REST/gRPC (Mesh/Federation), gRPC with grpc-gateway for browsers, REST facade over gRPC internals.",
-        "**Open with 'who is the caller?' and 'what is the data shape?'** — the choice follows from those two questions, not from a preference."
-      ],
-      "glossary": [],
-      "code": "Decision heuristic\n\n  Q1: Is the caller a browser or an unknown third party?\n      YES -> REST (or GraphQL at the edge for UI aggregation)\n      NO  -> internal services -> continue\n\n  Q2: Does the operation need a synchronous response?\n      NO  -> message queue (Kafka, SQS) -- fire-and-forget command\n      YES -> continue\n\n  Q3: Is the call high-throughput, low-latency, or streaming?\n      YES -> gRPC (protobuf, HTTP/2, streaming, deadlines)\n      NO  -> continue\n\n  Q4: Do multiple clients need different shapes over many services?\n      YES -> GraphQL (edge / BFF)\n      NO  -> REST\n\nTypical production architecture\n\n    Browser / mobile\n         |\n         v\n    GraphQL edge (BFF, Apollo Federation, GraphQL Mesh)\n      |          |          |\n      v          v          v\n    gRPC       gRPC       REST\n    svc A      svc B      partner API\n      |          |\n      v          v\n    Kafka      Kafka\n\n  - GraphQL only at the edge\n  - gRPC for internal service-to-service and streaming\n  - REST for public and partner contracts\n\nHybrid patterns (all legitimate)\n\n  grpc-gateway       gRPC backend, generated REST/JSON for browsers\n  GraphQL Mesh       GraphQL schema over REST, gRPC, DB, OpenAPI sources\n  Apollo Federation  compose multiple GraphQL subgraphs into one gateway\n  REST facade        public REST contract, internal gRPC implementation\n\nAnti-patterns\n\n  - 'use gRPC for everything'       -> browsers cannot speak it, needs proxies\n  - 'use REST for everything'       -> internal high-fanout calls pay HTTP overhead\n  - 'use GraphQL for everything'    -> loses HTTP caching, adds complexity\n  - 'use one style everywhere'      -> ignores per-boundary constraints",
-      "codeLang": "yaml",
-      "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "Which problems does GraphQL solve?",
+          "a": "Over-fetching, when an answer has too many fields, and under-fetching, when you need several requests. The client describes the shape and gets it in one trip."
+        },
+        {
+          "q": "What is a resolver?",
+          "a": "The function behind a field. It receives the parent object and the arguments and returns the value. The answer is built by calling resolvers level by level."
+        }
+      ]
     },
     {
       "id": "graphql-n-plus-1-dataloader-1",
@@ -6676,25 +6775,136 @@
       "level": "Advanced",
       "difficulty": "Advanced",
       "interviewFrequency": "Medium",
-      "order": 11,
-      "title": "GraphQL N+1 and DataLoader: Why One Query Becomes 101 SQL Queries, and How to Batch",
+      "order": 9,
+      "title": "GraphQL Is Slow? Look for 101 Database Queries",
       "tldr": "Resolvers may run one query per item. **DataLoader** collects the IDs and fetches them together.",
       "analogy": "One person takes everyone's coffee order, instead of each person queueing alone.",
-      "summary": "The N+1 problem in GraphQL is the single most common performance bug in GraphQL backends, and it is the topic interviewers use to separate candidates who have actually built GraphQL servers from those who have only read the docs. The **problem** is a direct consequence of the resolver tree: every field the client selects is a resolver call, and by default each resolver fetches its own data.\n\n**Concretely**: a query asks for { orders { id user { name } } } — a list of 100 orders with their user's name. The execution walks the tree. First, the top-level orders resolver runs one SQL query: SELECT * FROM orders LIMIT 100 — 1 query. Then, for each of the 100 orders, the user resolver runs to fetch that order's user: SELECT * FROM users WHERE id = ? — 100 more queries. **Total**: 101 queries for one GraphQL query, when the ideal is 2 (one for orders, one for all users). The problem grows linearly with the result set: 1,000 orders means 1,001 queries. This is N+1 — one query for the parent list, plus N queries for each child. In a REST API, the client would naturally do this in 2 calls (get orders, then get users by an IN clause), which is why GraphQL backends built naively can be dramatically slower than the REST APIs they replace.\n\nThe naive fix — a JOIN in the orders resolver — is wrong. It fetches the parent and child together, but it hardcodes which child fields the client will ask for. If the client requests { orders { id user { name } } } and later { orders { id user { name email } } }, the JOIN-based resolver must anticipate every possible combination. It also cannot handle nested fan-out (user → orders → items → product) without a JOIN per level, producing a combinatorial explosion of joins. Joins are not the solution; batching is.\n\n`DataLoader` is the solution. It is a small utility that batches and caches per-request resolver calls. The mechanism has three parts. First, batching: when the GraphQL engine resolves the user field on 100 orders, each call goes through the `DataLoader`. The loader does not fire a query immediately — it queues the requested user IDs and returns a `CompletableFuture` (or Publisher) for each. Second, deferral: the loader waits for the event loop to finish the current tick, so all 100 calls accumulate in the queue. Third, batch execution: when the tick ends, the loader fires ONE batch function with all 100 IDs, which runs SELECT * FROM users WHERE id IN (?, ?, ...) — one query — and completes all 100 futures with their respective user objects. **The net effect**: 101 queries become 2. A 100× improvement in database load, and it gets better as N grows.\n\nThe second `DataLoader` behavior is per-request caching. If the same user appears in multiple orders (say, all 100 orders belong to 5 users), the loader deduplicates the IDs before batching, so the batch function receives 5 IDs, not 100. Then, if the same user is requested again in a different branch of the query, the cached result is returned without re-queuing. This cache must be per-request, not global — a new request is a new user with new data, and the cache must not leak across requests. This is why `DataLoader` instances live on the GraphQL context, not as singletons.\n\nThe most important operational detail: the batch function must return results in the same order as the requested keys. If the queue is [3, 1, 4, 1, 5] and the batch function returns rows ordered by the database's natural order, the loader cannot map them back to the right futures. The fix is to key the results by ID (a Map`<Long, User>`) and then iterate the input keys in order to build the result list. This ordering contract is a common bug — the loader silently returns wrong data if the batch function violates it. The second common bug is N+1 caused by a different code path — for example, a resolver that fetches users one by one instead of going through the loader, or a `DataLoader` created per-call instead of per-request. Both look correct but produce the same N+1 behavior.\n\n`DataLoader` appears in Java as java-**dataloader** (the reference implementation, maintained by GraphQL Java) and in Node.js as dataloader (maintained by Facebook). In GraphQL Java, resolvers return `CompletableFuture``<Object>` or `DataFetcherResult`, and the loader returns futures that the engine aggregates. Spring GraphQL integrates `DataLoader` via `@BatchMapping`, which is a declarative way to define batch resolvers for a field — the framework handles the batching and dispatching.\n\nIn an interview, the strongest answer walks through the 101-query example, explains the batch queue + deferral + single IN query mechanism, insists on per-request (not global) caching, calls out the result-ordering contract, and mentions `@BatchMapping` in Spring GraphQL as the modern declarative form. That demonstrates you have actually debugged a GraphQL server, not just described the pattern.",
+      "summary": "A client asks for 100 orders with the name of each customer. The server loads the orders with **one** query. Then it calls the resolver for `customer` **100 times**, and each call runs its own query. That is **101 queries** for one request, the well-known **N+1 problem**.\n\n**DataLoader** solves it. The resolver does not ask the database at once. It says, \"I will need customer 7\". DataLoader **collects** all the IDs and then loads them **with one query**: `WHERE id IN (...)`. Now there are just **2**.\n\nIt also remembers what was loaded during this request. A customer with ten orders is loaded once.",
       "bullets": [
-        "**GraphQL N+1**: one parent query plus N queries for each child, caused by the resolver tree calling each child's resolver independently.",
-        "**A naive JOIN does not fix N+1** — it hardcodes which child fields are needed and explodes combinatorially with nested fan-out.",
-        "**`DataLoader` batches**: resolvers queue IDs, return futures, and the loader fires one IN-query at the end of the tick to complete all futures.",
-        "**`DataLoader` also caches per-request** — duplicate IDs are deduplicated before batching, and repeats return the cache.",
-        "**The cache must be per-request (in context), not global** — a global cache leaks across users and requests.",
-        "**The batch function must return results in the same order as the requested keys** — keying by ID and iterating input in order is the standard fix.",
-        "Java: java-dataloader + GraphQL Java; Spring GraphQL: `@BatchMapping` declaratively wires the batch resolver for a field."
+        "In Spring for GraphQL, use **`@BatchMapping`**. It gives you all parents at once.",
+        "One DataLoader **per request**, never one for everybody. Otherwise users could see each other's data.",
+        "With a plain DataLoader, return the results **in the order of the IDs**. Otherwise customers end up on the wrong orders.",
+        "Count the SQL queries in your tests."
       ],
-      "glossary": [],
-      "code": "Query:  { orders { id  user { name } } }   (100 orders, 5 distinct users)\n\nNaive execution\n\n  orders resolver      -> SELECT * FROM orders LIMIT 100        (1 query)\n  user resolver (x100) -> SELECT * FROM users WHERE id = ?     (100 queries)\n  total: 101 queries\n\nWith DataLoader\n\n  orders resolver      -> SELECT * FROM orders LIMIT 100        (1 query)\n  user resolver (x100) -> queues ids [3, 1, 4, 1, 5, ...] and returns futures\n                       -> at tick end, one batch fires:\n                          SELECT * FROM users WHERE id IN (1, 3, 4, 5, ...)\n                       -> 5 distinct ids, 1 query                   (1 query)\n  total: 2 queries\n\nDataLoader mechanics\n\n  1. resolver calls loader.load(id)\n  2. loader enqueues the id, returns CompletableFuture<User>\n  3. engine schedules batch for end of current tick\n  4. batch fires with all queued ids (deduplicated)\n  5. batch function returns List<User> IN THE SAME ORDER AS INPUT\n  6. loader completes each future with the corresponding user\n\nBatch function -- correct shape\n\n  BatchLoader<Long, User> loader = ids -> {\n      List<User> users = userRepo.findAllById(ids);           // one query\n      Map<Long, User> byId = users.stream()\n          .collect(toMap(User::getId, u -> u));\n      return ids.stream()                                    // preserve order!\n          .map(byId::get)\n          .collect(toList());\n  };\n\nPer-request DataLoader\n\n  // in the GraphQL context factory (called once per request)\n  DataLoaderRegistry registry = new DataLoaderRegistry();\n  registry.register(\"userLoader\",\n      DataLoaderFactory.newDataLoader(loader, options()));\n  context.put(\"loaders\", registry);\n\n  // in a resolver\n  DataLoader<Long, User> loader = env.getDataLoader(\"userLoader\");\n  return loader.load(parent.getUserId());   // returns CompletableFuture\n\nSpring GraphQL -- declarative\n\n  @BatchMapping\n  public Map<User, List<Order>> orders(List<User> users) {\n      // one query for all users' orders\n      return orderService.byUsers(users);\n  }\n\nCommon bugs\n\n  - batch returns unordered results -> futures mapped to wrong rows\n  - loader created per-call (not per-request) -> no batching, N+1 returns\n  - loader is a singleton with a global cache -> cross-user data leaks\n  - some resolvers bypass the loader -> N+1 in one branch still hurts",
-      "codeLang": "sql",
+      "glossary": [
+        {
+          "term": "N+1",
+          "meaning": "One query for a list, plus one for each item in it."
+        },
+        {
+          "term": "Batching",
+          "meaning": "Collecting many small requests into one."
+        },
+        {
+          "term": "DataLoader",
+          "meaning": "A helper that collects IDs and loads them together."
+        }
+      ],
+      "code": "// Slow: called once for EACH order\n@SchemaMapping\nCustomer customer(Order order) {\n    return repo.findById(\n        order.customerId()).orElseThrow();\n}\n\n// Fast: called once for ALL orders\n@BatchMapping\nMap<Order, Customer> customer(\n        List<Order> orders) {\n    Set<Long> ids = orders.stream()\n        .map(Order::customerId)\n        .collect(toSet());\n\n    Map<Long, Customer> byId =\n        repo.findAllById(ids).stream()\n            .collect(toMap(Customer::id, c -> c));\n\n    return orders.stream().collect(toMap(\n        o -> o, o -> byId.get(o.customerId())));\n}\n// SELECT ... WHERE id IN (7, 9, 12)",
+      "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "How does the N+1 problem arise in GraphQL?",
+          "a": "Each selected field has its own resolver, and it is called for each parent object. If it queries the database, 100 parents mean 100 queries."
+        },
+        {
+          "q": "How does DataLoader fix it?",
+          "a": "Resolvers only register the IDs they need. DataLoader then loads all of them with one query and hands out the results. It also avoids loading the same ID twice in one request."
+        }
+      ]
+    },
+    {
+      "id": "graphql-tradeoffs-1",
+      "category": "Architecture & Design",
+      "topic": "API Design",
+      "level": "Advanced",
+      "difficulty": "Advanced",
+      "interviewFrequency": "High",
+      "order": 10,
+      "title": "The Price of GraphQL",
+      "tldr": "GraphQL reduces wasted data, but makes caching harder and allows costly queries. Set **depth and cost limits**.",
+      "analogy": "A buffet with no plate limit: great choice, until one person takes everything.",
+      "summary": "GraphQL looks like the better REST, but it moves problems to other places.\n\n**Caching is harder.** A `GET /products/7` can be cached by browsers and CDNs. GraphQL usually sends everything as `POST` to one address, so they cannot help.\n\n**Clients can ask for too much.** One nested query (friends of friends of friends) can bring down the database. You need **limits**: a maximum depth, a cost per field and small pages.\n\n**Errors look like success.** The answer is often **200 OK** with an `errors` list inside. Monitoring that only looks at status codes sees nothing.\n\nFor one simple client, REST is usually less work.",
+      "bullets": [
+        "**Persisted queries** help a lot: the client sends only the ID of a known query. That is safer and can be cached.",
+        "There is no version number. Mark old fields `@deprecated` and remove them when nobody uses them.",
+        "**Good fit:** several different clients, data from many services.",
+        "**Poor fit:** public data that is easy to cache, or simple CRUD."
+      ],
+      "glossary": [
+        {
+          "term": "CDN",
+          "meaning": "Servers around the world that keep copies of answers."
+        },
+        {
+          "term": "Query depth",
+          "meaning": "How many levels are nested in a query."
+        },
+        {
+          "term": "Persisted query",
+          "meaning": "A query stored on the server and called by its ID."
+        }
+      ],
+      "code": "# One harmless-looking, dangerous query\nquery {\n  user(id: 1) {\n    friends { friends { friends {\n      friends { orders { items { name } } }\n    } } }\n  }\n}\n# 100 friends on each level\n#   = 100,000,000 people\n\n# Protection in Spring (graphql-java)\n#   new MaxQueryDepthInstrumentation(8)\n#   new MaxQueryComplexityInstrumentation(200)\n\n# HTTP 200, and still an error\n# { \"data\":   { \"user\": null },\n#   \"errors\": [ { \"message\":\n#       \"user service not available\" } ] }\n\n# Retire a field slowly\ntype User {\n  mail: String @deprecated(reason: \"use email\")\n  email: String\n}",
+      "codeLang": "graphql",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "What are the disadvantages of GraphQL?",
+          "a": "Normal HTTP caching hardly works, clients can send very expensive queries, errors come with status 200, and the server is more complex. It pays off with many different clients."
+        },
+        {
+          "q": "How do you protect a GraphQL server from expensive queries?",
+          "a": "With limits on depth and cost, a maximum page size, timeouts, and for my own apps only persisted queries."
+        }
+      ]
+    },
+    {
+      "id": "api-decision-matrix-1",
+      "category": "Architecture & Design",
+      "topic": "API Design",
+      "level": "Intermediate",
+      "difficulty": "Intermediate",
+      "interviewFrequency": "High",
+      "order": 11,
+      "title": "REST, gRPC or GraphQL? A Simple Way to Decide",
+      "tldr": "**REST** suits public APIs, **gRPC** suits fast calls between services, and **GraphQL** suits screens that need varied data.",
+      "analogy": "Post, phone and a personal shopper: each is best for a different job.",
+      "summary": "Start with one question: **who calls the API?**\n\n**Unknown people, or a browser:** take **REST**. Everybody understands it, and answers can be cached.\n\n**Your own services among themselves:** **gRPC** is fast, typed and can stream. With little traffic, REST is fine too.\n\n**Several apps that need different data:** put **GraphQL** in front. The phone asks for little, the website for more.\n\n**Nobody waits for the answer?** Then you may need none of them. Put a message in a **queue**.\n\nMany systems use all of them: GraphQL or REST on the outside, gRPC inside, and queues for work that can wait.",
+      "bullets": [
+        "In an interview: name the **caller**, the **choice** and **what you give up**.",
+        "\"gRPC because it is faster\" is weak. For ten calls a second it makes no difference.",
+        "Each extra style must be learned, monitored and secured. **Start with REST** unless you have a clear reason.",
+        "The choice is made per connection, not once for the whole company."
+      ],
+      "glossary": [
+        {
+          "term": "Public API",
+          "meaning": "An API used by people outside your company."
+        },
+        {
+          "term": "BFF",
+          "meaning": "Backend for frontend: a small server made for one app."
+        },
+        {
+          "term": "Queue",
+          "meaning": "A waiting line for messages that are handled later."
+        }
+      ],
+      "code": "Does the caller wait for an answer?\n  no  -> message queue (Kafka, SQS)\n  yes |\n      v\nIs it a browser or an unknown partner?\n  yes -> REST\n  no  |\n      v\nSeveral apps with different needs?\n  yes -> GraphQL in front\n  no  |\n      v\nOwn services, much traffic, streaming?\n  yes -> gRPC\n  no  -> REST\n\nA typical system:\n\n phone, web -> GraphQL or REST\n                 |\n          gRPC between services\n                 |\n          Kafka for later work",
+      "codeLang": "text",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "How do you choose between REST, gRPC and GraphQL?",
+          "a": "By the caller and the data. REST for public and cacheable APIs, gRPC for busy internal calls, GraphQL when several clients need different data. If nobody waits for the answer, a queue is better."
+        },
+        {
+          "q": "Can one system use all three?",
+          "a": "Yes, that is common: GraphQL or REST for clients, gRPC between services. The cost is more tools to know and run."
+        }
+      ]
     },
     {
       "id": "ms-monolith-vs-microservices-1",
@@ -16265,15 +16475,15 @@
       "relatedCardId": "rest-resource-modeling-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "An API exposes GET /companies/123/departments/456/teams/789/members/012/tasks/345 to fetch a single task. A reviewer flags this. What is the concrete problem?",
+      "question": "What is the best URL for deleting user 42?",
       "options": [
-        "The nesting is too deep",
-        "The path uses numbers instead of UUIDs",
-        "GET should not be used to fetch a single resource",
-        "The path should include a version segment"
+        "`DELETE /deleteUser/42`",
+        "`POST /deleteUser?id=42`",
+        "`DELETE /users/42`",
+        "`GET /users/42/delete`"
       ],
-      "answerIndex": 0,
-      "explanation": "Deep nesting (more than 2–3 levels) is the anti-pattern. It forces every client to carry four parent IDs to reach a task, makes caching harder, and couples the task's identity to the entire company → department → team → member hierarchy. The standard fix is to give the task a canonical top-level URI (/tasks/345) and express the relationship with query parameters when needed ( ?team=789 ). Nesting should be used for traversal and genuine hierarchical containment, not as the only way to identify a resource. Full answer: The nesting is too deep — beyond 2–3 levels, the task should be promoted to a top-level resource with filter parameters, e.g. /tasks/345?team=789.",
+      "answerIndex": 2,
+      "explanation": "The method already says \"delete\". The URL only names the user.",
       "level": "Beginner"
     },
     {
@@ -16281,15 +16491,15 @@
       "relatedCardId": "rest-resource-modeling-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A team adds a new optional field 'nickname' to the User response and a new endpoint GET /users/42/preferences. They propose a version bump to /api/v2/users. Is this the right call?",
+      "question": "You add an optional `nickname` field to the answer. Do you need a new version?",
       "options": [
-        "No — versioning should never be used",
-        "No. Adding optional fields does not break clients",
-        "Yes — a new endpoint always breaks old clients",
-        "Yes — any change to a response requires a new version"
+        "Yes, every change needs one",
+        "Yes, but only for mobile apps",
+        "No, versions are never needed",
+        "No, old clients can ignore it"
       ],
-      "answerIndex": 1,
-      "explanation": "Versioning is expensive for clients and for the API team (two code paths to maintain). Additive changes — a new optional field that old clients can ignore, a new endpoint that old clients simply do not call — do not break existing consumers and should not trigger a version bump. Version for breaking changes: removing a field, changing a field's type, changing the meaning of an existing endpoint, or making an optional field required. The proposed changes are additive and belong in the current version. Full answer: No — additive changes (new optional fields, new endpoints) are backward-compatible and should not require a version bump; version only for breaking changes.",
+      "answerIndex": 3,
+      "explanation": "Existing clients keep working. A new version is for changes that would break them.",
       "level": "Beginner"
     },
     {
@@ -16297,47 +16507,47 @@
       "relatedCardId": "rest-constraints-http-semantics-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A client sends a POST /orders request to create an order. The network times out, and the client retries the identical POST. Two orders are created. What is the root cause?",
+      "question": "A `POST /orders` times out, and the client sends it again. What can happen?",
       "options": [
-        "POST is idempotent by specification, so the server is buggy",
-        "POST is neither safe nor idempotent",
-        "The timeout means the first request never reached the server",
-        "The client should have used PUT instead"
+        "Nothing, because `POST` is safe",
+        "Two orders are created",
+        "The first one is cancelled",
+        "The second one is always refused"
       ],
       "answerIndex": 1,
-      "explanation": "POST is the canonical non-idempotent method: calling it twice creates two resources. Retries are unavoidable (timeouts, 502s, client crashes), so the server must provide a deduplication mechanism. The Idempotency-Key header (covered in the error/idempotency card) is the standard solution: the client sends the same key on retry, and the server returns the stored response instead of creating a second order. PUT is idempotent but means 'replace the resource at this URI', not 'create an order with a server-assigned ID'. A timeout does not imply the request did not reach the server — it may have succeeded and the response was lost. Full answer: POST is neither safe nor idempotent — two identical POSTs create two resources; the server must implement idempotency keys (Idempotency-Key header) to deduplicate retries.",
-      "level": "Intermediate"
+      "explanation": "The first request may have arrived even though the answer was lost. An idempotency key solves this.",
+      "level": "Beginner"
     },
     {
       "id": "q-rest-constraints-2",
       "relatedCardId": "rest-constraints-http-semantics-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A DELETE /users/42 request returns 204 No Content. The client retries the identical DELETE and receives 404 Not Found. Is the DELETE method still idempotent?",
+      "question": "`DELETE /users/42` returns 204 the first time and 404 the second time. Is it still idempotent?",
       "options": [
-        "No — 404 means the server failed",
-        "Yes. The server's state is the same, even if the reply differs",
-        "No — the second response is different, so the method is not idempotent",
-        "Yes, but only if the client ignores the 404"
+        "Yes, the user is gone in both cases",
+        "No, because the answers are different",
+        "Only if the client ignores the 404",
+        "No, because 404 is an error code"
       ],
-      "answerIndex": 1,
-      "explanation": "Idempotence is defined in terms of server state, not response status. The HTTP specification says idempotent methods can be called multiple times with the same effect on the server. DELETE /users/42 removes the user; calling it again finds no user and returns 404, but the server state is still 'user 42 does not exist' — identical to after the first call. A retryable client should treat 404 on DELETE as success (the desired state is achieved). The response code difference does not violate idempotence. Full answer: Yes — idempotence is about server state, not response codes; the user is deleted after both calls, so the state is the same, even though the second call returns 404.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "It is about the state on the server, not about the answer.",
+      "level": "Beginner"
     },
     {
       "id": "q-rest-pagination-1",
       "relatedCardId": "rest-pagination-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "An activity feed uses offset pagination (page=1, page=2, ...). While a user scrolls, new posts are inserted at the top. The user sees the same post twice on consecutive pages. What is this called and what is the fix?",
+      "question": "While you scroll a feed, the same post appears twice. What causes it?",
       "options": [
-        "Cache inconsistency; fix with Redis",
-        "Database corruption; run a consistency check",
-        "The client is caching pages incorrectly; disable client cache",
-        "Page drift. Use a cursor based on the last row seen"
+        "New posts pushed the old ones to the next page",
+        "The cursor has expired and started again",
+        "The database has stored the post two times",
+        "The browser has loaded the same page twice"
       ],
-      "answerIndex": 3,
-      "explanation": "Page drift is the structural problem of offset pagination under concurrent writes. When new rows are inserted before the current offset, the rows the client already saw are pushed down into the next page, causing duplicates. Deletions cause the opposite — silently skipped rows. The fix is cursor (keyset) pagination: the client sends a cursor representing the last seen row's sort key (and a unique tiebreaker), and the server returns rows after that position. Inserts above the cursor no longer affect the window. Full answer: Page drift — OFFSET counts from the top, so inserts shift existing rows down and the next page repeats them; switch to cursor/keyset pagination anchored to the last seen row.",
+      "answerIndex": 0,
+      "explanation": "This is page drift with offset pagination. A cursor based on the last post avoids it.",
       "level": "Intermediate"
     },
     {
@@ -16345,15 +16555,15 @@
       "relatedCardId": "rest-pagination-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A cursor pagination query uses ORDER BY created_at DESC but does not include a unique tiebreaker. Two orders have the exact same created_at timestamp. What can happen on page boundaries?",
+      "question": "Why is page 20,000 so slow with `OFFSET`?",
       "options": [
-        "Rows with that timestamp may be skipped or repeated",
-        "Cursor pagination only works with unique columns",
-        "The query always returns all rows correctly",
-        "The database automatically adds a tiebreaker"
+        "The rows at the end of a table are compressed",
+        "The server waits between two page requests",
+        "The index can hold only the first few pages",
+        "The database reads and discards all rows before it"
       ],
-      "answerIndex": 0,
-      "explanation": "A cursor is a boundary marker. If two rows share the same sort value, the boundary is ambiguous: the server cannot tell whether a row with the same created_at was already seen. Depending on the comparison, it may skip rows or return them again. The fix is to append a unique column (usually the primary key id) as the final sort key: ORDER BY created_at DESC, id DESC, and include both values in the cursor. The index must match: (created_at DESC, id DESC). Full answer: Rows with the same created_at can be skipped or duplicated across pages because the cursor boundary is ambiguous without a unique tiebreaker — append id to the sort key and cursor.",
+      "answerIndex": 3,
+      "explanation": "`OFFSET` counts rows from the beginning each time. A cursor jumps directly to the position.",
       "level": "Intermediate"
     },
     {
@@ -16361,15 +16571,15 @@
       "relatedCardId": "rest-error-idempotency-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A validation error returns { \"message\": \"email is invalid\" }. A client wants to highlight the email field programmatically. Why is this error contract insufficient, and what should replace it?",
+      "question": "A payment call times out. What should the client do?",
       "options": [
-        "Validation errors should not return a body",
-        "The message should be longer",
-        "The status code is wrong — validation errors should always be 500",
-        "Programs cannot read prose. Send field-level codes in a standard format"
+        "Send it again with the same idempotency key",
+        "Send a refund and then pay once more",
+        "Never send it again and show an error",
+        "Send it again with a new idempotency key"
       ],
-      "answerIndex": 3,
-      "explanation": "A prose message forces the client to parse English (or whatever language the server uses) to identify the field and the failure type. That is fragile across locales, refactors, and message changes. RFC 9457 Problem Details provides a standard envelope (type, title, status, detail, instance) and allows extension fields. Adding an errors array with field and code gives the client a machine-readable contract: it can switch on the code and highlight the field without string matching. The status should be 400 or 422 (depending on your convention), not 500. Full answer: The contract is prose, not machine-readable — use RFC 9457 problem+json with an errors array containing { field: \"email\", code: \"invalid_format\" } so clients can act on field-level codes without string matching.",
+      "answerIndex": 0,
+      "explanation": "With the same key, the server recognizes the payment and does not charge twice.",
       "level": "Intermediate"
     },
     {
@@ -16377,31 +16587,15 @@
       "relatedCardId": "rest-error-idempotency-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A payment service implements idempotency keys by storing the key and response in Redis after the charge succeeds. A pod crashes after charging the card but before the Redis SET completes. The client retries with the same key. What happens?",
+      "question": "A server charges the card, then crashes before it stores the key. What happens on a retry?",
       "options": [
-        "The retry charges the card again",
-        "The client must generate a new key on retry",
-        "The retry is rejected because the key is missing",
-        "Redis automatically recovers the lost key"
+        "The retry is rejected as a duplicate",
+        "The server finds the key in its memory",
+        "The first charge is undone automatically",
+        "The customer is charged a second time"
       ],
-      "answerIndex": 0,
-      "explanation": "This is the dual-write gap: the charge succeeded, but the idempotency record was not written, so a retry finds no key and executes the charge again. Storing the idempotency record in Redis after the charge is not atomic with the charge. The fix is to make the dedup record and the domain change atomic — write both to the same database in one transaction (the inbox-table pattern). If the charge is an external API call, use the external provider's idempotency key on the outbound call and write the local record before calling, then reconcile on failure. Generating a new key on retry defeats the purpose — the retry must reuse the original key. Full answer: The retry charges the card again — the dual-write gap; fix by storing the idempotency record in the same database transaction as the charge, or by writing the idempotency record before the external charge and reconciling.",
-      "level": "Intermediate"
-    },
-    {
-      "id": "q-rest-idempotency-2",
-      "relatedCardId": "rest-error-idempotency-1",
-      "category": "Architecture & Design",
-      "topic": "API Design",
-      "question": "A client sends a POST /payments with Idempotency-Key: abc and body { amount: 100 }. Later it sends POST /payments with Idempotency-Key: abc and body { amount: 200 }. What should a correct idempotency layer do?",
-      "options": [
-        "Return an error, because the same key came with a different body",
-        "Ignore the key and process both requests",
-        "Return the stored response from the first request without checking the body",
-        "Process the second request as a new payment because the body differs"
-      ],
-      "answerIndex": 0,
-      "explanation": "An idempotency key identifies a logical operation, not just an HTTP attempt. Reusing the same key with a different request body is almost always a client bug (a key collision or a copy-paste error). Stripe's implementation compares the incoming parameters to the original request and returns an error if they differ. Returning the stored response without comparing (the \"Return the stored response from the first…\" option would silently apply the wrong result. Processing it as a new payment (the \"Process the second request as a new…\" option defeats idempotency and risks double-charging. Full answer: Return an error — the same key was reused with a different request body; the idempotency layer must compare incoming parameters to the original and reject mismatches to prevent accidental misuse.",
+      "answerIndex": 3,
+      "explanation": "Store the key in the same transaction. For an outside payment provider, pass the key on to it too.",
       "level": "Intermediate"
     },
     {
@@ -16409,15 +16603,15 @@
       "relatedCardId": "rpc-model-vs-rest-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A team designs an internal service-to-service call to fetch a user's shipping address given an order ID. The operation is procedural, high-throughput, and only called by other services. Which API style is most appropriate, and why?",
+      "question": "What is the biggest risk when a remote call looks like a local one?",
       "options": [
-        "WebSockets — always better for internal calls",
-        "GraphQL — it can fetch anything",
-        "REST — resources and HTTP verbs are always correct",
-        "RPC, such as gRPC, with its typed and compact calls"
+        "You forget that it can be slow or fail",
+        "It always runs twice on the server",
+        "The compiler removes it as not needed",
+        "It can return only text, no objects"
       ],
-      "answerIndex": 3,
-      "explanation": "The requirement is internal, procedural (given an order ID, return an address), high-throughput, and has no resource-oriented semantics worth modeling. RPC (gRPC) fits: it is strongly typed (protobuf schema), efficient (binary encoding, HTTP/2 multiplexing), and does not force the resource-model ceremony that adds nothing here. REST is best for public, cacheable, browser-facing APIs. GraphQL is best for UI aggregation, not for single-procedure internal calls. WebSockets are for bidirectional streaming, not for a one-shot fetch. Full answer: RPC (e.g., gRPC) — the operation is procedural, has one caller pattern, benefits from a strongly typed contract and binary encoding, and does not need caching or browser support.",
+      "answerIndex": 0,
+      "explanation": "Every remote call needs a timeout and error handling.",
       "level": "Intermediate"
     },
     {
@@ -16425,15 +16619,15 @@
       "relatedCardId": "rpc-model-vs-rest-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "An engineer says 'RPC is dangerous because it hides the network; a remote call looks like a local method call.' Which of the following best explains the concrete risk?",
+      "question": "Which API style fits a public weather service used by thousands of unknown developers?",
       "options": [
-        "RPC does not support versioning",
-        "RPC cannot serialize complex data",
-        "RPC always uses more bandwidth than REST",
-        "Developers forget that the call can be slow or fail"
+        "A shared database",
+        "REST",
+        "Java RMI",
+        "gRPC"
       ],
-      "answerIndex": 3,
-      "explanation": "The danger is not performance or features — it is the mental model. A local method call either returns or throws; a remote call can be lost mid-flight, succeed on the server but fail on the way back (unknown commit), or be retried and duplicated. If a developer writes RPC code as if it were local (no timeout, no idempotency, no partial-failure handling), the system breaks in production under exactly these conditions. RPC's syntax encourages forgetting; REST's syntax (status codes, idempotence rules) discourages it. Both styles must handle these concerns — the question is whether the surface makes you remember. Full answer: The illusion of locality leads developers to forget fallacies — timeouts, partial failure, retry duplication, and network partitions behave nothing like local method calls, so error handling and idempotency are easy to omit.",
+      "answerIndex": 1,
+      "explanation": "Anyone can call it from any language or a browser, and answers can be cached.",
       "level": "Intermediate"
     },
     {
@@ -16441,15 +16635,15 @@
       "relatedCardId": "grpc-internals-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "You need to build a real-time collaborative editing feature where both client and server push updates independently and continuously. Which gRPC streaming mode fits, and why?",
+      "question": "You build a chat in which both sides send at any time. Which gRPC call type fits?",
       "options": [
-        "Bidirectional streaming, as both sides send freely",
-        "Unary — one request, one response",
-        "Server streaming — one request, many responses",
-        "Client streaming — many requests, one response"
+        "Client streaming",
+        "Unary call",
+        "Server streaming",
+        "Bidirectional streaming"
       ],
-      "answerIndex": 0,
-      "explanation": "Bidirectional streaming is designed exactly for this: the client streams edits as they happen, the server streams edits from other users, and neither side is constrained by the other's pace. HTTP/2 multiplexing allows the two directions to be independent streams on one connection. Unary and server streaming cannot push from the client after the initial request; client streaming cannot push from the server until the client is done. Only bidirectional supports the conversational pattern. Full answer: Bidirectional streaming — both sides send independent streams over one HTTP/2 connection; ideal for real-time sync and chat.",
+      "answerIndex": 3,
+      "explanation": "Both sides can send independently on the same connection.",
       "level": "Intermediate"
     },
     {
@@ -16457,15 +16651,15 @@
       "relatedCardId": "grpc-internals-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "Service A calls Service B calls Service C. Service A sets a 500 ms deadline on its call. What happens when the deadline expires while C is still processing?",
+      "question": "Service A calls B with a 500 ms deadline, and B calls C. What happens when the time is up?",
       "options": [
-        "gRPC extends the deadline automatically",
-        "The deadline passes along the chain, so the work in B and C is cancelled too",
-        "Only A's call is cancelled; B and C keep working",
-        "The deadline only applies to the outermost call"
+        "Only the call from A to B is cancelled",
+        "C gets a new 500 ms of its own to finish",
+        "The calls to B and C are both cancelled",
+        "B sends the request to another server"
       ],
-      "answerIndex": 1,
-      "explanation": "gRPC deadlines are point-in-time values that propagate through the context — the remaining budget is shared, not restarted at each hop. When A's deadline expires, the context is cancelled, B's call to C is cancelled, and C's Context.isCancelled() becomes true. If C does not check the context in its long-running work, it wastes cycles on a request whose caller has already given up. This propagation is one of gRPC's most valuable operational features — it prevents the classic cascade where slow downstream services hold resources at every layer. Full answer: The deadline propagates across the call graph — the whole chain (A→B→C) is cancelled when it expires, and each service sees DEADLINE_EXCEEDED; C should check Context.isCancelled() and stop.",
+      "answerIndex": 2,
+      "explanation": "The deadline is passed along. So nobody keeps working for a caller who has given up.",
       "level": "Intermediate"
     },
     {
@@ -16473,47 +16667,47 @@
       "relatedCardId": "grpc-tradeoffs-lb-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A Kubernetes Deployment has 10 gRPC pods behind a Service of type LoadBalancer (L4). A single client pod sends thousands of RPCs and observes that all of them go to pod #3 while pods #1–2, #4–10 sit idle. What is the cause and the fix?",
+      "question": "Ten gRPC Pods stand behind a normal Kubernetes Service, but only one gets traffic from a client. Why?",
       "options": [
-        "Pods #1-2 and #4-10 have crashed",
-        "The client should set per-RPC timeouts",
-        "gRPC keeps one connection open, and L4 balances only connections",
-        "The client is misconfigured; it should reconnect per request"
+        "All its calls use one connection to one Pod",
+        "The Pods agreed on a leader among them",
+        "The client can remember only one address",
+        "The other nine Pods have failed to start"
       ],
-      "answerIndex": 2,
-      "explanation": "This is the classic gRPC + L4 LB problem. gRPC multiplexes many RPCs over one HTTP/2 connection, and an L4 balancer routes that entire TCP connection to one backend. The client is not misbehaving — it is using HTTP/2 as designed. The fix is L7 load balancing (Envoy, HAProxy, or a service mesh sidecar) that distributes individual streams, or client-side load balancing (gRPC's native mode) where the client discovers the pod list and creates a subchannel per pod. Setting per-RPC timeouts is unrelated. Full answer: gRPC reuses a single long-lived HTTP/2 connection, and L4 load balancers distribute connections, not RPCs — the fix is L7 load balancing (Envoy/service mesh) or client-side load balancing with a subchannel per pod.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "The Service balances new connections, and gRPC opens just one.",
+      "level": "Advanced"
     },
     {
       "id": "q-grpc-lb-2",
       "relatedCardId": "grpc-tradeoffs-lb-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A REST-style browser frontend needs to call a gRPC backend. Which approach is standard?",
+      "question": "Which change spreads the calls evenly?",
       "options": [
-        "Downgrade gRPC to HTTP/1.1 in the browser",
-        "gRPC-Web, translated by a proxy such as Envoy",
-        "Browsers support gRPC natively",
-        "Use curl from JavaScript"
+        "A shorter timeout for every call",
+        "A larger Pod for the busy server",
+        "Ten more Pods of the same kind",
+        "A layer 7 proxy that balances each call"
       ],
-      "answerIndex": 1,
-      "explanation": "Browsers do not expose HTTP/2 framing APIs, so JavaScript cannot speak native gRPC. gRPC-Web is the protocol bridge — the browser speaks gRPC-Web, a proxy (Envoy, or a purpose-built gateway) translates to native gRPC on the backend. grpc-gateway is the alternative: it generates a REST/JSON surface from the .proto so the frontend uses normal fetch/XHR. Downgrading to HTTP/1.1 is not a browser feature; curl is not usable from JavaScript. Full answer: gRPC-Web — a protocol translation layer served by a proxy (Envoy, or a dedicated gateway) that converts browser-friendly requests to native gRPC; alternatively grpc-gateway generates a REST/JSON surface from the .proto.",
-      "level": "Intermediate"
+      "answerIndex": 3,
+      "explanation": "It understands HTTP/2 and sends each call to another Pod. More Pods would only be more idle ones.",
+      "level": "Advanced"
     },
     {
       "id": "q-graphql-model-1",
       "relatedCardId": "graphql-model-resolvers-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A GraphQL query asks for { user(id: 42) { name orders { total } } }. How many resolver invocations happen for the orders field, and what does the parent argument contain?",
+      "question": "A phone needs 3 fields and a website needs 20 from the same data. What does GraphQL offer here?",
       "options": [
-        "Zero — orders is resolved by the default resolver",
-        "One resolver call for orders, with parent = { id: 42 }",
-        "One call, with the `User` object as the parent",
-        "One resolver call per order, with parent = the order"
+        "The server guesses which fields are needed",
+        "Each client asks for just the fields it needs",
+        "Both of the clients always get all 20 fields",
+        "Each client gets a separate database table"
       ],
-      "answerIndex": 2,
-      "explanation": "Execution is a resolver tree. The user(id: 42) resolver returns a User object; then for each field selected under it (name, orders), the corresponding resolver is called with that User object as the parent argument. The orders resolver gets the User and uses its id to fetch orders. If the user resolver returned a User without an id, the orders resolver could not fetch by user — the parent object is the only data available. The default resolver handles the orders field only if User.orders is a property on the object, which is uncommon for cross-service data. One call per user (not per order) is correct. Full answer: One resolver call for orders, with parent = the User object returned by the user resolver — which must include the user's id (or enough data) for the resolver to fetch orders.",
+      "answerIndex": 1,
+      "explanation": "One schema serves both. The query decides what comes back.",
       "level": "Intermediate"
     },
     {
@@ -16521,15 +16715,15 @@
       "relatedCardId": "graphql-model-resolvers-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "Why is the GraphQL context the correct place to store the authenticated user and DataLoaders, rather than a static field or ThreadLocal?",
+      "question": "In `{ user(id: 42) { orders { total } } }`, what does the resolver for `orders` receive?",
       "options": [
-        "Because resolvers cannot access static fields",
-        "Because context is created per request and passed to every resolver",
-        "Because ThreadLocal is faster",
-        "Because static fields are forbidden in GraphQL"
+        "The user that was loaded one level above",
+        "A list of all users in the system",
+        "The full text of the database query",
+        "The total of each of the orders"
       ],
-      "answerIndex": 1,
-      "explanation": "GraphQL servers are often async and may not run a single request on a single thread for its entire lifetime. ThreadLocal assumptions break. Static fields are shared across all requests, leaking user A's auth into user B's request. The context object is built once per request (by the GraphQL execution engine or the framework) and passed as the fourth argument to every resolver in that request's tree, making it the natural place for per-request state. DataLoaders live in the context specifically because their caches must not leak across requests. Full answer: Because context is created per request and passed to every resolver — it isolates per-request state (auth, loaders, correlation id) without global state or thread coupling, and is safe in async/event-loop execution models.",
+      "answerIndex": 0,
+      "explanation": "Resolvers run from the top down, and each gets the object of its parent.",
       "level": "Intermediate"
     },
     {
@@ -16537,47 +16731,47 @@
       "relatedCardId": "graphql-tradeoffs-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A public product catalog is read-heavy, mostly anonymous, and clients include browsers and third-party partners. The team proposes GraphQL to solve over-fetching. What is the strongest counterargument?",
+      "question": "A single query brings your GraphQL database to its knees. What is the best protection?",
       "options": [
-        "GraphQL has no introspection, so partners cannot discover the schema",
-        "The workload is cacheable and public",
-        "GraphQL cannot express a product catalog",
-        "GraphQL cannot be consumed by browsers"
+        "Limits on the depth and cost of a query",
+        "A limit of one request for each user",
+        "A second address for the same server",
+        "A larger cache in the user's browser"
       ],
-      "answerIndex": 1,
-      "explanation": "For cacheable, public reads, REST + CDN is cheaper and simpler than GraphQL, which loses HTTP caching because most traffic is POST. GraphQL does support introspection and does work with browsers via JS clients — those are not real limitations. The right answer names the caching trade-off, which is the dominant cost factor for a public catalog. If over-fetching is the real problem, Sparse Fieldsets (?fields=id,name) on REST often delivers most of the benefit while keeping CDN caching intact. Full answer: The workload is cacheable and public — REST with Cache-Control/ETag behind a CDN serves most reads at near-zero cost, while GraphQL's POST-based traffic bypasses CDN caching and pushes caching into the application layer, adding cost and complexity.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "One request can already be too expensive, so counting requests is not enough.",
+      "level": "Advanced"
     },
     {
       "id": "q-graphql-tradeoff-2",
       "relatedCardId": "graphql-tradeoffs-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A GraphQL server returns HTTP 200 with { \"data\": { \"user\": { \"orders\": null } }, \"errors\": [{ \"message\": \"orders service unavailable\", \"path\": [\"user\", \"orders\"], \"extensions\": { \"code\": \"SERVICE_UNAVAILABLE\" } }] }. What should the monitoring team change?",
+      "question": "Your monitoring shows only 200 responses, yet users report errors. Why?",
       "options": [
-        "Disable GraphQL errors",
-        "Alert on non-2xx status codes as they already do",
-        "Alert on the presence of errors[] and on extensions.code",
-        "Switch to REST so HTTP status reflects the failure"
+        "Monitoring tools cannot see any GraphQL traffic",
+        "GraphQL puts errors inside a normal 200 answer",
+        "The errors happen only in the user's browser",
+        "Status 200 is the error code used by GraphQL"
       ],
-      "answerIndex": 2,
-      "explanation": "GraphQL returns HTTP 200 for partial success by design — some fields resolved, others failed with an error. Alerting on non-2xx misses every partial error, which is the majority of GraphQL failures. The correct monitoring keys on errors[] (its presence, path, and extensions.code) plus per-field error rates. Switching to REST to recover HTTP status semantics is a valid architectural choice but a heavy one; the immediate fix is monitoring the GraphQL error structure. Errors cannot be disabled — they are part of the GraphQL response contract. Full answer: Alert on the presence of errors[] and on extensions.code — partial success returns HTTP 200, so non-2xx alerting would miss this error entirely.",
-      "level": "Intermediate"
+      "answerIndex": 1,
+      "explanation": "You have to look at the `errors` list in the answer as well.",
+      "level": "Advanced"
     },
     {
       "id": "q-api-decision-1",
       "relatedCardId": "api-decision-matrix-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "You are designing an internal pipeline where Service A must upload 50,000 records to Service B and receive a summary at the end. Which API style fits best, and why?",
+      "question": "A service must send 50,000 records to another one and get one summary back. What fits best?",
       "options": [
-        "REST with a 50,000-element JSON array in one POST",
-        "gRPC client streaming, with one reply at the end",
-        "WebSockets",
-        "GraphQL mutation with a huge list argument"
+        "gRPC with client streaming",
+        "50,000 single REST calls in a row",
+        "One REST request with a huge JSON list",
+        "A GraphQL query with 50,000 fields"
       ],
-      "answerIndex": 1,
-      "explanation": "This is exactly what gRPC client streaming is for: many messages in, one response out. The client sends a stream of records, the server consumes them incrementally with backpressure, and at the end returns a single summary. A 50,000-element JSON array in a REST POST is a memory and serialization hazard on both sides, and it does not support incremental processing or backpressure. GraphQL is for client-driven data shape, not bulk upload. WebSockets are bidirectional but do not give you the protobuf contract, deadline propagation, or code generation that gRPC provides for a service-to-service pipeline. Full answer: gRPC client streaming — the client streams records over one HTTP/2 connection with backpressure, the server processes incrementally, and returns a single summary response.",
+      "answerIndex": 0,
+      "explanation": "The records flow piece by piece, and at the end comes one answer.",
       "level": "Intermediate"
     },
     {
@@ -16585,15 +16779,15 @@
       "relatedCardId": "api-decision-matrix-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A mobile app and a web app both consume the same backend. The mobile UI needs only id, name, and avatar; the web UI needs id, name, avatar, bio, recent posts, and follower count. The backend has five microservices. Which architecture is most defensible?",
+      "question": "After an order, a confirmation email must be sent. The customer should not wait. What do you use?",
       "options": [
-        "A single REST endpoint that returns every field for both clients",
-        "A GraphQL BFF at the edge aggregating the microservices",
-        "Expose every microservice directly to each client with REST",
-        "gRPC to the mobile client directly"
+        "A REST call that waits",
+        "A message queue",
+        "A GraphQL query",
+        "A gRPC call that waits"
       ],
       "answerIndex": 1,
-      "explanation": "This is the canonical GraphQL use case: multiple clients with different data needs over a graph of services. GraphQL at the edge gives each client exactly its shape without backend changes, and the microservices stay internal behind it (typically gRPC). Exposing microservices directly couples clients to internal topology and forces the client to orchestrate N calls. A single REST endpoint returning everything causes over-fetching for mobile. gRPC to mobile is not supported natively — it requires gRPC-Web + a proxy, adding complexity, and does not solve the shape difference. Full answer: A GraphQL BFF at the edge aggregating the microservices — one schema, clients select exactly what they need, no over- or under-fetching, and the microservices stay internal (gRPC or REST).",
+      "explanation": "The order is finished at once, and the email is sent a moment later. If sending fails, it can be repeated.",
       "level": "Intermediate"
     },
     {
@@ -16601,15 +16795,15 @@
       "relatedCardId": "graphql-n-plus-1-dataloader-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A query returns 100 orders and asks for each order's user name. Without DataLoader, the server runs 101 SQL queries. With DataLoader, it runs 2. What is the mechanism that reduces the count?",
+      "question": "How does DataLoader reduce 101 queries to 2?",
       "options": [
-        "DataLoader uses a global cache that persists across requests",
-        "DataLoader caches the parent query, so it does not need to run",
-        "DataLoader runs the queries in parallel, reducing latency but not count",
-        "DataLoader collects the user IDs and loads them all in one batch query"
+        "It leaves out customers that were not found",
+        "It stores all customers in memory for ever",
+        "It runs the 100 queries at the same time",
+        "It collects the IDs and loads them together"
       ],
       "answerIndex": 3,
-      "explanation": "The reduction is batching, not parallelism or caching the parent query. When the user resolver is called for each of the 100 orders, the loader does not execute a query — it enqueues the ID and returns a future. At the end of the tick, the loader fires a single batch query with all 100 IDs (deduplicated to distinct IDs) via an IN clause, and completes every future from the single result set. Parallelism reduces latency but still runs 100 queries; caching helps on repeats but does not solve the first batch. A global cache leaks across requests — the loader's cache must be per-request. Full answer: DataLoader queues the user IDs from all 100 resolver calls, returns futures, and fires one batch SQL query (SELECT * FROM users WHERE id IN (...)) at the end of the tick, completing all futures from the single result set.",
+      "explanation": "Running them in parallel would still be 100 queries. Batching replaces them with one.",
       "level": "Advanced"
     },
     {
@@ -16617,15 +16811,15 @@
       "relatedCardId": "graphql-n-plus-1-dataloader-1",
       "category": "Architecture & Design",
       "topic": "API Design",
-      "question": "A DataLoader batch function returns users ordered by the database's natural order, but the queued ID list was [3, 1, 4, 1, 5]. What is the consequence?",
+      "question": "Why must a DataLoader exist only for one request?",
       "options": [
-        "Only the first result is used",
-        "The loader automatically re-sorts, so this is fine",
-        "Users are matched to the wrong requests",
-        "The loader retries the batch"
+        "The database closes it after the first query",
+        "GraphQL servers handle one request at a time",
+        "Its stored data could otherwise reach another user",
+        "It can hold no more than a hundred IDs in total"
       ],
       "answerIndex": 2,
-      "explanation": "The DataLoader contract requires the batch function to return results in the same order as the input keys. The loader completes futures by position, not by inspecting the values — so if the batch returns rows in a different order, each future gets the wrong result and resolvers write wrong data into the response. The standard fix is to key the fetched rows by ID into a Map<Long, User> and then iterate the input keys in order to build the result list. The loader does not re-sort automatically and does not retry. Full answer: The loader cannot map results back to the correct futures — the ordering contract is violated, so a future for user 3 may receive user 1, causing wrong data to appear in the response.",
+      "explanation": "It remembers what it loaded. Shared by all, it would also return old data.",
       "level": "Advanced"
     },
     {
