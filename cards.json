@@ -3648,22 +3648,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "Medium",
       "order": 1,
-      "title": "What Is Spring Boot and Why Does It Exist on Top of Spring?",
+      "title": "What Is Spring Boot, and How Is It Different from Spring?",
       "tldr": "**Spring Boot** sets up Spring with sensible defaults and a built-in server, so you can run an app with very little configuration.",
       "analogy": "Spring is a box of car parts. Spring Boot is a car that is ready to drive.",
-      "summary": "Spring Framework, for all its power, is painful to start a project with. Setting up a web app in vanilla Spring requires: an XML file or a `@Configuration` class for the `DispatcherServlet`, a servlet container (Tomcat) downloaded and configured separately, a Jackson `ObjectMapper` configured correctly, a `DataSource` bean wired to a database driver, a transaction manager, a connection pool, plus manually curated dependency versions in Maven or Gradle. The problem is not that any one step is hard — it is that every new Spring project requires all of them, and every version mismatch between Spring 5.3.x, Jackson 2.13.x, Hibernate 5.6.x, and Tomcat 9 is a debugging session waiting to happen.\n\nSpring Boot's core thesis is Convention over Configuration: pick sensible defaults for common choices, let the developer override only what they care about, and make the whole thing runnable as a single jar. Concretely, Spring Boot contributes four things on top of Spring: (1) Starters — curated dependency bundles (spring-boot-starter-web pulls Spring MVC, Jackson, Tomcat, and validation, all version-compatible); (2) Auto-configuration — Spring Boot inspects what is on the classpath and configures beans automatically (if H2 is on the classpath and no `DataSource` bean exists, Boot creates an in-memory one); (3) An embedded server — Tomcat, Jetty, or Undertow is packaged inside the jar, so `java -jar app.jar` is a runnable web server with no external install; (4) Actuator — production features like health checks, metrics, and environment inspection out of the box.\n\nThe distinction people get wrong: Spring Boot is NOT a replacement for Spring. It is Spring — the same `ApplicationContext`, the same `@Service`, `@Autowired`, `@Transactional`, the same AOP, the same bean lifecycle. Spring Boot adds a launcher (`@SpringBootApplication`), a dependency management layer, a classpath-driven auto-configuration mechanism, and production defaults. If you are debugging a `@Transactional` issue in a Spring Boot app, you are using Spring's `@Transactional` — Boot does not change how it works. If you are debugging circular dependencies, you are using Spring's bean lifecycle — Boot only sets allow-circular-references=false by default.\n\n**A good analogy**: vanilla Spring is a fully stocked professional kitchen where you must organize every utensil yourself; Spring Boot is the same kitchen pre-arranged with a default layout, common ingredients stocked, and a recipe book open on the counter — you can rearrange anything, but the default setup gets you cooking in five minutes. The **kitchen** is the same; the arrangement is different.\n\n**The interview-relevant mental model**: `@SpringBootApplication` on a main class is a composed annotation of `@SpringBootConfiguration` (a `@Configuration` class), `@EnableAutoConfiguration` (turn on classpath-driven bean provisioning), and `@ComponentScan` (scan the current package and below). When `main()` calls `SpringApplication.run(...)`, Boot builds an `ApplicationContext`, runs auto-configuration, starts the embedded server, and fires `ApplicationReadyEvent`. Everything else — starters, actuators, embedded Tomcat — is a layer on that context. If you understand the context, you understand the app; if you understand only the annotations, you are memorizing.",
+      "summary": "Spring is powerful, but starting a project with plain Spring takes a lot of setup: a web server, JSON handling, database connections, and dozens of library versions that must fit together.\n\n**Spring Boot** does this setup for you. It adds four things:\n\n**Starters:** one dependency brings all the libraries for a job.\n**Auto-configuration:** it sees what you added and sets it up.\n**A built-in web server:** your app runs with `java -jar app.jar`.\n**Actuator:** ready-made health checks and metrics.\n\nIt is **not a replacement** for Spring. Beans, `@Service` and `@Transactional` are all still Spring. Boot only prepares them.",
       "bullets": [
-        "Spring Boot is Spring + convention over configuration; same IoC container, same annotations, same AOP.",
-        "**Four contributions on top of Spring**: starters (curated deps), auto-configuration (classpath-driven beans), embedded server, Actuator.",
-        "`@SpringBootApplication` = `@SpringBootConfiguration` + `@EnableAutoConfiguration` + `@ComponentScan`.",
-        "The embedded server means java `-jar` `app.jar` is a fully self-contained web application — no external Tomcat.",
-        "If you are debugging a bean or a transaction in Spring Boot, you are debugging Spring — Boot does not change that behavior."
+        "`@SpringBootApplication` means three things: this is configuration, turn on auto-configuration, and scan this package for beans.",
+        "Put the main class in the **top package**, such as `com.shop`, so that everything below is found.",
+        "You can change any default with a setting or a bean of your own.",
+        "start.spring.io creates a new project for you."
       ],
-      "glossary": [],
-      "code": "@SpringBootApplication          // = @SpringBootConfiguration + @EnableAutoConfiguration + @ComponentScan\npublic class Application {\n    public static void main(String[] args) {\n        SpringApplication.run(Application.class, args);\n    }\n}\n\n// What gets auto-configured just by these dependencies in pom.xml\n// spring-boot-starter-web        -> Spring MVC + Jackson + embedded Tomcat\n// spring-boot-starter-data-jpa   -> Hibernate + HikariCP + transaction manager\n// spring-boot-starter-security   -> Spring Security filter chain\n// (all wired without any @Configuration class of yours)",
+      "glossary": [
+        {
+          "term": "Starter",
+          "meaning": "A dependency that brings a tested group of libraries."
+        },
+        {
+          "term": "Auto-configuration",
+          "meaning": "Boot's way of creating useful beans by itself."
+        },
+        {
+          "term": "Embedded server",
+          "meaning": "A web server packed inside your app."
+        }
+      ],
+      "code": "@SpringBootApplication\npublic class ShopApp {\n    public static void main(String[] args) {\n        SpringApplication.run(\n            ShopApp.class, args);\n    }\n}\n\n@RestController\nclass HelloController {\n    @GetMapping(\"/hello\")\n    String hello() { return \"Hello!\"; }\n}\n\n// That is a complete web app.\n// Run it, then open\n// http://localhost:8080/hello",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What is the difference between Spring and Spring Boot?",
+          "a": "Spring is the framework: beans, dependency injection, transactions, web. Spring Boot sits on top and removes setup work with starters, auto-configuration and a built-in server."
+        },
+        {
+          "q": "What does `@SpringBootApplication` do?",
+          "a": "It combines `@SpringBootConfiguration`, `@EnableAutoConfiguration` and `@ComponentScan`."
+        }
+      ]
     },
     {
       "id": "springboot-starters-bom-1",
@@ -3673,100 +3694,135 @@
       "difficulty": "Beginner",
       "interviewFrequency": "Medium",
       "order": 2,
-      "title": "Starters and BOM: Why You Rarely Specify Versions in a Spring Boot pom.xml",
+      "title": "Starters: Why You Rarely Write Library Versions",
       "tldr": "A **starter** brings a group of libraries that work together. The **BOM** picks matching versions, so you rarely write them.",
       "analogy": "A meal kit: every ingredient is included, in amounts that suit each other.",
-      "summary": "Two mechanisms make dependency management in Spring Boot almost invisible: **starters** and the Bill of Materials (BOM). A **starter** is a POM-only dependency (no classes) that aggregates a curated set of libraries. The **BOM** is a POM that declares `<dependencyManagement>` entries for dozens of libraries with specific versions, so all children inherit those versions without repeating them. Together, starters give you the right libraries and the BOM gives you the right versions — and they are tested as a set, so you do not hit 'Jackson 2.15 does not work with Spring MVC 6.0.3' surprises.\n\n**spring-boot-starter** is the base — Spring core, logging (Logback + SLF4J), autoconfigure, and the Spring Boot launcher. spring-boot-starter-web adds Spring MVC, Jackson, and Tomcat (embedded). Validation needs its own starter since Boot 2.3. spring-boot-starter-data-jpa adds Spring Data JPA, Hibernate, HikariCP, and spring-jdbc. spring-boot-starter-security adds Spring Security plus its filter chain. spring-boot-starter-test pulls in JUnit 5, AssertJ, Mockito, Hamcrest, JSONAssert, and Spring Test — with scope test. Each starter is a curated bundle the Spring team has verified to work together.\n\nThe parent POM does the version management. Every Spring Boot app has either `<parent>`spring-boot-starter-parent`</parent>` (simplest) or imports spring-boot-dependencies via `<dependencyManagement>``<scope>`import`</scope>``</dependencyManagement>`. Either way, when you declare spring-boot-starter-web without a `<version>`, Maven consults the BOM's `dependencyManagement` and inserts the version automatically. If you explicitly specify a version, you override the BOM — usually a mistake.\n\nThe `<parent>` variant does more than the BOM import. spring-boot-starter-parent is itself a parent POM that configures the compiler plugin (Java version defaults), resource filtering for `application.properties` placeholders, surefire for tests, and repackage for executable jars. If you cannot inherit from the parent (multi-module builds, corporate parents), use `<scope>`import`</scope>` to get the BOM but expect to configure plugins yourself.\n\nStarters are not magic — they are just well-designed dependency graphs. Removing a transitive dependency a starter brings in (for example, excluding Tomcat to use Jetty) is normal: `<exclusions>` on the starter, then add spring-boot-starter-jetty. Overriding a starter's transitive version (say, a newer Jackson) is possible but risky — you lose the version compatibility guarantee the Spring team tested.\n\nMaven or Gradle? Spring Boot works with both. In Gradle, apply the `io.spring.dependency-management` plugin to get the same BOM behavior, or use Spring Boot's newer convention of a platform BOM (implementation platform(`org.springframework.boot`:spring-boot-dependencies:3.x.y)). Either way, the principle is the same: declare the starter without a version and let the BOM resolve it.\n\n**An interview-worthy summary**: starters = curated bundles; BOM = version catalog applied via `dependencyManagement`; together they eliminate the 'what version of Jackson goes with Spring 6?' question. If you override versions, do it deliberately and re-run the full test suite — you are opting out of the compatibility guarantee the Spring team verified for that release.",
+      "summary": "A web app needs Spring MVC, a JSON library, a server and more. You would have to find versions that work together, and one wrong version can break everything.\n\nBoot solves this in two parts:\n\n**Starters** answer \"**which** libraries?\" For example, `spring-boot-starter-data-jpa` brings Hibernate, a connection pool and Spring Data.\n\n**The BOM** (Bill of Materials) answers \"**which versions?**\" It is a long list of versions that the Spring team has tested together. That is why your dependencies have no version number.\n\nTo update all of them, you change just **one** number: the Boot version.",
       "bullets": [
-        "A starter is a POM-only artifact that aggregates curated dependencies (spring-boot-starter-web = Spring MVC + Jackson + Tomcat).",
-        "The BOM (spring-boot-dependencies) declares `<dependencyManagement>` versions so children omit `<version>` and inherit tested combinations.",
-        "`<parent>`spring-boot-starter-parent`</parent>` gives both the BOM and plugin configuration (compiler, surefire, repackage).",
-        "Without parent inheritance, use `<dependencyManagement>``<scope>`import`</scope>` to bring in the BOM — you must configure plugins yourself.",
-        "Overriding a transitive version (e.g., newer Jackson) opts you out of the version-compatibility guarantee — do it only with a full test run.",
-        "Excluding a transitive dep (e.g., exclude Tomcat, add spring-boot-starter-jetty) is standard and safe."
+        "Do not write a version for something the BOM already manages. You would leave the tested set.",
+        "Input checks with `@Valid` need their own starter: `spring-boot-starter-validation`.",
+        "In Boot 4, `spring-boot-starter-web` has a new name: `spring-boot-starter-webmvc`.",
+        "`mvn dependency:tree` shows everything a starter brought in."
       ],
-      "glossary": [],
-      "code": "<!-- Standard: inherit parent -> BOM + plugins configured -->\n<parent>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-parent</artifactId>\n    <version>3.2.0</version>\n</parent>\n\n<dependencies>\n    <!-- no version needed -- BOM supplies it -->\n    <dependency>\n        <groupId>org.springframework.boot</groupId>\n        <artifactId>spring-boot-starter-web</artifactId>\n    </dependency>\n</dependencies>\n\n<!-- Corporate parent: import the BOM instead -->\n<dependencyManagement>\n    <dependencies>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-dependencies</artifactId>\n            <version>3.2.0</version>\n            <type>pom</type>\n            <scope>import</scope>\n        </dependency>\n    </dependencies>\n</dependencyManagement>\n\n<!-- Swap Tomcat for Jetty -->\n<dependency>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-web</artifactId>\n    <exclusions>\n        <exclusion>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-tomcat</artifactId>\n        </exclusion>\n    </exclusions>\n</dependency>\n<dependency>\n    <groupId>org.springframework.boot</groupId>\n    <artifactId>spring-boot-starter-jetty</artifactId>\n</dependency>",
+      "glossary": [
+        {
+          "term": "Dependency",
+          "meaning": "A library that your project uses."
+        },
+        {
+          "term": "BOM",
+          "meaning": "Bill of Materials: a list of library versions that fit together."
+        },
+        {
+          "term": "Transitive dependency",
+          "meaning": "A library that another library brings with it."
+        }
+      ],
+      "code": "<parent>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>\n    spring-boot-starter-parent\n  </artifactId>\n  <version>3.5.0</version>   <- only here\n</parent>\n\n<dependency>\n  <groupId>org.springframework.boot</groupId>\n  <artifactId>\n    spring-boot-starter-data-jpa\n  </artifactId>\n  <!-- no version: the parent knows it -->\n</dependency>",
       "codeLang": "text",
       "commonMistakes": [],
-      "interview": []
-    },
-    {
-      "id": "springboot-startup-1",
-      "category": "Spring & Frameworks",
-      "topic": "Spring Boot",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
-      "interviewFrequency": "High",
-      "order": 3,
-      "title": "What Happens Inside Spring Boot During Startup: Step-by-Step Sequence",
-      "tldr": "At startup, Boot reads settings, finds your beans, applies auto-configuration, starts the web server, and then says it is ready.",
-      "analogy": "Opening a shop: read the plan, set up the shelves, unlock the door, then turn the sign to \"Open\".",
-      "summary": "When you call `SpringApplication`.run(Application.class, args), Spring Boot executes a well-defined sequence that lasts from 'JVM started main' to '`ApplicationReadyEvent` fired and the port is listening'. Understanding this sequence is what lets you debug slow startups, order-of-initialization bugs, and 'why did my bean get created before that other bean?' problems.\n\nThe sequence, in order: (1) `SpringApplication` constructs — it inspects the classpath to guess the application type (SERVLET, REACTIVE, or NONE), discovers listeners via `spring.factories` / META-INF/`spring.factories`, and detects the main class. (2) The application starts an Environment — property sources (system properties, environment variables, `application.yml`, application-{profile}.yml, command-line args) are loaded in priority order. (3) The banner is printed. (4) `ApplicationContext` is created — `AnnotationConfigServletWebServerApplicationContext` for a typical Spring MVC app. (5) `ApplicationContextInitializers` run — user-supplied hooks that can modify the context before beans are loaded. (6) Environment-prepared listeners fire. (7) The context is refreshed: this is the big one. It triggers `ConfigurationClassPostProcessor` (parses `@Configuration` classes, discovers `@ComponentScan` targets, evaluates `@Conditional`, registers `@Bean` definitions from auto-configuration), then instantiates all singletons in dependency order, runs `BeanPostProcessors` (which install `@Autowired`, `@PostConstruct`, AOP proxies), and finally starts the embedded web server. (8) `ContextRefreshedEvent` fires. (9) `ApplicationRunner` and `CommandLineRunner` beans run — with `@Order` determining sequence. (10) `ApplicationReadyEvent` fires; the app is now serving traffic.\n\nThe most common startup failure modes map to these phases. Missing bean errors (`NoSuchBeanDefinitionException`) happen during step 7 when bean instantiation runs. Port-in-use errors (`WebServerException`: Unable to start embedded Tomcat) happen during the server-start sub-phase of step 7 — after all beans have been created. Configuration exceptions (invalid properties, failed `@ConfigurationProperties` binding) surface during step 7's bean instantiation, especially for beans that fail-fast. `ApplicationRunner` exceptions run AFTER the web server is up — if one throws, the app has already started listening and will only begin shutting down because of the error.\n\nThe **banner** is a nice diagnostic marker: if you see the banner but no 'Tomcat started on port 8080', you know you failed during context refresh. If you see 'Tomcat started' but nothing serving, the issue is probably downstream (`ApplicationRunner` throwing, then triggering shutdown) or a filter chain misconfiguration.\n\nTwo startup-tuning facts matter in production. First, lazy initialization (`spring.main.lazy-initialization`=true, or `@Lazy` per bean) defers non-critical bean creation until first use — startups go from 30s to 3s in large apps, at the cost of first-request latency spikes and delayed failure detection. Second, startup failures are much easier to diagnose with debug logging (`logging.level.root`=DEBUG or `--debug` on the command line): Boot prints an auto-configuration report ('Positive matches', 'Negative matches', 'Exclusions') that lists exactly which conditions failed and why.\n\nAn interview answer that names the phases in order, knows the difference between 'context refresh' and 'web server start', and explains why `ApplicationRunner` runs after the port is open, is a stronger answer than any list of annotations.",
-      "bullets": [
-        "Order: construct `SpringApplication` → load Environment → create context → refresh context (parse `@Configuration`, run BPPs, instantiate beans) → start embedded server → `ApplicationRunner` → `ApplicationReadyEvent`.",
-        "**Environment is built from property sources in priority order**: command-line > env vars > application-{profile} > `application.yml` > defaults.",
-        "**Context refresh is where most failures happen**: bean instantiation, auto-configuration, AOP wrapping, and the web server start all occur here.",
-        "**`ApplicationRunner`/`CommandLineRunner` run AFTER the server is listening** — exceptions here trigger shutdown of an already-started app.",
-        "`spring.main.lazy-initialization`=true trades startup speed for first-request latency and delayed failure detection.",
-        "`--debug` prints an auto-configuration report listing positive and negative condition matches — best tool for 'why was this bean not created?'"
-      ],
-      "glossary": [],
-      "code": "SpringApplication.run(Application.class, args)\n\n1. SpringApplication construct\n   - guess application type (SERVLET / REACTIVE / NONE)\n   - load listeners from META-INF/spring.factories\n   - dedupe and reorder listeners\n\n2. Environment prepared\n   - property sources loaded in priority order\n   - active profiles resolved\n\n3. Banner printed\n\n4. ApplicationContext created\n   (AnnotationConfigServletWebServerApplicationContext)\n\n5. ApplicationContextInitializers run\n\n6. context refresh() -- THE BIG ONE\n   a. ConfigurationClassPostProcessor\n      - parse @Configuration classes\n      - resolve @ComponentScan\n      - evaluate @Conditional on auto-configs\n      - register @Bean definitions\n   b. BeanFactoryPostProcessors (placeholder resolution, etc.)\n   c. Instantiate singletons in dependency order\n   d. BeanPostProcessors per bean (@Autowired, @PostConstruct, AOP)\n   e. Start embedded web server (Tomcat)\n\n7. ContextRefreshedEvent fired\n\n8. ApplicationRunner / CommandLineRunner run (with @Order)\n\n9. ApplicationReadyEvent fired -> app is live",
-      "codeLang": "text",
-      "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What is a Spring Boot starter?",
+          "a": "A dependency with no code of its own. It pulls in a tested group of libraries for one purpose, such as web, JPA or testing."
+        },
+        {
+          "q": "Why do you not write versions in a Boot project?",
+          "a": "The parent, or the imported BOM, defines versions that were tested together. If I override one, I must test the combination myself."
+        }
+      ]
     },
     {
       "id": "springboot-config-precedence-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
-      "order": 4,
-      "title": "Configuration Precedence and Profiles: Where Does a Property Value Actually Come From?",
+      "order": 3,
+      "title": "Settings: Which Value Wins?",
       "tldr": "The same setting can come from many places. **Command line beats environment variables, which beat files.** Profiles switch whole sets.",
       "analogy": "House rules, then today's note on the fridge, then what someone tells you now. The latest and closest wins.",
-      "summary": "Spring Boot reads properties from over a dozen sources, and when the same key exists in multiple sources, the one with the highest precedence wins. This is powerful but also the source of 'my change to `application.yml` had no effect' bugs — someone set an environment variable with the same name, and env vars beat file config.\n\nThe precedence order (highest to lowest, simplified but practical): (1) Devtools global settings (~/.config/spring-boot); (2) `@TestPropertySource` on a test; (3) command-line arguments (`--server.port=8081`); (4) `SPRING_APPLICATION_JSON` env var; (5) `ServletConfig` / `ServletContext` init parameters; (6) JNDI attributes; (7) `System.getProperties()` (Java system properties, `-Dkey=value`); (8) OS environment variables (`SERVER_PORT`); (9) application-{profile}.yml outside the jar; (10) application-{profile}.yml inside the jar; (11) `application.yml` outside the jar; (12) `application.yml` inside the jar; (13) `@PropertySource` on a `@Configuration`; (14) `SpringApplication`.`setDefaultProperties`. Memorizing the whole list is less important than remembering the two rules: command-line and env vars always beat file config, and {profile} files beat non-profile files at the same location.\n\nThe OS environment variable behavior is where most confusion lives. If `application.yml` has `server.port`: 8080, but the container also exports `SERVER_PORT`=9090, then 9090 wins. Boot's relaxed binding maps `SERVER_PORT` to `server.port`, so any UPPER_SNAKE_CASE env var overrides the property of the same `lowercase.dotted` name. This is normally desirable in containers (you set config via env vars, not files), but it becomes a trap when a leftover env var from a CI job silently overrides a recent file change.\n\n**Profiles** are named sets of configuration you activate via `spring.profiles.active`. Files named application-{profile}.yml override `application.yml` for the same location. You can activate multiple profiles at once (comma-separated) and Boot merges them left-to-right — the rightmost profile wins for conflicting keys (after the base). **Common patterns**: application-`dev.yml` for local, application-`prod.yml` for production, and profile-specific beans annotated with `@Profile`(\"prod\") that only instantiate in that profile. Since Spring Boot 2.4, profile groups let you activate a named group (`spring.profiles.group.production`=prod-db,prod-metrics) so one flag turns on multiple profiles.\n\n**Practical debugging**: the Actuator `/actuator/env` endpoint (when exposed) lists every property with its source and precedence — the fastest way to find 'where is this value coming from?'. If you cannot enable Actuator, an `EnvironmentAware` bean can print the property source list at startup for the same purpose. For any property you care about, always ask: which of the twelve sources has it, and does anything higher-precedence override it?\n\nAn interview-quality answer names the general rule (command line > env vars > profile files > base files) rather than reciting all twelve, gives the `SERVER_PORT` example, and mentions `@Profile` / profile groups and Actuator's env endpoint as the practical tools. That shows you understand configuration as a precedence system, not as scattered `@Value` lookups.",
+      "summary": "Your database address is different on your laptop and in production, but the code should be the same. So such values live outside the code, as **settings**.\n\nThe same setting may appear in several places. The strongest wins:\n\n1. **Command line:** `--server.port=9090`\n2. **Environment variables:** `SERVER_PORT=9090`\n3. **Profile file:** `application-prod.yml`\n4. **Main file:** `application.yml`\n\nA **profile** is a named group of settings, such as `dev` or `prod`. You choose one when starting the app. Its file is read on top of the main file, so it only needs the values that differ.",
       "bullets": [
-        "Command-line args and env vars beat all file config; profile files beat non-profile files at the same location.",
-        "**`SERVER_PORT` env var overrides `server.port` from `application.yml`** — relaxed binding maps UPPER_SNAKE_CASE to `dot.case` automatically.",
-        "`spring.profiles.active` activates profiles; application-{profile}.yml overrides `application.yml`; multiple profiles merge left-to-right with the rightmost winning.",
-        "Profile groups (`spring.profiles.group.production`=prod-db,prod-metrics) let one flag activate several profiles.",
-        "`@Profile`(\"prod\") on a `@Bean` or `@Configuration` makes it conditional on the active profile.",
-        "**Actuator `/actuator/env` shows every property with its source and precedence** — the fastest 'where does this value come from?' tool."
+        "`server.port` in a file is the same setting as `SERVER_PORT` in the environment.",
+        "**Your change in the file has no effect?** Look for an environment variable with the same name.",
+        "Never put passwords into these files. Use environment variables or a secrets store.",
+        "Actuator's `env` endpoint shows where each value came from. Keep it private."
       ],
-      "glossary": [],
-      "code": "# Layered config\n# application.yml              (base, lowest in-jar priority)\nserver.port: 8080\nspring.datasource.url: jdbc:postgresql://localhost:5432/app\n\n# application-prod.yml         (overrides base in prod)\nspring.datasource.url: jdbc:postgresql://db.prod:5432/app\nspring.datasource.hikari.maximum-pool-size: 30\n\n# Run with:\njava -jar app.jar --spring.profiles.active=prod --server.port=9090\n# effective server.port: 9090     (command line wins)\n# effective datasource.url: prod  (profile file wins over base)\n\n# Container override\n#   docker run -e SERVER_PORT=7070 -e SPRING_PROFILES_ACTIVE=prod app\n#   SERVER_PORT overrides server.port from any file\n\n# Profile group -- one switch, multiple profiles\n# spring.profiles.group.production=prod-db,prod-metrics\n# java -jar app.jar --spring.profiles.active=production\n\n# Inspect everything live\n# GET /actuator/env    -> every property + source + precedence\n\n// Conditional bean by profile\n@Configuration\n@Profile(\"prod\")\nclass ProdConfig {\n    @Bean DataSource dataSource() { ... }\n}",
-      "codeLang": "bash",
+      "glossary": [
+        {
+          "term": "Property",
+          "meaning": "One setting, such as `server.port`."
+        },
+        {
+          "term": "Profile",
+          "meaning": "A named set of settings and beans, such as `prod`."
+        },
+        {
+          "term": "Environment variable",
+          "meaning": "A value that the system passes to a program."
+        }
+      ],
+      "code": "# application.yml  (always read)\nserver:\n  port: 8080\napp:\n  currency: INR\n\n# application-prod.yml  (only with \"prod\")\napp:\n  payment-url: https://pay.example.com\n\n# Start with the prod profile:\n#   java -jar app.jar \\\n#     --spring.profiles.active=prod\n#\n# Or in a container:\n#   SPRING_PROFILES_ACTIVE=prod\n#   SERVER_PORT=9090     <- beats the file",
+      "codeLang": "yaml",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "In which order does Spring Boot read settings?",
+          "a": "Simplified, command line beats environment variables, those beat profile files, and those beat `application.yml`."
+        },
+        {
+          "q": "How do you use different settings for development and production?",
+          "a": "I keep shared values in `application.yml` and differences in profile files. In production, secrets come from environment variables or a secrets manager."
+        }
+      ]
     },
     {
       "id": "springboot-configprops-vs-value-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
-      "order": 5,
-      "title": "@ConfigurationProperties vs @Value: Type Safety, Relaxed Binding, and When to Use Each",
+      "order": 4,
+      "title": "Reading Settings: @Value or @ConfigurationProperties?",
       "tldr": "Use `@Value` for a single setting. Use `@ConfigurationProperties` for a **group**, because it is typed and can be validated.",
       "analogy": "Asking for one spice, or taking the whole labelled spice rack.",
-      "summary": "Both annotations inject values from the Environment into a bean, but they operate at different levels. `@Value`(\"${`server.port`}\") injects a single scalar into a single field. `@ConfigurationProperties`(prefix = \"`app.payment`\") binds an entire properties tree to a POJO — every field on the class is populated by looking up `app.payment`.`<field>`. The **first** is a scalpel; the second is a structured mapping.\n\n`@Value` limitations are well known: no type conversion beyond Spring's basic converters, no relaxed binding (`server.port` and `SERVER_PORT` both work but `@Value`(\"${`server.port`}\") will not accept `server_port` as an equivalent, whereas `@ConfigurationProperties` does), no validation, no IDE auto-completion in `application.yml`, and no metadata for spring-configuration-`metadata.json` (the file IDE uses for autocomplete). `@Value` with SpEL like `@Value`(\"#{`systemProperties`['`user.home`']}\") is powerful but hard to test and fragile — if the property is missing, startup fails with `IllegalArgumentException`.\n\n`@ConfigurationProperties` is structured and type-safe. Given a class with fields url, timeout, and `apiKey`, and prefix `app.payment`, Boot binds `app.payment.url`, `app.payment.timeout` (converted to whatever type timeout has — Duration, int, etc.), and `app.payment.api-key` (relaxed binding maps kebab-case to `camelCase`). **Nested classes are supported**: `app.payment.retry.max-attempts` binds to a nested Retry.`maxAttempts` field. **Validation works via JSR-380**: put `@Validated` on the class and `@NotBlank`, `@Min` on fields — Boot fails startup if a required property is missing or invalid. The `@ConfigurationProperties` bean can be created as `@Bean` or registered via `@EnableConfigurationProperties`, and Boot's metadata generator produces spring-configuration-`metadata.json` so IDEs autocomplete your properties.\n\nRelaxed binding deserves its own note. With `@ConfigurationProperties`(prefix = \"`app.payment`\"), all of the following bind the same field `apiKey`: `app.payment.api-key` (kebab — canonical in yaml), `app.payment`.`apiKey` (camel), `app.payment.api_key` (snake), `APP_PAYMENT_API_KEY` (env var). `@Value`(\"${`app.payment`.`apiKey`}\") only matches the exact string. In containerized deployments where env vars are the norm, this matters a lot.\n\nWhen to use each. Use `@Value` for one-off scalars in a component that has one or two properties — `@Value`(\"${`app.feature.enabled`:false}\") with a default is fine. Use `@ConfigurationProperties` whenever a component has more than two or three related properties, whenever you need validation, whenever you want IDE autocomplete and metadata, and whenever you have nested config. For any real feature that brings its own config (payment, storage, retries, third-party integrations), `@ConfigurationProperties` is the standard.\n\n**One recurring gotcha**: `@ConfigurationProperties` on a class needs to be a Spring bean (annotate with `@Component` or `@ConfigurationPropertiesScan`, or register via `@EnableConfigurationProperties`). Just adding the annotation to a class does not create a bean. **The second gotcha**: `@Value` does not validate — if a required value is missing and no default is given, you get a cryptic startup exception; `@ConfigurationProperties` with `@Validated` gives you a clear validation error naming the missing field.",
+      "summary": "How do you get a setting into your Java code? There are two ways.\n\n**`@Value`** reads one setting. It is fine for a single simple value.\n\n**`@ConfigurationProperties`** reads a **whole group** into one class. All payment settings, for example, land in one `PaymentSettings` object. You get:\nreal types, so `5s` becomes a `Duration`,\n**checks at startup**, so a missing address stops the app at once,\nand suggestions from your editor.\n\nA Java `record` is perfect for this, because settings should not change while the app runs.",
       "bullets": [
-        "`@Value` injects one scalar; `@ConfigurationProperties` binds an entire prefix tree to a POJO.",
-        "`@ConfigurationProperties` gives relaxed binding (kebab, camel, snake, env-var forms all match the same field), type conversion (Duration, `DataSize`, enums), JSR-380 validation, and IDE metadata.",
-        "`@Value` does no validation, no relaxed binding, no autocomplete, and fails cryptically when a required property is missing.",
-        "**`@ConfigurationProperties` class must become a bean** — `@Component`, `@ConfigurationPropertiesScan`, or `@EnableConfigurationProperties`.",
-        "**Rule of thumb**: `@Value` for one-off scalars, `@ConfigurationProperties` for anything with 3+ related fields, nesting, or validation."
+        "**Rule of thumb:** more than two related settings? Use `@ConfigurationProperties`.",
+        "**Common mistake:** the class must be **registered**. Add `@ConfigurationPropertiesScan` to your main class.",
+        "`@Validated` turns on checks such as `@NotBlank`. This needs the validation starter.",
+        "Give `@Value` a default: `${app.limit:10}`."
       ],
-      "glossary": [],
-      "code": "// @Value: one-off scalar, no validation, no relaxed binding\n@Component\nclass FeatureFlag {\n    @Value(\"${app.feature.enabled:false}\")\n    boolean enabled;\n}\n\n// @ConfigurationProperties: structured, typed, validated\n@ConfigurationProperties(prefix = \"app.payment\")\n@Validated\npublic class PaymentProperties {\n    @NotBlank private String url;\n    @Min(1000) private int timeoutMs;\n    @NotBlank private String apiKey;\n    private Retry retry = new Retry();\n\n    public static class Retry {\n        private int maxAttempts = 3;\n        private Duration backoff = Duration.ofSeconds(1);\n        // getters / setters\n    }\n    // getters / setters\n}\n\n// Register the bean\n@SpringBootApplication\n@ConfigurationPropertiesScan   // picks up @ConfigurationProperties classes\npublic class App { ... }\n\n// application.yml (any of these binds to apiKey via relaxed binding)\n# app.payment.api-key: sk_test_123\n# app.payment.apiKey: sk_test_123\n# app.payment.api_key: sk_test_123\n# APP_PAYMENT_API_KEY=sk_test_123   (env var)\n\n// Consume\n@Service\nclass PaymentService {\n    PaymentService(PaymentProperties props) { ... }\n}",
+      "glossary": [
+        {
+          "term": "Binding",
+          "meaning": "Copying settings into the fields of an object."
+        },
+        {
+          "term": "Relaxed binding",
+          "meaning": "`max-retries` and `maxRetries` count as the same setting."
+        },
+        {
+          "term": "Validation",
+          "meaning": "Checking that values are allowed before using them."
+        }
+      ],
+      "code": "// application.yml\n//   app.payment:\n//     url: https://pay.example.com\n//     timeout: 5s\n//     max-retries: 3\n\n@Validated\n@ConfigurationProperties(\"app.payment\")\nrecord PaymentSettings(\n    @NotBlank String url,\n    Duration timeout,\n    @Min(0) int maxRetries) { }\n\n@Service\nclass PaymentService {\n    PaymentService(PaymentSettings s) { }\n}\n\n// One single value\n@Value(\"${app.currency:INR}\")\nString currency;",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "When do you use `@ConfigurationProperties` instead of `@Value`?",
+          "a": "When several settings belong together, or need types, nesting or checks. `@Value` is fine for one simple value."
+        },
+        {
+          "q": "What happens if a required setting is missing?",
+          "a": "With `@Validated` and `@NotBlank` the app stops at startup and names the setting. That is better than failing on the first payment."
+        }
+      ]
     },
     {
       "id": "springboot-transactional-1",
@@ -3775,50 +3831,90 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 6,
-      "title": "@Transactional Internals and the Six Silent Failures",
-      "tldr": "`@Transactional` works through a proxy. It can **silently do nothing**, for example on private methods or calls inside the same class.",
-      "analogy": "A security gate protects only those who walk through it. A side door skips the check.",
-      "summary": "`@Transactional` is the most misused annotation in the Spring ecosystem. It is a thin, easy-to-write annotation that looks like it 'just works', but its semantics are governed by proxies, propagation rules, and rollback contracts — and it fails silently in six common ways that ship to production and cause data corruption or phantom transactions.\n\nHow it actually works. `@Transactional` is implemented by a `BeanPostProcessor` (`AbstractAutoProxyCreator` via `InfrastructureAdvisorAutoProxyCreator`) that wraps the finished bean in a proxy (JDK dynamic proxy if it implements interfaces, CGLIB otherwise). External callers hit the proxy, which starts a transaction (or joins one), invokes the target method, commits if it returns normally, and rolls back if it throws. This is why self-invocation (`this.someMethod()`) bypasses `@Transactional` — the internal call skips the proxy. This is also why final methods break — CGLIB cannot override them.\n\nPropagation controls what happens when a transactional method calls another. REQUIRED (default) joins the existing transaction if one exists, otherwise starts a new one. `REQUIRES_NEW` always suspends the current transaction and starts a fresh one — useful when you need to persist audit logs even if the outer transaction rolls back. NESTED creates a savepoint inside the current transaction; it rolls back to the savepoint, not the whole transaction. MANDATORY requires an existing transaction or throws. NEVER forbids one. SUPPORTS uses one if present, else runs non-transactionally. `NOT_SUPPORTED` suspends any existing transaction. Most bugs live in `REQUIRES_NEW` (people forget it commits independently) and NESTED (savepoints need database support).\n\nIsolation levels map to the database's own: `READ_COMMITTED` (default), `READ_UNCOMMITTED`, `REPEATABLE_READ`, SERIALIZABLE. Setting anything stricter than the database default has real cost — locks, retries, deadlocks — so choose deliberately, not by habit.\n\n**The six silent failures**:\n\n1. Self-invocation. `this.method()` bypasses the proxy. Calls inside the same class do not start a new transaction. The fix is to move the inner method to another bean, use `TransactionTemplate`, or use AspectJ load-time weaving.\n\n2. Checked exceptions do not roll back. `@Transactional` only rolls back on `RuntimeException` and Error by default. If your method throws a checked exception (IOException, a custom Exception), the transaction commits. **Fix**: `@Transactional`(`rollbackFor` = Exception.class), or throw an unchecked exception, or handle and rethrow wrapped.\n\n3. Final methods and final classes cannot be proxied by CGLIB. `@Transactional` on a final method is silently ignored — no transaction starts, no warning. Fix: remove final, extract into an interface (JDK proxy handles it), or use AspectJ.\n\n4. Private methods are not proxied. Spring's proxy-based AOP only intercepts public methods (and protected for CGLIB, but the common contract is public). `@Transactional` on a private method does nothing. Fix: make the method public or restructure.\n\n5. Wrong proxy target in injection. If you `@Autowired` the concrete class but Spring produced a JDK proxy of the interface, injection fails at startup with `BeanNotOfRequiredTypeException`. Fix: inject the interface, or force `proxyTargetClass`=true.\n\n6. `readOnly`=true on a method that writes. `readOnly` is a hint to Hibernate to skip dirty-checking and to the JDBC driver to mark the connection read-only. If the method writes, the write is either silently ignored or fails when the driver enforces read-only. Fix: remove `readOnly` on write methods; use it only for genuine reads.\n\nAdditional common pitfalls worth knowing: long transactions holding database locks across network calls to downstream services (never do IO inside a transaction); `@Transactional` on `@Async` methods (async executes on a different thread with a different transaction context — the transaction often does not propagate as expected); and nested `@Transactional` where the inner `REQUIRES_NEW` bean is actually the same bean invoked via self-invocation, so `REQUIRES_NEW` silently does nothing.\n\nAn interview answer that names the proxy model, the six failure modes, and the REQUIRED vs `REQUIRES_NEW` distinction is far stronger than 'it makes methods transactional'. Bonus points for mentioning `TransactionTemplate` (imperative, no proxy, no self-invocation risk) as the escape hatch when `@Transactional`'s proxy model gets in the way.",
+      "order": 5,
+      "title": "@Transactional: All or Nothing, and When It Does Not Work",
+      "tldr": "`@Transactional` makes several database changes **succeed or fail together**. A few common mistakes switch it off without any error.",
+      "analogy": "A bank transfer: taking money out and putting it in must both happen, or neither.",
+      "summary": "Placing an order saves the order **and** lowers the stock. If the second step fails, the first must be undone. `@Transactional` does that: it **commits** when the method ends normally and **rolls back** when it throws.\n\nBut it can fail silently. The usual reasons:\n\n1. **Call inside the same class.** It skips Spring's proxy, so there is no transaction.\n2. **Checked exception.** By default only `RuntimeException` and `Error` undo the changes. An `IOException` **commits**.\n3. **`private` or `final` method.** The proxy cannot handle it.\n4. **You catch the exception yourself.** Spring sees no error, so it commits.",
       "bullets": [
-        "**`@Transactional` uses a runtime AOP proxy (JDK or CGLIB)** — external callers hit the proxy, which manages begin/commit/rollback.",
-        "**Six silent failures**: self-invocation, checked exceptions, final methods/classes, private methods, wrong injection type, `readOnly` on writes.",
-        "**Rollback default**: only `RuntimeException` and Error. Use `rollbackFor` = Exception.class for checked exceptions.",
-        "**Propagation**: REQUIRED (join or create), `REQUIRES_NEW` (suspend outer, always new), NESTED (savepoint), MANDATORY, NEVER, SUPPORTS, `NOT_SUPPORTED`.",
-        "**Never do network IO inside a transaction** — long-held locks cause cascading timeouts.",
-        "**`TransactionTemplate` is the imperative escape hatch** — no proxy, no self-invocation trap."
+        "Add `rollbackFor = Exception.class` if checked exceptions should also undo the changes.",
+        "**Do not call other services over the network** inside a transaction. It holds a database connection while waiting.",
+        "Use `@Transactional(readOnly = true)` for methods that only read.",
+        "`REQUIRES_NEW` starts a separate transaction. Good for an audit entry that must stay even if the rest is undone."
       ],
-      "glossary": [],
-      "code": "// SILENT FAILURE 1: self-invocation\n@Service\nclass OrderService {\n    @Transactional public void process() { validate(); }        // proxy bypassed\n    @Transactional(propagation = REQUIRES_NEW) public void validate() { ... }\n}\n// fix: move validate() to another @Service, or use TransactionTemplate\n\n// SILENT FAILURE 2: checked exception commits\n@Transactional\npublic void save() throws IOException {     // throws checked\n    repo.save(...);\n    if (bad) throw new IOException();       // transaction COMMITS\n}\n// fix\n@Transactional(rollbackFor = Exception.class)\n\n// SILENT FAILURE 3: final method -- CGLIB cannot override\n@Transactional public final void lock() { ... }   // no transaction, no warning\n\n// SILENT FAILURE 4: private method -- not proxied\n@Transactional private void helper() { ... }     // no transaction\n\n// SILENT FAILURE 5: wrong injection\n@Service class Svc implements ISvc { ... }        // bean is ISvc proxy\n@Autowired Svc s;                                  // fails at startup\n@Autowired ISvc s;                                 // correct\n\n// SILENT FAILURE 6: readOnly on a write\n@Transactional(readOnly = true)                    // Hibernate skips flush\npublic void updateName(Long id) { user.setName(\"x\"); }  // change may not persist\n\n// Imperative alternative -- no proxy, no self-invocation trap\n@Service\nclass OrderService {\n    private final TransactionTemplate tx;\n    OrderService(PlatformTransactionManager tm) { this.tx = new TransactionTemplate(tm); }\n\n    public void process() {\n        tx.execute(status -> { /* work */ return null; });\n    }\n}",
+      "glossary": [
+        {
+          "term": "Commit",
+          "meaning": "Make all changes permanent."
+        },
+        {
+          "term": "Roll back",
+          "meaning": "Undo all changes made in the transaction."
+        },
+        {
+          "term": "Propagation",
+          "meaning": "What happens when one transactional method calls another."
+        }
+      ],
+      "code": "@Service\nclass OrderService {\n\n    @Transactional\n    public void place(Order order) {\n        orders.save(order);\n        stock.reduce(order.itemId());\n        // error here -> both are undone\n    }\n\n    // WRONG: a checked exception commits\n    @Transactional\n    public void load() throws IOException { }\n\n    // RIGHT\n    @Transactional(\n        rollbackFor = Exception.class)\n    public void loadSafe()\n            throws IOException { }\n}",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "When does `@Transactional` not roll back?",
+          "a": "When the exception is checked and there is no `rollbackFor`, when the code catches it, or when no transaction was started because of a call inside the same class."
+        },
+        {
+          "q": "What is the difference between `REQUIRED` and `REQUIRES_NEW`?",
+          "a": "`REQUIRED`, the default, joins a running transaction or starts one. `REQUIRES_NEW` always starts its own, which commits or rolls back independently."
+        }
+      ]
     },
     {
-      "id": "springboot-actuator-1",
+      "id": "springboot-startup-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 7,
-      "title": "Actuator: Health, Metrics, Env, and the Endpoints That Make Spring Boot Production-Ready",
-      "tldr": "**Actuator** adds ready-made URLs for health and metrics. Expose only the ones you need, since some reveal secrets.",
-      "analogy": "A car dashboard: it shows speed and warnings, but you would not leave the engine open to strangers.",
-      "summary": "**Actuator** is the module that gives a running Spring Boot app an HTTP interface for introspection and operations. Add spring-boot-starter-actuator and Boot exposes a set of endpoints under `/actuator` by default: `/actuator/health` (are you up?), `/actuator/info` (build and `git` metadata), `/actuator/metrics` (JVM and application metrics), and a few others, depending on what is on the classpath. The full set of possible endpoints includes env, beans, configprops, mappings, loggers, threaddump, heapdump, httpexchanges, scheduledtasks, and prometheus — but most are not exposed over HTTP by default because they can leak sensitive data.\n\n`/actuator/health` is the endpoint Kubernetes readiness and liveness probes talk to. It aggregates multiple `HealthIndicators` (database reachable, disk space, Redis ping, Kafka broker reachable) into an overall status: UP, DOWN, `OUT_OF_SERVICE`, UNKNOWN. You can write custom `HealthIndicators` by implementing the interface and registering them as beans, and you can control what is shown to unauthenticated users with `management.endpoint.health.show-details` (default never; use `when_authorized` to reveal DB details only to authenticated callers).\n\n`/actuator/metrics` exposes Micrometer meters — JVM memory, GC pauses, HTTP request timings, thread pool stats, `DataSource` pool utilization, and any custom counters or timers you register. Meter names follow Micrometer conventions (`http.server.requests`, `jvm.memory.used`, `hikaricp.connections.active`). The `/actuator/prometheus` endpoint (when the micrometer-registry-prometheus dependency is present) exports these in Prometheus text format, ready to be scraped.\n\n`/actuator/env` lists every property with its source and precedence — the single best tool for 'where is this value coming from?' debugging. `/actuator/configprops` shows the bound `@ConfigurationProperties` beans. `/actuator/beans` shows every bean in the context with its type and dependencies. `/actuator/mappings` shows all HTTP routes. `/actuator/threaddump` dumps thread stacks (great for hanging requests). `/actuator/heapdump` produces a .hprof file you can open in a profiler — be careful with this in production, it can be hundreds of MB.\n\nSecurity is critical. By default, only `health` is exposed over HTTP. Even health and info should generally not be exposed on the public internet — Kubernetes probes work fine on an internal port. **The recommended production setup**: `management.server.port`=8081 puts Actuator on a separate internal port, unreachable from the outside; secure it with Spring Security on that port; enable only the endpoints you need (`management.endpoints.web.exposure.include`=health,info,prometheus); and put health behind authentication with `management.endpoint.health.show-details`=`when_authorized`.\n\n**Custom endpoints are easy**: annotate a class with `@Endpoint`(id = \"features\") and `@ReadOperation` methods for GET-like reads, `@WriteOperation` for POST-like writes. **Custom health indicators**: implement `HealthIndicator` and register the bean — Boot's aggregate picks it up automatically.\n\nAn interview answer that names health, metrics, env, and loggers specifically (with the security warning) shows real production experience. An answer that only says 'it exposes endpoints' is superficial.",
+      "order": 6,
+      "title": "What Happens Between \"java -jar\" and \"Started\"",
+      "tldr": "At startup, Boot reads settings, finds your beans, applies auto-configuration, starts the web server, and then says it is ready.",
+      "analogy": "Opening a shop: read the plan, set up the shelves, unlock the door, then turn the sign to \"Open\".",
+      "summary": "When you start a Boot app, these steps run in order:\n\n1. **Read settings** from files, environment and command line.\n2. **Find beans:** scan your classes and apply auto-configuration.\n3. **Create beans** in the right order. Most startup errors happen here.\n4. **Start the web server** and open the port.\n5. **Run your startup code:** any `ApplicationRunner` you wrote.\n6. **Ready.** The log says \"Started ShopApp in 3.2 seconds\".\n\nIf something breaks, look at **where the log stops**. No \"Tomcat started\" line? A bean probably failed. \"Port 8080 was already in use\"? Another program has it.",
       "bullets": [
-        "**Actuator exposes operational endpoints under `/actuator`**: health, info, metrics, env, beans, configprops, loggers, threaddump, heapdump.",
-        "`/actuator/health` aggregates multiple `HealthIndicators` (DB, disk, Redis, custom) into UP/DOWN — used by Kubernetes probes.",
-        "`/actuator/metrics` exposes Micrometer meters; `/actuator/prometheus` exports them for scraping.",
-        "**`/actuator/env` shows property sources and precedence** — best tool for config debugging.",
-        "**Security**: only `health` is exposed over HTTP by default; put Actuator on a separate port (`management.server.port`) and expose only what you need (`exposure.include`).",
-        "**Custom**: `@Endpoint` for operations, `HealthIndicator` for health checks."
+        "Read the box **\"APPLICATION FAILED TO START\"**. It has a description and often the solution.",
+        "`--debug` shows which auto-configurations were used and why.",
+        "If an `ApplicationRunner` throws, the app **shuts down** again.",
+        "Lazy start (`spring.main.lazy-initialization=true`) is faster, but errors appear only on first use. Useful on your laptop, risky in production."
       ],
-      "glossary": [],
-      "code": "# application.properties -- production setup\nmanagement.server.port=8081                                  # internal port\nmanagement.endpoints.web.exposure.include=health,info,prometheus\nmanagement.endpoint.health.show-details=when_authorized\nmanagement.endpoint.health.probes.enabled=true               # /liveness, /readiness\n\n# Kubernetes probes\nlivenessProbe:\n  httpGet: { path: /actuator/health/liveness, port: 8081 }\nreadinessProbe:\n  httpGet: { path: /actuator/health/readiness, port: 8081 }\n\n// Custom health indicator\n@Component\nclass PaymentGatewayHealth implements HealthIndicator {\n    public Health health() {\n        try {\n            gateway.ping();\n            return Health.up().withDetail(\"latencyMs\", 42).build();\n        } catch (Exception e) {\n            return Health.down(e).build();\n        }\n    }\n}\n\n// Custom endpoint\n@Component\n@Endpoint(id = \"features\")\nclass FeatureEndpoint {\n    @ReadOperation\n    Map<String, Boolean> features() {\n        return Map.of(\"newCheckout\", true, \"aiSearch\", false);\n    }\n}\n\n// Custom meter (Micrometer)\nCounter.builder(\"orders.created\").register(meterRegistry).increment();",
+      "glossary": [
+        {
+          "term": "ApplicationRunner",
+          "meaning": "An interface for code that runs once at the end of startup."
+        },
+        {
+          "term": "Application context",
+          "meaning": "Spring's container that holds all beans."
+        },
+        {
+          "term": "Lazy initialization",
+          "meaning": "Creating a bean only when it is first needed."
+        }
+      ],
+      "code": "// Runs once, just before \"ready\"\n@Component\nclass WarmUp implements ApplicationRunner {\n    @Override\n    public void run(ApplicationArguments a) {\n        System.out.println(\"Loading cache\");\n    }\n}\n\n// What a good start looks like:\n//\n// Starting ShopApp using Java 25\n// The following 1 profile is active: \"dev\"\n// Tomcat initialized with port 8080\n// Tomcat started on port 8080\n// Started ShopApp in 3.2 seconds",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What are the main steps of a Boot startup?",
+          "a": "Read the settings, find bean definitions including auto-configuration, create the beans, start the web server, run the runners, and publish the ready event."
+        },
+        {
+          "q": "An app takes 60 seconds to start. How do you find out why?",
+          "a": "I look at the time stamps in the log to find the slow phase. Then I check beans that do heavy work at startup, such as loading data or calling other services. The Actuator `startup` endpoint can list the time per step."
+        }
+      ]
     },
     {
       "id": "springboot-embedded-server-1",
@@ -3827,24 +3923,90 @@
       "level": "Intermediate",
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
-      "order": 8,
-      "title": "Embedded Server and Graceful Shutdown: How java -jar Actually Serves HTTP",
+      "order": 7,
+      "title": "The Built-in Web Server and Stopping Without Errors",
       "tldr": "The web server lives **inside your app**, so `java -jar` is enough. **Graceful shutdown** finishes current requests before stopping.",
       "analogy": "A food truck has its own kitchen. At closing time it serves the people already in line.",
-      "summary": "In classic Java web deployments, your application was a WAR file dropped into a pre-installed Tomcat, and the server lived outside your build. **Spring Boot flips this**: the application IS the server. spring-boot-starter-web brings spring-boot-starter-tomcat, which brings the Tomcat embed jar, and Spring Boot creates a Tomcat instance programmatically inside the JVM. When you run java `-jar` `app.jar`, your main method runs, the context refreshes, and around step 7e of the startup sequence Boot instantiates Tomcat, binds the port, deploys the `DispatcherServlet`, and starts accepting requests. There is no external install, no war file, no container — one JVM, one jar, one server.\n\nThe default is Tomcat, but Jetty is a drop-in swap (Undertow too, though only up to Boot 3.x): exclude spring-boot-starter-tomcat, add spring-boot-starter-jetty or spring-boot-starter-undertow. Jetty is often chosen for lower memory and better support of long-lived connections like WebSockets; Undertow has the smallest footprint and is optimized for very high concurrency. Configuration is uniform via server.* properties regardless of choice: `server.port`, `server.servlet.context-path`, `server.tomcat.threads.max`, `server.undertow.io-threads`.\n\n`server.tomcat.threads.max` (default 200) is the maximum number of worker threads — if it saturates, new requests queue in the OS accept backlog or are rejected depending on the OS. This is different from the HikariCP connection pool size; if max-threads is 200 but the DB pool is 10, 190 threads will block on connection acquisition, which is where many production latency incidents originate. Sizing those two together (threads ≈ pool × `expectedIOwaitRatio`) is a real engineering decision, not a checkbox.\n\n**Graceful shutdown** is the property that separates a toy app from a production app. When a pod receives SIGTERM (Kubernetes rolling update, deploy), the default behavior in Spring Boot pre-2.3 was to kill the JVM immediately — in-flight requests get 500 errors and clients see broken responses. With `server.shutdown`=graceful (added in Boot 2.3, on by default since Boot 3.4), Boot stops accepting new requests on the connector, waits up to `spring.lifecycle.timeout-per-shutdown-phase` (default 30s) for in-flight requests to finish, then proceeds to close the context and run `@PreDestroy` / `DisposableBean` / custom destroy-method on beans. Kubernetes should set `terminationGracePeriodSeconds` greater than the timeout so the pod does not get SIGKILLed mid-drain.\n\nGraceful shutdown is a chain: stop accept connector → wait for in-flight requests → stop the servlet container → publish `ContextClosedEvent` → run `@PreDestroy` on beans → run `DisposableBean`.destroy → run custom destroy-method → close the JVM. If you have background executors or message listeners (Kafka, Rabbit, SQS pollers), they must be stopped during shutdown too — that is what `@PreDestroy` and `SmartLifecycle` implementations are for. Kafka consumers should stop their pollers, commit offsets cleanly, and leave the consumer group so partitions reassign without a rebalance storm. **Getting this right** is the difference between a deploy that loses zero in-flight requests and one that drops a small percentage on every rollout.\n\nAn interview answer that explains (1) the server is inside the JVM, not external, (2) Tomcat is the default but Jetty/Undertow are drop-in swaps, (3) graceful shutdown is on by default since Boot 3.4 and needs Kubernetes `terminationGracePeriodSeconds` coordination, and (4) background processors must be stopped in `@PreDestroy`, is a complete answer.",
+      "summary": "In the past you installed a Tomcat server and copied your app into it. With Spring Boot, **the server is inside your app**. One file is all you need. Tomcat is the default, and you can switch to Jetty.\n\nNow think about a new release. The old version must stop while users are still sending requests. **Graceful shutdown** does this:\n\n1. Take no new requests.\n2. Let running requests finish (up to 30 seconds by default).\n3. Close connections and exit.\n\nIt is on by default since **Boot 3.4**. In older versions, set `server.shutdown=graceful`.",
       "bullets": [
-        "Spring Boot embeds the server (Tomcat default) inside the JVM; the app jar is the web server, no external Tomcat install.",
-        "Jetty is a drop-in alternative via starter swap. Undertow works only up to Boot 3.x, as Boot 4 removed it.",
-        "`server.tomcat.threads.max` (default 200) is worker-thread limit; mismatch with DB pool size causes connection-acquire latency spikes.",
-        "`server.shutdown`=graceful stops accepting new requests, drains in-flight up to `spring.lifecycle.timeout-per-shutdown-phase`, then destroys beans.",
-        "Kubernetes `terminationGracePeriodSeconds` must exceed the shutdown timeout, or the pod is SIGKILLed mid-drain.",
-        "Background processors (Kafka, Rabbit, executors) must be stopped in `@PreDestroy` / `SmartLifecycle` for clean shutdown."
+        "In Kubernetes, `terminationGracePeriodSeconds` must be **longer** than the app's shutdown time. Otherwise the app is killed half-way.",
+        "Tomcat uses up to **200 threads** by default: `server.tomcat.threads.max`.",
+        "200 threads but only 10 database connections means that many threads just wait.",
+        "Undertow works only up to Boot 3. It was removed in Boot 4."
       ],
-      "glossary": [],
-      "code": "Server is inside the JVM:\n\n    java -jar app.jar\n    └── SpringApplication.run()\n        └── context refresh\n            └── instantiate Tomcat (org.apache.catalina.startup.Tomcat)\n                └── bind port, deploy DispatcherServlet, start accept\n\n# Graceful shutdown -- application.properties\nserver.shutdown=graceful\nspring.lifecycle.timeout-per-shutdown-phase=30s\n\n# Kubernetes -- must exceed shutdown timeout\n#   terminationGracePeriodSeconds: 45\n\n# Sizing -- must be coordinated\nserver.tomcat.threads.max=200\nspring.datasource.hikari.maximum-pool-size=20\n# 200 threads waiting on 20 connections = 180 blocked per burst\n\n// Clean shutdown for background processors\n@Component\nclass KafkaListenerLifecycle implements SmartLifecycle {\n    private final MessageListenerContainer container;\n    private volatile boolean running;\n\n    KafkaListenerLifecycle(MessageListenerContainer container) {\n        this.container = container;\n    }\n\n    public void start() { container.start(); running = true; }\n\n    public void stop() {\n        container.stop();       // stops polling, commits offsets cleanly\n        running = false;\n    }\n\n    public boolean isRunning() { return running; }\n}\n\n// Clean shutdown for executors\n@PreDestroy\nvoid shutdown() throws InterruptedException {\n    executor.shutdown();\n    if (!executor.awaitTermination(20, TimeUnit.SECONDS))\n        executor.shutdownNow();\n}",
-      "codeLang": "java",
+      "glossary": [
+        {
+          "term": "Embedded server",
+          "meaning": "A web server that is part of your app."
+        },
+        {
+          "term": "Graceful shutdown",
+          "meaning": "Finishing current work before stopping."
+        },
+        {
+          "term": "SIGTERM",
+          "meaning": "The signal that asks a program to stop."
+        }
+      ],
+      "code": "# application.yml\nserver:\n  port: 8080\n  shutdown: graceful   # default since 3.4\n  tomcat:\n    threads:\n      max: 200\n\nspring:\n  lifecycle:\n    timeout-per-shutdown-phase: 30s\n\n# Kubernetes: give it more than 30 s\n#   terminationGracePeriodSeconds: 45\n#\n# The timeline of a stop:\n#   0 s   stop signal, no new requests\n#   0-30  running requests finish\n#   then  beans are closed, app exits",
+      "codeLang": "yaml",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "What does graceful shutdown do?",
+          "a": "After the stop signal, the server accepts no new requests and gives running ones time to finish. Then beans are closed. Users see no errors during a release."
+        },
+        {
+          "q": "Why does the Kubernetes grace period matter?",
+          "a": "When it ends, Kubernetes kills the process. If it is shorter than the app's own shutdown time, running requests are cut off."
+        }
+      ]
+    },
+    {
+      "id": "springboot-actuator-1",
+      "category": "Spring & Frameworks",
+      "topic": "Spring Boot",
+      "level": "Intermediate",
+      "difficulty": "Intermediate",
+      "interviewFrequency": "High",
+      "order": 8,
+      "title": "Actuator: Is My App Healthy?",
+      "tldr": "**Actuator** adds ready-made URLs for health and metrics. Expose only the ones you need, since some reveal secrets.",
+      "analogy": "A car dashboard: it shows speed and warnings, but you would not leave the engine open to strangers.",
+      "summary": "Your app runs on a server you cannot see. Is it alive? Can it reach the database? How many requests per second?\n\n**Actuator** answers through ready-made addresses:\n\n`/actuator/health`: is the app fine, including the database and disk?\n`/actuator/metrics`: memory, request times, connection pool use.\n`/actuator/prometheus`: the same numbers in a format for the Prometheus tool.\n`/actuator/loggers`: see and change log levels **without a restart**.\n\nBy default only `health` can be reached over the web. That is on purpose: `env` and `heapdump` can reveal **passwords and user data**.",
+      "bullets": [
+        "Open only what you need, and put it on a **separate internal port**.",
+        "**Never** set `include: \"*\"` on a public server.",
+        "Kubernetes uses `/actuator/health/liveness` (restart me?) and `/actuator/health/readiness` (send me traffic?).",
+        "**Common mistake:** checking the database in **liveness**. A short database problem then restarts all of your Pods."
+      ],
+      "glossary": [
+        {
+          "term": "Endpoint",
+          "meaning": "An address that a program can call for information."
+        },
+        {
+          "term": "Metric",
+          "meaning": "A number measured over time, such as requests per second."
+        },
+        {
+          "term": "Prometheus",
+          "meaning": "A popular tool that collects and stores metrics."
+        }
+      ],
+      "code": "# application.yml\nmanagement:\n  server:\n    port: 8081          # internal only\n  endpoints:\n    web:\n      exposure:\n        include: health,prometheus\n  endpoint:\n    health:\n      show-details: when-authorized\n      probes:\n        enabled: true\n\n# GET :8081/actuator/health\n#   {\"status\":\"UP\"}\n#\n# Kubernetes uses:\n#   /actuator/health/liveness\n#   /actuator/health/readiness",
+      "codeLang": "yaml",
+      "commonMistakes": [],
+      "interview": [
+        {
+          "q": "How do you make Actuator safe in production?",
+          "a": "I expose only the needed endpoints, such as health and Prometheus, on a separate internal port, and protect the rest with a login. `env` and `heapdump` are never public."
+        },
+        {
+          "q": "What is the difference between liveness and readiness?",
+          "a": "Liveness asks whether the app is broken and should be restarted. Readiness asks whether it can take requests right now. A slow database may affect readiness, but not liveness."
+        }
+      ]
     },
     {
       "id": "springboot-autoconfig-1",
@@ -3854,23 +4016,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "Medium",
       "order": 9,
-      "title": "Auto-Configuration Internals: @Conditional, spring.factories, and How a DataSource Appears",
+      "title": "How Auto-Configuration Decides What to Create",
       "tldr": "Boot checks what is on the classpath and creates matching beans, **unless you have made your own**.",
       "analogy": "A hotel room set up for you: bring a cot and they add bedding, but your own pillow always wins.",
-      "summary": "**Auto-configuration** is the magic that makes Spring Boot feel instant: add spring-boot-starter-data-jpa to `pom.xml`, declare a few properties, and a fully configured `DataSource`, `EntityManagerFactory`, and transaction manager appear. The mechanism is not magic; it is a set of `@Configuration` classes that are conditionally loaded based on what is on the classpath, what beans already exist, and what properties are set. Understanding the mechanism is what turns 'why is my custom `DataSource` ignored?' into a five-minute diagnosis.\n\n`@EnableAutoConfiguration` (composed into `@SpringBootApplication`) triggers `AutoConfigurationImportSelector`, which reads class names from META-INF/spring/`org.springframework.boot.autoconfigure`.`AutoConfiguration`.imports (Spring Boot 2.7+; older versions used META-INF/`spring.factories`). These are the auto-configuration classes shipped with Boot and any third-party starter. The list is huge (over a hundred for a typical app) but most classes do not produce any beans because their `@Conditional` checks fail.\n\n**Conditions** are the gatekeepers. `@ConditionalOnClass`(`DataSource`.class) — only applies if the class is on the classpath. `@ConditionalOnMissingBean`(`DataSource`.class) — only applies if you have NOT already defined a `DataSource`. `@ConditionalOnProperty`(name=\"`spring.datasource.url`\") — only applies if the property is set. `@ConditionalOnBean`(`DataSource`.class) — only applies if a `DataSource` exists (used for dependent configs, like `entityManagerFactory` which requires a `DataSource`). Together these form a boolean expression: 'activate this auto-config only when the environment supports it and the developer has not overridden it.'\n\nTake the `DataSource` example. `DataSourceAutoConfiguration` has `@ConditionalOnClass`({ `DataSource`.class, `EmbeddedDatabaseType`.class }) — the JDBC API must be present (because spring-jdbc is on the classpath). Inside, several nested configurations apply conditionally: `EmbeddedDataSourceConfiguration` activates only if no `spring.datasource.url` is set and an embedded DB driver (H2, HSQLDB, Derby) is on the classpath; `PooledDataSourceConfiguration` activates only if `spring.datasource.url` is set or an embedded DB driver exists. `HikariDataSource` is the default pool when HikariCP is on the classpath (which spring-boot-starter-jdbc brings). If you define your own `DataSource` bean, `@ConditionalOnMissingBean` back-off kicks in and Boot's auto-config steps aside — this is the ordering contract you rely on to override any auto-configured bean.\n\nOrdering matters when one auto-config depends on another. `@AutoConfigureAfter`(`DataSourceAutoConfiguration`.class) on `JpaAutoConfiguration` ensures JPA config is evaluated after the `DataSource` config is registered. This is how Boot avoids a chicken-and-egg situation where the entity manager is configured before its `DataSource` exists.\n\nThe debugging tool is `--debug` or `logging.level.org.springframework.boot.autoconfigure`=DEBUG. Boot prints a `ConditionEvaluationReport` with 'Positive matches' (which auto-configs ran and why) and 'Negative matches' (which did not and why). If your custom Configuration is being ignored, the report tells you whether the auto-config's `@ConditionalOnMissingBean` actually saw your bean, or whether your bean was registered too late.\n\n**The interview-grade mental model**: auto-configuration is a large library of `@Configuration` classes, each guarded by conditions, loaded from a classpath index (`AutoConfiguration`.imports), applied in a deterministic order, and designed to back off the moment you define your own bean. Everything else — starters, `spring.factories`, condition reports — is machinery around that core idea.",
+      "summary": "You add the JPA starter, and suddenly a database connection pool exists. You never created it. Who did?\n\nBoot contains many ready-made **configuration classes**. Each has **conditions**, like \"if\" statements:\n\n**`@ConditionalOnClass`:** only if this library is present.\n**`@ConditionalOnProperty`:** only if this setting is there.\n**`@ConditionalOnMissingBean`:** only if **you have not made your own**.\n\nAt startup, Boot checks every one of them. Most do not apply and are skipped.\n\nThe last condition is the important one. Create your own `DataSource`, and Boot steps back. **Your bean always wins.**",
       "bullets": [
-        "`@EnableAutoConfiguration` reads `AutoConfiguration`.imports (formerly `spring.factories`) to discover candidate auto-config classes.",
-        "**Conditions decide applicability**: `@ConditionalOnClass`, `@ConditionalOnMissingBean`, `@ConditionalOnProperty`, `@ConditionalOnBean`.",
-        "Every auto-config is designed to back off when the developer defines their own bean of the same type — this is why overriding works.",
-        "`@AutoConfigureAfter` / `@AutoConfigureBefore` enforce ordering between dependent auto-configs (e.g., JPA after `DataSource`).",
-        "**`--debug` prints a `ConditionEvaluationReport`**: 'Positive matches' = ran, 'Negative matches' = skipped and why.",
-        "**`DataSourceAutoConfiguration`**: activates on `DataSource`.class + spring-jdbc; `EmbeddedDataSourceConfiguration` for in-memory, `PooledDataSourceConfiguration` for real URLs, HikariCP as default pool."
+        "To see the decisions, start with `--debug`. \"Positive matches\" were used, \"Negative matches\" were not, with the reason.",
+        "Before writing your own bean, look for a **setting**. `spring.datasource.*` is often enough.",
+        "To switch one off: `@SpringBootApplication(exclude = ...)`.",
+        "The list of these classes is in a file ending in `AutoConfiguration.imports`. Before Boot 2.7 it was `spring.factories`."
       ],
-      "glossary": [],
-      "code": "// Simplified version of what Boot does internally\n@AutoConfiguration\n@ConditionalOnClass(DataSource.class)                     // spring-jdbc present\n@ConditionalOnMissingBean(DataSource.class)               // user has NOT defined one\n@EnableConfigurationProperties(DataSourceProperties.class)\npublic class DataSourceAutoConfiguration {\n\n    @Configuration\n    @ConditionalOnProperty(name = \"spring.datasource.url\")\n    static class PooledDataSourceConfiguration {\n        @Bean @ConditionalOnMissingBean\n        DataSource dataSource(DataSourceProperties props) {\n            return props.initializeDataSourceBuilder()\n                        .type(HikariDataSource.class)   // default pool\n                        .build();\n        }\n    }\n\n    @Configuration\n    @ConditionalOnMissingBean\n    @ConditionalOnClass({ EmbeddedDatabaseType.class })\n    static class EmbeddedDataSourceConfiguration {\n        @Bean DataSource dataSource() {\n            return new EmbeddedDatabaseBuilder().build();   // H2 / HSQLDB\n        }\n    }\n}\n\n// To see what actually happened:\n// application.properties\n//   logging.level.org.springframework.boot.autoconfigure=DEBUG\n// OR\n//   java -jar app.jar --debug\n//\n// Output includes:\n//   Positive matches:\n//     DataSourceAutoConfiguration.PooledDataSourceConfiguration matched\n//   Negative matches:\n//     JpaRepositoriesAutoConfiguration#... did not match (no JPA on classpath)",
+      "glossary": [
+        {
+          "term": "Condition",
+          "meaning": "A rule that decides whether a configuration is used."
+        },
+        {
+          "term": "Classpath",
+          "meaning": "All the classes and libraries that your app can use."
+        },
+        {
+          "term": "Back off",
+          "meaning": "When Boot does not create a bean because you made one."
+        }
+      ],
+      "code": "// Simplified: what Boot has inside\n@AutoConfiguration\n@ConditionalOnClass(DataSource.class)\nclass DataSourceAutoConfiguration {\n\n    @Bean\n    @ConditionalOnMissingBean\n    DataSource dataSource(Settings s) {\n        return createHikariPool(s);\n    }\n}\n\n// If you write this, Boot steps back\n@Configuration\nclass MyConfig {\n    @Bean\n    DataSource dataSource() {\n        return mySpecialPool();\n    }\n}",
       "codeLang": "java",
       "commonMistakes": [],
-      "interview": []
+      "interview": [
+        {
+          "q": "How does auto-configuration work?",
+          "a": "Boot reads a list of configuration classes and checks their conditions: is a library present, is a setting there, is a bean missing. Only matching ones create beans."
+        },
+        {
+          "q": "How do you replace an auto-configured bean?",
+          "a": "I define my own bean of that type. Because of `@ConditionalOnMissingBean`, Boot does not create its own."
+        }
+      ]
     },
     {
       "id": "servicetalk-1",
@@ -3926,46 +4108,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 1,
-      "title": "ORM, JPA, and Hibernate Fundamentals",
-      "summary": "Java programs model data as graphs of objects with inheritance and references, while relational databases store flat rows in tables. Bridging these two worlds manually with JDBC requires endless boilerplate SQL and `ResultSet` mapping—a gap called the **object-relational impedance mismatch**.\n\n**JPA** (Jakarta Persistence API) is the standard Java specification for **ORM (Object-Relational Mapping)**, and **Hibernate** is its most popular implementation. You annotate a Java class with `@Entity`, mark its primary key with `@Id`, customize fields with `@Column`, and map relationships using `@ManyToOne` or `@OneToMany`.\n\nAt runtime, JPA's `EntityManager` translates object operations into SQL statements, while **Spring Data JPA** repositories generate common queries automatically from interface method names. Relationships also specify a **fetch type**: `EAGER` loads related entities immediately via joins or extra selects, while `LAZY` defers loading until your Java code accesses the getter.",
+      "title": "JPA and Hibernate: Saving Java Objects in Tables",
+      "summary": "Java works with objects. A database works with rows. Writing the SQL and copying every column by hand is slow and boring work.\n\nAn **ORM** (object-relational mapper) does it for you. You describe once how a class fits a table, and it writes the SQL.\n\nThree names are often mixed up:\n**JPA:** the standard. It defines annotations such as `@Entity`.\n**Hibernate:** the tool that does the work and creates the SQL.\n**Spring Data JPA:** saves even more code. You write an interface, and it provides `save`, `findById` and more.\n\nA class that belongs to a table is an **entity**.",
       "bullets": [
-        "**JPA** defines the standard annotations and interfaces, while **Hibernate** provides the underlying SQL generation, caching, and dirty-checking engine.",
-        "Always annotate the `@ManyToOne` side as the **owning side** holding the foreign key column, and pair `@OneToMany` with `mappedBy` to avoid extra join tables.",
-        "Set `@ManyToOne(fetch = FetchType.LAZY)` explicitly, because JPA defaults `@ManyToOne` and `@OneToOne` to `EAGER` loading.",
-        "**Spring Data JPA** eliminates boilerplate DAO classes while still allowing custom `@Query` JPQL or native SQL when needed."
+        "An entity needs `@Entity`, an `@Id` field and a constructor without parameters.",
+        "Spring Data can create queries from method names: `findByEmail(String email)`.",
+        "`@ManyToOne` loads the other object **at once** by default. Set `LAZY` to load it only when needed.",
+        "You still need to know SQL. For complex reports, write the query yourself."
       ],
       "glossary": [
         {
           "term": "ORM",
-          "meaning": "Technique mapping object-oriented classes and fields to relational database tables and columns."
+          "meaning": "A tool that connects classes to database tables."
         },
         {
-          "term": "JPA",
-          "meaning": "The Jakarta Persistence specification defining standard Java ORM annotations and EntityManager APIs."
+          "term": "Entity",
+          "meaning": "A class whose objects are stored as rows."
         },
         {
-          "term": "FetchType.LAZY",
-          "meaning": "Strategy deferring the database query for a relationship until its getter is accessed."
-        },
-        {
-          "term": "EntityManager",
-          "meaning": "Core JPA interface managing entity lifecycle, persistence context, and database queries."
+          "term": "Lazy loading",
+          "meaning": "Loading related data only when you use it."
         }
       ],
-      "code": "@Entity\n@Table(name = \"orders\")\npublic class Order {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(nullable = false)\n    private BigDecimal total;\n\n    // Always override default EAGER on @ManyToOne\n    @ManyToOne(fetch = FetchType.LAZY, optional = false)\n    @JoinColumn(name = \"customer_id\")\n    private Customer customer;\n}",
+      "code": "@Entity\n@Table(name = \"orders\")\nclass Order {\n    @Id\n    @GeneratedValue\n    private Long id;\n\n    private BigDecimal total;\n\n    @ManyToOne(fetch = FetchType.LAZY)\n    private Customer customer;\n\n    protected Order() { }   // JPA needs this\n}\n\ninterface OrderRepository\n        extends JpaRepository<Order, Long> {\n\n    List<Order> findByTotalGreaterThan(\n        BigDecimal min);\n}",
       "codeLang": "java",
       "interview": [
         {
-          "q": "What is the difference between JPA, Hibernate, and Spring Data JPA?",
-          "a": "**JPA** is just a specification of annotations and interfaces (`@Entity`, `EntityManager`) with no implementation. **Hibernate** is the concrete ORM engine that implements JPA and generates SQL. **Spring Data JPA** sits one layer above both, reducing boilerplate by generating repository implementations and transactions around JPA."
+          "q": "What is the difference between JPA, Hibernate and Spring Data JPA?",
+          "a": "JPA is the standard, with annotations and interfaces. Hibernate implements it and creates the SQL. Spring Data JPA sits on top and writes the repository code for me."
         },
         {
-          "q": "Why should you override the default fetch type on `@ManyToOne` associations?",
-          "a": "The JPA specification defaults `@ManyToOne` and `@OneToOne` to `FetchType.EAGER`. Whenever you load a list of child entities, Hibernate eagerly fetches every parent entity even if your code never touches it, wasting memory and triggering extra queries. Explicitly setting `FetchType.LAZY` keeps queries lean."
+          "q": "Why set `@ManyToOne` to `LAZY`?",
+          "a": "The default loads the related object every time, even if I do not need it. With `LAZY` I decide per query what to load."
         }
       ],
       "tldr": "An **ORM** maps Java objects to database rows. **JPA** is the standard, and **Hibernate** is the most common tool that follows it.",
-      "analogy": "A translator between two people: one speaks \"objects\", the other speaks \"tables\"."
+      "analogy": "A translator between two people: one speaks \"objects\", the other speaks \"tables\".",
+      "commonMistakes": []
     },
     {
       "id": "jpa-session-dirty-checking-1",
@@ -3975,46 +4154,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 2,
-      "title": "Persistence Context, Entity States, and Dirty Checking",
-      "summary": "Inside a transaction, Hibernate wraps an in-memory map of loaded entities called the **Persistence Context** (also known as the **first-level cache**). Every entity moves through four lifecycle states: **New/Transient** (plain Java object not yet in DB), **Managed** (tracked inside the active Persistence Context), **Detached** (once managed, but its session closed), and **Removed** (scheduled for `DELETE`).\n\nBecause the Persistence Context acts as a **first-level cache**, calling `findById(5)` twice inside the same transaction executes only one `SELECT` and returns the exact same Java object reference.\n\nWhen Hibernate loads a **Managed** entity, it keeps a hidden snapshot of its initial field values. Before committing a transaction or running a query, Hibernate performs **dirty checking** during **flush**: it compares current entity fields against the snapshot and automatically emits `UPDATE` SQL for changed fields—without you calling `repository.save()`. Avoid loading tens of thousands of entities into one Persistence Context, as snapshot tracking bloats heap memory and slows flush comparisons.\n\nDirty checking compares every loaded property of every managed entity in the session on flush (`O(N * fields)`). In read-only endpoints, annotating the service method with `@Transactional(readOnly = true)` tells Spring and Hibernate to set `FlushMode.MANUAL` and skip storing load-time snapshots—cutting memory consumption roughly in half and eliminating dirty-check CPU overhead. Similarly, when processing bulk imports, calling `entityManager.flush()` and `entityManager.clear()` every 500 rows keeps the first-level cache bounded.",
+      "title": "Why Changes Are Saved Without Calling save()",
+      "summary": "You load a user, call `user.setName(\"Asha\")`, and the method ends. You never called `save()`, but the name changed in the database. Why?\n\nInside a transaction, Hibernate **remembers every entity it loaded**, together with its original values. This memory is the **persistence context**. When the transaction ends, Hibernate compares old and new values and writes the differences. This is called **dirty checking**.\n\nIt works only for **managed** entities: those loaded or saved in the current transaction. Afterwards the entity is **detached**, and changes to it are ignored.\n\nThere is a bonus: loading the same ID twice in one transaction asks the database only once.",
       "bullets": [
-        "The **Persistence Context** guarantees object identity within a transaction: two lookups for the same primary key return the exact same JVM instance.",
-        "**Dirty checking** compares managed entities against load-time snapshots during **flush**, automatically issuing `UPDATE` statements without explicit `save()` calls.",
-        "Calling `save()` on an already **managed** entity is redundant, whereas calling `save()` on a **detached** entity triggers `merge()`, issuing an extra `SELECT`.",
-        "Hibernate flushes automatically before `COMMIT` and before JPQL queries that touch modified tables so queries see uncommitted changes."
+        "Calling `save()` on a managed entity is not wrong, just unnecessary.",
+        "**Common mistake:** changing an entity \"only for display\" inside a transaction. It gets saved!",
+        "`@Transactional(readOnly = true)` skips the comparison and saves memory.",
+        "For big imports, call `flush()` and `clear()` every few hundred rows. Otherwise memory fills up."
       ],
       "glossary": [
         {
-          "term": "Persistence Context",
-          "meaning": "A transaction-scoped cache tracking managed entities and synchronizing their state with the database."
+          "term": "Persistence context",
+          "meaning": "Hibernate's memory of the entities loaded in this transaction."
         },
         {
-          "term": "Dirty checking",
-          "meaning": "Hibernate automatically detecting mutated fields on managed entities and generating SQL UPDATEs at flush."
+          "term": "Dirty",
+          "meaning": "Changed since it was loaded."
         },
         {
           "term": "Flush",
-          "meaning": "Synchronizing pending Persistence Context changes to the database via SQL without yet committing."
-        },
-        {
-          "term": "Detached entity",
-          "meaning": "An entity whose Persistence Context closed, so field edits are no longer tracked automatically."
+          "meaning": "Sending the waiting changes to the database, before the commit."
         }
       ],
-      "code": "@Service\npublic class AccountService {\n    private final AccountRepository repo;\n\n    @Transactional\n    public void updateEmail(Long id, String newEmail) {\n        // 1. Loaded into Persistence Context -> state is MANAGED\n        Account account = repo.findById(id).orElseThrow();\n\n        // 2. Mutate field in memory (no repo.save() needed!)\n        account.setEmail(newEmail);\n\n        // 3. Transaction commits -> Hibernate flushes & emits:\n        //    UPDATE accounts SET email = ? WHERE id = ?\n    }\n}",
-      "codeLang": "sql",
+      "code": "@Transactional\npublic void rename(Long id, String name) {\n    User user = repo.findById(id)\n        .orElseThrow();      // managed\n    user.setName(name);\n}   // Hibernate runs the UPDATE here\n\n// Outside a transaction: not saved\nUser user = service.load(5L);  // detached\nuser.setName(\"Asha\");          // ignored\n\n// Big import: keep the memory small\nfor (int i = 0; i < rows.size(); i++) {\n    em.persist(rows.get(i));\n    if (i % 500 == 499) {\n        em.flush();\n        em.clear();\n    }\n}",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "Why does modifying a setter on an entity inside a `@Transactional` method update the database even without calling `repository.save()`?",
-          "a": "When an entity is fetched inside an active transaction, it enters the **Persistence Context** in the **Managed** state, and Hibernate saves an initial snapshot of its fields. At transaction commit, Hibernate triggers a **flush** and runs **dirty checking**, comparing current fields to the snapshot and automatically executing an `UPDATE` statement for any modified columns."
+          "q": "How does dirty checking work?",
+          "a": "Hibernate keeps the original values of each managed entity. Before the commit, it compares them with the current ones and runs an `UPDATE` for changed entities."
         },
         {
-          "q": "What performance benefits do you get from marking a Spring service method `@Transactional(readOnly = true)`?",
-          "a": "Hibernate sets the session flush mode to `MANUAL` and omits creating load-time field snapshots for **dirty checking**, which reduces heap usage and CPU time on large result sets. Additionally, Spring propagates the read-only hint to the JDBC driver and database router, allowing read replicas to serve the query."
+          "q": "What states can an entity have?",
+          "a": "New: not yet known to Hibernate. Managed: tracked in the current session. Detached: its session has ended. Removed: will be deleted at commit."
         }
       ],
       "tldr": "Hibernate tracks the objects it loaded. Change one inside a transaction and it **writes the update for you**, with no `save()` call.",
-      "analogy": "An editor who compares your document with the original and records only what you changed."
+      "analogy": "An editor who compares your document with the original and records only what you changed.",
+      "commonMistakes": []
     },
     {
       "id": "jpa-n-plus-one-1",
@@ -4024,46 +4200,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 3,
-      "title": "The N+1 Query Problem and How to Eliminate It",
-      "summary": "The **N+1 query problem** is the single most common ORM performance killer. It happens when your code executes **1 query** to fetch `N` parent records (say, 100 orders), and then loops over them accessing a lazy association (`order.getCustomer()`), firing **N separate queries** (`100` extra `SELECT`s) to fetch each parent's child.\n\nIn local development with 5 rows, `1 + 5 = 6` queries take `3 ms` and go unnoticed. In production with 2,000 rows, `2,001` database round trips turn a `20 ms` API into a `3-second` timeout. You spot N+1 immediately by enabling SQL logging (`spring.jpa.show-sql=true` or datasource-proxy) and counting repeated `SELECT ... WHERE id = ?` statements.\n\nFour proven fixes exist: use `JOIN FETCH` in JPQL to load parent and child in one SQL join; declare `@EntityGraph` on Spring Data repository methods; configure `@BatchSize(size = 50)` so Hibernate fetches missing proxies in `WHERE id IN (?, ?, ...)` batches; or query **DTO projections** directly when you only need specific columns.\n\nTwo subtle traps appear when fixing N+1. First, `JOIN FETCH` on two `@OneToMany` collections at once (`orders -> items` and `orders -> payments`) produces a **Cartesian product** (`M * K` duplicate rows per order) and throws `MultipleBagFetchException` if both are `List`s. Second, combining `JOIN FETCH` on a collection with Spring Data `Pageable` logs `HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory!`—Hibernate fetches the entire table into JVM memory and slices it there. For paginated parent-child views, fetch paginated parent IDs first, then fetch children with `WHERE o.id IN :ids`.",
+      "title": "The N+1 Problem: Too Many Small Queries",
+      "summary": "You load 100 orders with **one** query. Then you loop over them and show each customer's name. The customers were not loaded, so Hibernate runs **one more query for each order**. That makes 1 + 100 = **101 queries**.\n\nOn your laptop with five orders, you notice nothing. In production with 2,000 orders, the page takes seconds.\n\n**How to find it:** turn on SQL logging and look for the same `SELECT` repeated many times.\n\n**How to fix it:** tell Hibernate to load the related data in the same query. The usual way is **`JOIN FETCH`**. If you need only a few columns, load a small **DTO** instead.",
       "bullets": [
-        "Detect **N+1** early in tests by asserting query counts with libraries like `datasource-proxy` rather than relying on manual log inspection.",
-        "Use `JOIN FETCH` or `@EntityGraph` for single-valued `@ManyToOne` associations, but avoid `JOIN FETCH` across multiple collections simultaneously (Cartesian product).",
-        "Set `hibernate.default_batch_fetch_size=50` globally so uninitialized lazy collections load in chunks via `IN` clauses instead of one-by-one.",
-        "Combining `JOIN FETCH` on a `@OneToMany` collection with SQL `LIMIT`/`OFFSET` pagination forces Hibernate to paginate **in memory**, risking `OutOfMemoryError`."
+        "`@EntityGraph` does the same as `JOIN FETCH` without writing a query.",
+        "`default_batch_fetch_size: 50` is a good safety net: it loads 50 at a time.",
+        "**Do not** combine `JOIN FETCH` on a **list** with paging. Hibernate loads everything and cuts the page in memory.",
+        "Fetching two lists at once multiplies the rows. Load the second list with its own query."
       ],
       "glossary": [
         {
-          "term": "N+1 query problem",
-          "meaning": "Executing one query for N parent rows followed by N individual queries for their associations."
+          "term": "N+1",
+          "meaning": "One query for a list, plus one for each of its N items."
         },
         {
           "term": "JOIN FETCH",
-          "meaning": "A JPQL clause instructing Hibernate to load a lazy association eagerly within a single SQL join."
+          "meaning": "Loads the related objects in the same query."
         },
         {
-          "term": "@EntityGraph",
-          "meaning": "A JPA annotation specifying which entity associations should be fetched eagerly for a given query."
-        },
-        {
-          "term": "DTO projection",
-          "meaning": "Selecting only needed columns directly into a lightweight non-entity class or Java record."
+          "term": "DTO",
+          "meaning": "A small class that carries only the data you need."
         }
       ],
-      "code": "// Problem: findAll() runs 1 query, then order.getCustomer() runs N queries\n// Fix 1: JPQL JOIN FETCH (loads orders + customers in 1 SQL query)\n@Query(\"SELECT o FROM Order o JOIN FETCH o.customer WHERE o.status = :status\")\nList<Order> findPaidOrdersWithCustomer(@Param(\"status\") OrderStatus status);\n\n// Fix 2: Spring Data @EntityGraph\n@EntityGraph(attributePaths = {\"customer\", \"items\"})\nList<Order> findByCustomerId(Long customerId);\n\n// Fix 3: Global batch fetching in application.yml\n// spring.jpa.properties.hibernate.default_batch_fetch_size: 50",
-      "codeLang": "sql",
+      "code": "// 1 query for the orders...\nList<Order> orders = repo.findAll();\nfor (Order o : orders) {\n    // ...and 1 more for EACH customer\n    print(o.getCustomer().getName());\n}\n\n// Fix 1: load both in one query\n@Query(\"\"\"\n    select o from Order o\n    join fetch o.customer\n    \"\"\")\nList<Order> findAllWithCustomer();\n\n// Fix 2: the same without a query\n@EntityGraph(attributePaths = \"customer\")\nList<Order> findByStatus(Status s);",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "Why is combining `JOIN FETCH` on a `@OneToMany` collection with Spring Data `Pageable` dangerous?",
-          "a": "Because a SQL `JOIN` on a one-to-many relationship multiplies rows per parent, SQL `LIMIT` and `OFFSET` would slice child rows instead of parent entities. To preserve entity counts, Hibernate drops `LIMIT` from the SQL, loads the entire matching table into JVM memory, and paginates in memory—causing severe memory spikes and `OutOfMemoryError`."
+          "q": "What is the N+1 problem and how do you fix it?",
+          "a": "One query loads a list, and then each item causes another query for its related data. I fix it with `JOIN FETCH`, an entity graph, batch loading or a DTO query."
         },
         {
-          "q": "How do you fix N+1 when you need to fetch two separate `@OneToMany` collections on the same parent entity?",
-          "a": "Avoid joining both collections in one query because that creates a Cartesian product and triggers `MultipleBagFetchException`. Instead, fetch the parent with one collection via `JOIN FETCH` (or fetch parents normally) and load the second collection in a second query using `@BatchSize` or an `IN` query inside the same Persistence Context."
+          "q": "Why is `JOIN FETCH` on a list dangerous with paging?",
+          "a": "The join creates several rows per parent, so the database cannot cut the page correctly. Hibernate then loads all rows and does the paging in memory. I first load one page of IDs, then the details for them."
         }
       ],
       "tldr": "One query loads a list, then one more runs **for each item**. Fix it by fetching the related data together.",
-      "analogy": "Going to the shop once for every item on the list, instead of taking the whole list."
+      "analogy": "Going to the shop once for every item on the list, instead of taking the whole list.",
+      "commonMistakes": []
     },
     {
       "id": "jpa-lazy-init-1",
@@ -4073,42 +4246,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 4,
-      "title": "LazyInitializationException and Open Session in View",
-      "summary": "When a JPA entity has a `FetchType.LAZY` relationship, Hibernate does not load the related object during the initial query. Instead, it injects a dynamic **proxy** placeholder that knows how to run a `SELECT` when a getter is called.\n\nIf that getter is called *after* the `@Transactional` service method finishes and closes its `EntityManager` session—such as during JSON serialization in a REST controller—Hibernate has no database connection left and throws **`LazyInitializationException: could not initialize proxy - no Session`**.\n\nSpring Boot historically masked this error by enabling **Open Session in View (OSIV)** (`spring.jpa.open-in-view=true` by default), which keeps the Hibernate session and database connection open throughout HTTP view rendering. However, OSIV silently hides N+1 queries during JSON serialization and holds scarce database connections open while slow clients read responses. Disable OSIV in production (`spring.jpa.open-in-view=false`) and fix lazy errors cleanly by returning **DTO projections** or fetching required associations explicitly inside the service transaction.\n\nWith OSIV enabled, a REST controller returning a JPA entity directly triggers Jackson to call every getter on that entity while serializing JSON. Each lazy getter fires a hidden SQL query outside your service transaction, bypassing read-only routing and holding a HikariCP connection until Jackson finishes writing bytes to the socket. If a mobile client on a slow 3G network stalls socket writes, that database connection remains checked out for the entire HTTP response duration, easily causing pool starvation under traffic spikes.",
+      "title": "LazyInitializationException: Loading Too Late",
+      "summary": "An order has a lazy list of items. You return the order from your service, and the controller turns it into JSON. Then you see:\n\n`LazyInitializationException: no Session`\n\n**Why?** Lazy data is loaded when you first use it, and this works only while the **session** with the database is open. It closed when your transaction ended.\n\n**The best fix:** load what you need **inside** the service, and return a **DTO**, not the entity.\n\nYou might never see this error, because Spring Boot keeps the session open for the whole request by default (`open-in-view`). That is comfortable, but it hides extra queries and **holds a database connection longer** than needed.",
       "bullets": [
-        "**`LazyInitializationException`** occurs when controller or Jackson serialization code accesses an uninitialized `LAZY` association outside a transaction.",
-        "Spring Boot enables **Open Session in View** by default, logging a startup warning because it pins database connections during network I/O.",
-        "Disabling **OSIV** (`spring.jpa.open-in-view=false`) forces all database queries to stay inside explicit `@Transactional` service boundaries.",
-        "Returning **DTO projections** (or Java records) from repositories eliminates lazy proxies entirely and exposes a clean API contract."
+        "Many teams set `spring.jpa.open-in-view=false`. Slow or missing queries then show up early.",
+        "Do **not** \"fix\" it by making everything `EAGER`. You would load far too much everywhere.",
+        "Returning entities as JSON has more risks: endless loops between two objects, and secret fields that leak out.",
+        "A Java `record` makes a good DTO."
       ],
       "glossary": [
         {
-          "term": "LazyInitializationException",
-          "meaning": "Hibernate exception thrown when accessing an uninitialized lazy proxy after its session closed."
+          "term": "Session",
+          "meaning": "Hibernate's open conversation with the database."
         },
         {
-          "term": "Open Session in View (OSIV)",
-          "meaning": "Pattern keeping the JPA EntityManager open across the entire web request lifecycle."
+          "term": "Lazy proxy",
+          "meaning": "A placeholder that loads the real data on first use."
         },
         {
-          "term": "Hibernate proxy",
-          "meaning": "A runtime subclass intercepting getter calls to trigger lazy database queries on demand."
+          "term": "Open session in view",
+          "meaning": "Keeping the session open until the response is sent."
         }
       ],
-      "code": "# application.yml: Turn off Open Session in View in production\nspring:\n  jpa:\n    open-in-view: false\n\n// Clean fix: Return a DTO projection directly from the repository\npublic record OrderSummaryDto(Long id, String customerEmail, BigDecimal total) {}\n\npublic interface OrderRepository extends JpaRepository<Order, Long> {\n    @Query(\"\"\"\n        SELECT new com.app.dto.OrderSummaryDto(o.id, c.email, o.total)\n        FROM Order o JOIN o.customer c\n        WHERE o.id = :id\n    \"\"\")\n    Optional<OrderSummaryDto> findSummaryById(@Param(\"id\") Long id);\n}",
-      "codeLang": "dockerfile",
+      "code": "// Problem: items are used too late\n@GetMapping(\"/orders/{id}\")\nOrder get(@PathVariable Long id) {\n    return service.find(id);  // JSON -> error\n}\n\n// Fix: a DTO, built inside the transaction\nrecord OrderDto(Long id, List<String> items){}\n\n@Transactional(readOnly = true)\npublic OrderDto find(Long id) {\n    Order o = repo.findWithItems(id);\n    return new OrderDto(o.getId(),\n        o.getItems().stream()\n            .map(Item::getName).toList());\n}\n\n// application.yml\n//   spring.jpa.open-in-view: false",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "Why is Spring Boot's default `spring.jpa.open-in-view=true` considered an anti-pattern in high-throughput services?",
-          "a": "OSIV keeps the Hibernate session and underlying JDBC connection open from the start of the HTTP request until view or JSON serialization finishes. That hides **N+1 queries** inside controller serialization and holds valuable database connections idle during slow client network writes, risking connection pool exhaustion."
+          "q": "What causes a `LazyInitializationException`?",
+          "a": "Code uses lazy data after the session has closed, often while creating JSON in the controller. I load the data inside the service and return a DTO."
         },
         {
-          "q": "You disable Open Session in View and immediately hit `LazyInitializationException` in your controller. How do you fix it properly?",
-          "a": "Never pass managed JPA entities out to controllers. Instead, project the exact fields needed into a **DTO** or Java `record` directly in the repository query, or eagerly fetch the specific required association inside the `@Transactional` service method using `JOIN FETCH` or `@EntityGraph` before mapping to a DTO."
+          "q": "Why turn off `open-in-view`?",
+          "a": "It hides queries that run outside the service, and it holds database connections until the response is finished. Under load the pool can run empty."
         }
       ],
       "tldr": "Related data is loaded only when used. If the session has already closed, you get `LazyInitializationException`.",
-      "analogy": "You go back for the rest of your order, but the shop has shut."
+      "analogy": "You go back for the rest of your order, but the shop has shut.",
+      "commonMistakes": []
     },
     {
       "id": "jpa-hikaricp-1",
@@ -4118,46 +4292,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 5,
-      "title": "Connection Pooling and HikariCP Sizing in Production",
-      "summary": "Opening a fresh TCP socket, authenticating, and allocating server memory for every SQL query takes `20 ms` to `100 ms`—often ten times longer than executing the query itself. A **connection pool** like **HikariCP** (Spring Boot's default) keeps a small set of pre-opened, reusable database connections alive in memory so application threads borrow and return them in microseconds.\n\nThree settings govern HikariCP behavior: `maximumPoolSize` caps concurrent connections per app instance (default `10`), `connectionTimeout` sets how long a thread waits for a free connection before throwing `SQLTransientConnectionException` (default `30,000 ms`), and `maxLifetime` retires connections slightly shorter than the database or firewall idle timeout (default `30 minutes`).\n\nCounterintuitively, setting `maximumPoolSize` to `100` usually *hurts* throughput because database CPU cores thrash on context switches and lock contention. Follow the classic sizing formula: `connections = (core_count * 2) + effective_spindle_count` across the whole database, divided by your number of application instances.\n\nA classic failure mode happens when you scale from 4 pods to 40 pods during a traffic spike, each configured with `maximumPoolSize=25`: suddenly 1,000 connections hit PostgreSQL, which spawns one OS process per connection, burning gigabytes of RAM and saturating CPU cores. Always budget total connections against the database's `max_connections` (`pods * poolSize < db_max_connections`) or place **PgBouncer** / **RDS Proxy** in front. Also lower `connectionTimeout` from `30s` to `2s–3s` so overloaded services fail fast instead of piling up thousands of blocked Tomcat threads.",
+      "title": "The Connection Pool: Why Bigger Is Not Better",
+      "summary": "Opening a database connection is slow, often slower than the query itself. So the app keeps a few connections open and **shares** them. This is a **connection pool**. Spring Boot uses **HikariCP**, with **10** connections by default.\n\nA thread borrows a connection, runs its queries, and gives it back. If all are taken, it waits. After 30 seconds it fails with \"Connection is not available\".\n\nThe first idea is often to set the pool to 200. Usually that makes things **worse**. The database has only a few CPU cores. Two hundred queries at once fight for them, and each one gets slower.",
       "bullets": [
-        "**HikariCP** eliminates per-query TCP and authentication overhead by reusing warm database connections across requests.",
-        "Keep `maximumPoolSize` small (often `10` to `20` per pod); oversized pools overload PostgreSQL/MySQL with context switching and lock waits.",
-        "Set `maxLifetime` `30` to `60` seconds **shorter** than any NAT, load balancer, or database `wait_timeout` to prevent broken-pipe errors.",
-        "**Pool starvation** (`Connection is not available, request timed out`) usually stems from slow queries, unclosed transactions, or external API calls inside `@Transactional`."
+        "Good start: **10 to 20** per app. Then measure.",
+        "Count all copies: 30 Pods × 20 connections = **600** on one database.",
+        "Pool empty? Look for **slow queries**, or for web calls inside a transaction.",
+        "Set `max-lifetime` a little **shorter** than the limit of your database or firewall, so you never use a dead connection."
       ],
       "glossary": [
         {
+          "term": "Connection pool",
+          "meaning": "A set of open database connections that are reused."
+        },
+        {
           "term": "HikariCP",
-          "meaning": "High-performance, low-overhead JDBC connection pool used by default in Spring Boot."
+          "meaning": "The connection pool that Spring Boot uses by default."
         },
         {
-          "term": "maximumPoolSize",
-          "meaning": "Maximum number of idle and active connections a pool instance can hold simultaneously."
-        },
-        {
-          "term": "connectionTimeout",
-          "meaning": "Maximum milliseconds an app thread waits for a pool connection before failing."
-        },
-        {
-          "term": "Pool starvation",
-          "meaning": "Condition where all pooled connections are busy and incoming requests block or time out."
+          "term": "PgBouncer",
+          "meaning": "A tool that lets many clients share few PostgreSQL connections."
         }
       ],
-      "code": "# application.yml: Production HikariCP tuning\nspring:\n  datasource:\n    hikari:\n      pool-name: OrderServicePool\n      maximum-pool-size: 15\n      minimum-idle: 15            # Fixed-size pool avoids resize spikes\n      connection-timeout: 3000    # Fail fast in 3s instead of default 30s\n      max-lifetime: 1740000       # 29 min (below typical 30 min DB/NAT timeout)\n      leak-detection-threshold: 5000 # Log stack trace if connection held > 5s",
+      "code": "spring:\n  datasource:\n    hikari:\n      maximum-pool-size: 15\n      # wait 3 s, not 30 s, then fail\n      connection-timeout: 3000\n      # shorter than the database's limit\n      max-lifetime: 1740000\n      # warn if one is kept for over 5 s\n      leak-detection-threshold: 5000\n\n# Count over all copies of the app:\n#   30 Pods x 15 = 450 connections\n#   PostgreSQL's default limit is 100!",
       "codeLang": "yaml",
       "interview": [
         {
-          "q": "Why does increasing HikariCP `maximumPoolSize` from 10 to 200 often degrade database performance instead of improving it?",
-          "a": "Databases are constrained by CPU cores, disk I/O, and row lock contention. Allowing 200 concurrent queries per app instance causes heavy OS context switching, cache eviction, and lock queueing on the database server. Keeping pools small (around `(cores * 2) + disks` total across all instances) queues requests cleanly in application memory while the database runs at peak efficiency."
+          "q": "Why can a larger pool make the database slower?",
+          "a": "The database can work on only a few queries at a time, limited by its cores and disk. More parallel queries only compete with each other. A small pool lets the rest wait cheaply in the app."
         },
         {
-          "q": "Your logs show `HikariPool-1 - Connection is not available, request timed out after 30000ms`. How do you diagnose the root cause?",
-          "a": "That error means all pooled connections were checked out for over 30 seconds. I enable `leak-detection-threshold` (for example `5000 ms`) to capture stack traces of threads holding connections too long, check `pg_stat_activity` for slow or lock-blocked queries, and verify no `@Transactional` methods make external HTTP calls or run with OSIV enabled."
+          "q": "You see \"Connection is not available, request timed out\". What do you check?",
+          "a": "Who holds the connections so long: slow queries, network calls inside transactions, or `open-in-view`. The leak detection setting shows the code that holds one."
         }
       ],
       "tldr": "A **connection pool** keeps a small set of open database connections to reuse. A bigger pool is often **slower**, not faster.",
-      "analogy": "A few checkout tills that move quickly beat fifty tills sharing two cashiers."
+      "analogy": "A few checkout tills that move quickly beat fifty tills sharing two cashiers.",
+      "commonMistakes": []
     },
     {
       "id": "jpa-caching-locking-1",
@@ -4167,46 +4338,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "Medium",
       "order": 6,
-      "title": "Hibernate Second-Level Cache, Locking, and Batching",
-      "summary": "While the Persistence Context caches entities only within one transaction, Hibernate's **Second-Level (L2) Cache** shares entity data across sessions and requests (backed by Ehcache, Caffeine, or Redis). However, L2 cache is a double-edged sword: if external services or SQL scripts modify tables directly, Hibernate's L2 cache serves stale data, and query caching invalidates aggressively on every table write. Reserve L2 cache strictly for rarely changing reference data (countries, tax rates) owned exclusively by one service.\n\nTo prevent **lost updates** across concurrent requests, annotate a numeric field with **`@Version`** for **optimistic locking**—Hibernate appends `AND version = ?` to `UPDATE` statements and throws `OptimisticLockException` if another transaction modified the row first. For high-contention writes, use **`@Lock(LockModeType.PESSIMISTIC_WRITE)`** to emit `SELECT ... FOR UPDATE`.\n\nFor high-volume writes, configure `hibernate.jdbc.batch_size=50` along with `order_inserts=true`, and avoid `GenerationType.IDENTITY` because auto-increment IDs force Hibernate to execute every `INSERT` immediately to obtain the generated key.\n\nA frequent Hibernate surprise is configuring `hibernate.jdbc.batch_size=50` on a MySQL or Postgres entity using `@GeneratedValue(strategy = GenerationType.IDENTITY)` and wondering why inserts still run one by one. Because Hibernate's transactional write-behind queue needs an entity's primary key before flushing dependent relationships, `IDENTITY` forces immediate single-row execution. Switching to a database `SEQUENCE` with `allocationSize = 50` (Hibernate's `pooled` optimizer) lets the JVM pre-allocate 50 IDs in one sequence call and send 50 `INSERT`s in a single JDBC batch.",
+      "title": "Two People Edit the Same Row: Optimistic and Pessimistic Locking",
+      "summary": "Asha and Ravi open the same product. Asha changes the price and saves. Then Ravi saves his older copy, and Asha's change is gone. This is a **lost update**.\n\n**Optimistic locking:** add a `@Version` field. Each update checks \"is it still version 3?\" and raises it to 4. Ravi's save finds version 4, so it **fails** and he must reload. Nobody waits. This is right for most cases.\n\n**Pessimistic locking:** lock the row while reading it (`SELECT ... FOR UPDATE`). Others **wait**. Use it when conflicts happen all the time, such as the last seats of a concert.",
       "bullets": [
-        "Avoid **Hibernate L2 cache** in microservice architectures where multiple services or batch jobs write to the same database, as cache invalidation breaks easily.",
-        "Use **`@Version`** optimistic locking to catch concurrent **lost updates** without holding database locks across user interactions.",
-        "`GenerationType.IDENTITY` silently disables **JDBC insert batching** in Hibernate because the database must return each primary key immediately; prefer `SEQUENCE` with `pooled` optimizer.",
-        "Always set `order_inserts=true` and `order_updates=true` when batching so Hibernate groups statements by table instead of breaking batches on interleaved entities."
+        "When optimistic locking fails, load the row again and retry, or tell the user.",
+        "Keep pessimistic locks **short**, or everyone queues up.",
+        "**Fast inserts:** IDs with `IDENTITY` are inserted one by one. Use `SEQUENCE` with `batch_size` for many rows.",
+        "Hibernate also has a **second-level cache** shared by all requests. Use it only for data that rarely changes, such as countries."
       ],
       "glossary": [
         {
-          "term": "Second-level (L2) cache",
-          "meaning": "SessionFactory-scoped cache sharing entity state across multiple transactions and requests."
+          "term": "Lost update",
+          "meaning": "A change that is overwritten by someone with older data."
         },
         {
-          "term": "@Version",
-          "meaning": "JPA annotation enabling optimistic concurrency control via automatic version increment checks."
+          "term": "Optimistic locking",
+          "meaning": "Check for conflicts when saving."
         },
         {
-          "term": "PESSIMISTIC_WRITE",
-          "meaning": "JPA lock mode acquiring a database-level exclusive row lock (`FOR UPDATE`)."
-        },
-        {
-          "term": "JDBC batching",
-          "meaning": "Grouping multiple INSERT or UPDATE statements into a single database network round trip."
+          "term": "Pessimistic locking",
+          "meaning": "Lock first, so that conflicts cannot happen."
         }
       ],
-      "code": "@Entity\npublic class Wallet {\n    @Id\n    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = \"wallet_seq\")\n    @SequenceGenerator(name = \"wallet_seq\", sequenceName = \"wallet_seq\", allocationSize = 50)\n    private Long id;\n\n    private BigDecimal balance;\n\n    @Version // Generates: UPDATE wallets SET balance=?, version=version+1 WHERE id=? AND version=?\n    private Long version;\n}\n\n// application.yml for JDBC batching\n// spring.jpa.properties.hibernate.jdbc.batch_size: 50\n// spring.jpa.properties.hibernate.order_inserts: true",
-      "codeLang": "sql",
+      "code": "@Entity\nclass Product {\n    @Id @GeneratedValue(\n        strategy = GenerationType.SEQUENCE)\n    private Long id;\n\n    private BigDecimal price;\n\n    @Version\n    private int version;\n}\n// UPDATE product SET price=?, version=4\n// WHERE id=? AND version=3\n// 0 rows changed -> exception\n\ninterface SeatRepository\n        extends JpaRepository<Seat, Long> {\n    @Lock(LockModeType.PESSIMISTIC_WRITE)\n    @Query(\"select s from Seat s where s.id=:id\")\n    Optional<Seat> findForBooking(Long id);\n}",
+      "codeLang": "java",
       "interview": [
         {
-          "q": "Why does `@GeneratedValue(strategy = GenerationType.IDENTITY)` prevent Hibernate from batching INSERT statements?",
-          "a": "With `IDENTITY`, the database generates the primary key only when each individual `INSERT` executes. Because Hibernate requires entity IDs immediately to track entities in the Persistence Context and wire foreign keys, it disables JDBC insert batching and executes each `INSERT` one by one. Using `GenerationType.SEQUENCE` with `allocationSize` restores batching."
+          "q": "How does `@Version` prevent lost updates?",
+          "a": "The update includes the version that was read. If someone else changed the row, the version no longer matches, no row is updated, and Hibernate throws an exception."
         },
         {
-          "q": "Why do many production teams avoid Hibernate's Second-Level Cache in favor of explicit Redis caching?",
-          "a": "Hibernate's L2 cache tightly couples caching to ORM entity internals, invalidates entire query caches on single-row table writes, and becomes stale immediately if another microservice or admin script updates the database. Explicit application-level caching (like Spring `@Cacheable` with Redis) makes TTLs, keys, and invalidation transparent and predictable."
+          "q": "When do you choose pessimistic locking?",
+          "a": "When many users compete for the same row and most optimistic attempts would fail, for example seat booking. The lock must be held only briefly."
         }
       ],
-      "tldr": "The **second-level cache** shares data between sessions. **Optimistic locking** uses a version number to spot conflicting updates.",
-      "analogy": "Two people edit one form. The second is told, \"this changed since you opened it.\""
+      "tldr": "**Optimistic locking** uses a version number to notice that someone else changed the row. **Pessimistic locking** makes others wait.",
+      "analogy": "Two people edit one form. The second is told, \"this changed since you opened it.\"",
+      "commonMistakes": []
     },
     {
       "id": "db-relational-sql-basics-1",
@@ -17975,15 +18143,15 @@
       "relatedCardId": "jpa-orm-basics-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "What is the relationship between JPA and Hibernate in a Java application?",
+      "question": "Which one actually creates and runs the SQL?",
       "options": [
-        "JPA is the standard Java persistence specification, and Hibernate is a concrete ORM implementation of that specification",
-        "JPA generates REST controllers automatically, while Hibernate manages Linux memory allocation",
-        "JPA is a relational database engine, and Hibernate is the JDBC network driver used to connect to it",
-        "JPA works only with NoSQL document stores, whereas Hibernate works only with PostgreSQL"
+        "JPA",
+        "Spring Data JPA",
+        "Hibernate",
+        "The `@Entity` annotation"
       ],
-      "answerIndex": 0,
-      "explanation": "JPA defines standard annotations (`@Entity`, `@Id`) and interfaces (`EntityManager`), while Hibernate provides the runtime implementation that generates SQL, tracks entity state, and executes queries.",
+      "answerIndex": 2,
+      "explanation": "JPA is only the standard. Hibernate is the program that does the work behind it.",
       "level": "Beginner"
     },
     {
@@ -17991,15 +18159,15 @@
       "relatedCardId": "jpa-orm-basics-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "You map a `@ManyToOne` `department` field on an `Employee` entity without specifying a `fetch` attribute. What happens when you load an employee?",
+      "question": "You load an order that has a plain `@ManyToOne` customer. What happens?",
       "options": [
-        "Hibernate throws a startup exception because `@ManyToOne` requires an explicit `fetch` attribute to compile",
-        "Hibernate loads the Department eagerly by default, because JPA defaults `@ManyToOne` associations to `FetchType.EAGER`",
-        "Hibernate loads every Employee in that Department into memory automatically",
-        "Hibernate skips loading the Department until `getDepartment()` is called, because all JPA associations default to `LAZY`"
+        "The customer field stays `null`",
+        "Hibernate asks you what to do",
+        "The customer is loaded on first use",
+        "The customer is loaded as well"
       ],
-      "answerIndex": 1,
-      "explanation": "Unlike `@OneToMany` (which defaults to `LAZY`), JPA defaults `@ManyToOne` and `@OneToOne` to `FetchType.EAGER`. Always specify `fetch = FetchType.LAZY` on `@ManyToOne` to prevent unnecessary joins and extra queries.",
+      "answerIndex": 3,
+      "explanation": "`@ManyToOne` is eager by default. Add `fetch = FetchType.LAZY` to change that.",
       "level": "Beginner"
     },
     {
@@ -18007,15 +18175,15 @@
       "relatedCardId": "jpa-session-dirty-checking-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "How does Hibernate's dirty checking know which columns to include in an `UPDATE` statement at transaction commit?",
+      "question": "In a `@Transactional` method you load a user and call `setName(\"Asha\")`, but not `save()`. What happens?",
       "options": [
-        "It intercepts every Java setter call using bytecode manipulation and executes an immediate SQL UPDATE per setter",
-        "It updates only fields that the developer manually registered by calling `repository.save()`",
-        "It compares the current fields of each managed entity against a snapshot taken when the entity was loaded into the Persistence Context",
-        "It queries the database again before every commit and compares every row byte-for-byte over JDBC"
+        "The new name is lost at the end",
+        "Hibernate throws an exception",
+        "The name is saved after a restart",
+        "The new name is saved at commit"
       ],
-      "answerIndex": 2,
-      "explanation": "When an entity becomes managed in the Persistence Context, Hibernate stores an initial property snapshot. During flush before commit, dirty checking compares current property values against that snapshot and emits SQL `UPDATE`s for changed entities.",
+      "answerIndex": 3,
+      "explanation": "The user is managed, so Hibernate notices the change and writes it.",
       "level": "Intermediate"
     },
     {
@@ -18023,15 +18191,15 @@
       "relatedCardId": "jpa-session-dirty-checking-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "Inside a `@Transactional` method, you load a `User` entity via `userRepo.findById(1L)`, call `user.setName(\"Asha\")`, and return without calling `userRepo.save(user)`. What happens?",
+      "question": "You import one million rows in a single transaction, and memory fills up. What helps?",
       "options": [
-        "The change is lost because `userRepo.save()` was never invoked before the method returned",
-        "The change is cached in memory for future reads but never written to the relational database",
-        "Hibernate throws `DetachedEntityException` because entities become read-only immediately after `findById`",
-        "Hibernate flushes at transaction commit and executes an `UPDATE` query persisting the new name"
+        "Changing the entity's ID type to text",
+        "Regular `flush()` and `clear()` calls",
+        "Calling `save()` twice for each row",
+        "Loading all rows again before the end"
       ],
-      "answerIndex": 3,
-      "explanation": "Because `findById` ran inside an active `@Transactional` boundary, the returned `User` is in the **Managed** state inside the Persistence Context. Dirty checking automatically detects the mutated `name` field at flush and issues the `UPDATE`.",
+      "answerIndex": 1,
+      "explanation": "Hibernate keeps every entity in memory until you clear it. Working in blocks keeps that small.",
       "level": "Intermediate"
     },
     {
@@ -18039,15 +18207,15 @@
       "relatedCardId": "jpa-n-plus-one-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "What causes the N+1 query problem in an ORM like Hibernate?",
+      "question": "A page shows 200 orders with their customers and runs 201 queries. What is the best fix?",
       "options": [
-        "Fetching N parent entities in one query and then accessing a lazy association in a loop, triggering N separate queries for the children",
-        "Configuring N+1 HikariCP database connections when the server only has N CPU cores available",
-        "Adding N+1 secondary indexes on a single table, slowing down every INSERT statement linearly",
-        "Retrying a failed transaction N+1 times before rolling back uncommitted changes"
+        "Allow 201 database connections at once",
+        "Run the 201 queries in parallel threads",
+        "Add an index on the customer's name",
+        "Load orders and customers in one query"
       ],
-      "answerIndex": 0,
-      "explanation": "The N+1 problem happens when 1 query fetches N parent records, and iterating over each parent accesses an uninitialized lazy relation, causing Hibernate to run N individual `SELECT` queries instead of a single join or batched `IN` query.",
+      "answerIndex": 3,
+      "explanation": "`JOIN FETCH` or a DTO query brings it down to one. The other ideas still run 201 queries.",
       "level": "Intermediate"
     },
     {
@@ -18055,15 +18223,15 @@
       "relatedCardId": "jpa-n-plus-one-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "Your endpoint fetches 200 `Order` entities and maps each order's lazy `Customer` email into a DTO, generating 201 SQL queries. What is the cleanest fix?",
+      "question": "Why is the N+1 problem often not found during development?",
       "options": [
-        "Increase HikariCP `maximumPoolSize` to 201 so all 201 queries execute simultaneously in parallel",
-        "Use a JPQL `JOIN FETCH o.customer` or a direct DTO projection query so all orders and customer emails load in one SQL query",
-        "Annotate the `Customer` entity with `@Version` so Hibernate caches all customers across requests",
-        "Change `spring.jpa.open-in-view` to `true` so Hibernate executes the 200 extra queries after the service method exits"
+        "Unit tests repair it automatically",
+        "The test data has only a few rows",
+        "It happens only on Linux servers",
+        "Hibernate hides it until the first release"
       ],
       "answerIndex": 1,
-      "explanation": "`JOIN FETCH` or a repository DTO projection loads both `Order` and `Customer` data in a single SQL query, reducing 201 round trips to 1. Enabling OSIV or enlarging the connection pool does not eliminate the 200 extra queries.",
+      "explanation": "Five extra queries take almost no time. Count the queries in tests, or test with realistic data.",
       "level": "Intermediate"
     },
     {
@@ -18071,15 +18239,15 @@
       "relatedCardId": "jpa-lazy-init-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "Why does Hibernate throw `LazyInitializationException`?",
+      "question": "Why is the exception thrown?",
       "options": [
-        "A `@ManyToOne` foreign key column contains a `NULL` value in the database table",
-        "The JDBC driver runs out of heap memory while sorting a large result set in Java",
-        "Application code accesses an uninitialized lazy proxy after the Persistence Context and database session have already closed",
-        "Two threads attempt to update the same `@Version` column inside separate transactions simultaneously"
+        "Two users opened the same order together",
+        "The list has more items than Java can store",
+        "The database table has no rows for this order",
+        "The session was closed before the data was used"
       ],
-      "answerIndex": 2,
-      "explanation": "Lazy associations are backed by proxy objects that require an open Hibernate session to query the database on demand. Accessing that proxy outside the `@Transactional` boundary after the session closes throws `LazyInitializationException`.",
+      "answerIndex": 3,
+      "explanation": "A lazy list can be loaded only while the session is open. Load it earlier, inside the service.",
       "level": "Intermediate"
     },
     {
@@ -18087,15 +18255,15 @@
       "relatedCardId": "jpa-lazy-init-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "Why should you set `spring.jpa.open-in-view=false` in a production Spring Boot REST API?",
+      "question": "What is the cleanest way to send an order as JSON?",
       "options": [
-        "Open Session in View disables all SQL transactions and forces every query to run in auto-commit mode",
-        "Setting it to `false` automatically converts every lazy association into an eager SQL `LEFT JOIN`",
-        "Open Session in View prevents Jackson from serializing Java `LocalDateTime` and `BigDecimal` fields",
-        "Keeping the Hibernate session open during JSON serialization hides N+1 queries and pins scarce DB connections during slow client network writes"
+        "Open a new session in the controller",
+        "Return a DTO that the service has filled",
+        "Return the entity and hope it is loaded",
+        "Make every relation in the app `EAGER`"
       ],
-      "answerIndex": 3,
-      "explanation": "With OSIV enabled, the JDBC connection remains checked out until HTTP response rendering completes, masking N+1 queries in controllers and starving the connection pool when clients read responses slowly.",
+      "answerIndex": 1,
+      "explanation": "The DTO holds exactly what the client needs and no longer depends on the database session.",
       "level": "Intermediate"
     },
     {
@@ -18103,15 +18271,15 @@
       "relatedCardId": "jpa-hikaricp-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "How should you configure HikariCP `maxLifetime` relative to your database or network firewall idle timeout?",
+      "question": "You go from 5 to 30 Pods, each with 20 connections, and the database becomes slow. Why?",
       "options": [
-        "Set `maxLifetime` 30 to 60 seconds shorter than the database or NAT idle timeout so HikariCP retires connections before they are silently dropped",
-        "Set `maxLifetime` to `0` so HikariCP opens a brand-new TCP socket for every transaction",
-        "Set `maxLifetime` to 24 hours so connections are never closed regardless of firewall timeouts",
-        "Set `maxLifetime` equal to `connectionTimeout` (3 seconds) so every connection refreshes after each query"
+        "HikariCP turns itself off above 10 Pods",
+        "It now has up to 600 connections to serve",
+        "Each Pod now gets a copy of the database",
+        "The Pods use the same IP address"
       ],
-      "answerIndex": 0,
-      "explanation": "If a firewall, load balancer, or database closes an idle socket before HikariCP retires it, the next query borrowing that dead socket fails with a broken-pipe error. Setting `maxLifetime` slightly shorter ensures clean proactive replacement.",
+      "answerIndex": 1,
+      "explanation": "Multiply the pool size by the number of Pods. Lower the size or use a tool like PgBouncer.",
       "level": "Intermediate"
     },
     {
@@ -18119,15 +18287,15 @@
       "relatedCardId": "jpa-hikaricp-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "You scale a Spring Boot service from 5 pods to 30 pods, each with `maximumPoolSize=20`, and PostgreSQL latency spikes due to CPU thrashing. What happened?",
+      "question": "The pool is often empty. What is the best first step?",
       "options": [
-        "HikariCP automatically disables connection reuse whenever more than 10 pods connect to the same database",
-        "30 pods opened up to 600 concurrent connections against PostgreSQL, overwhelming CPU cores and locks",
-        "Increasing pod count shrinks `connectionTimeout` to 1 millisecond across every JVM instance",
-        "PostgreSQL restricts each pod to a maximum of 2 connections unless `open-in-view` is enabled"
+        "Open a new connection for each query",
+        "Restart the application every hour",
+        "Set the pool size to a very high number",
+        "Find out what holds connections for so long"
       ],
-      "answerIndex": 1,
-      "explanation": "Total database connections equal `pods * maximumPoolSize`. Scaling to 30 pods multiplied active connections to 600, causing heavy OS process context switching on PostgreSQL; reducing `maximumPoolSize` per pod or adding a connection pooler like PgBouncer resolves the bottleneck. Full answer: 30 pods opened up to 600 concurrent connections against PostgreSQL, overwhelming CPU cores and locks; lower per-pod pool sizes or use PgBouncer.",
+      "answerIndex": 3,
+      "explanation": "The usual reasons are slow queries or web calls inside a transaction. Fix those first.",
       "level": "Intermediate"
     },
     {
@@ -18135,15 +18303,15 @@
       "relatedCardId": "jpa-caching-locking-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "How does JPA optimistic locking using `@Version` prevent lost updates?",
+      "question": "Two users load version 3 of a product. The first one saves. What happens when the second one saves?",
       "options": [
-        "Hibernate stores every historical version of the row in a separate audit table and merges conflicting fields automatically",
-        "Hibernate blocks all other threads in the JVM from reading the entity until the current HTTP request finishes",
-        "Hibernate includes `WHERE id = ? AND version = ?` on updates and throws `OptimisticLockException` if another transaction already incremented the version",
-        "Hibernate acquires an exclusive table lock whenever any entity annotated with `@Version` is read"
+        "An exception, because the version is now 4",
+        "The second change replaces the first one",
+        "The second user waits for ever",
+        "Both changes are merged automatically"
       ],
-      "answerIndex": 2,
-      "explanation": "Optimistic locking avoids holding database locks during reads; instead, it verifies at `UPDATE` time that the row's `version` still matches what was originally read, failing fast with `OptimisticLockException` if a concurrent writer modified it.",
+      "answerIndex": 0,
+      "explanation": "The update looks for version 3 and finds none. The user has to load the new data first.",
       "level": "Advanced"
     },
     {
@@ -18151,15 +18319,15 @@
       "relatedCardId": "jpa-caching-locking-1",
       "category": "Spring & Frameworks",
       "topic": "JPA & Hibernate",
-      "question": "You configure `hibernate.jdbc.batch_size=50` on a PostgreSQL entity using `@GeneratedValue(strategy = GenerationType.IDENTITY)`, yet inserts still run one by one. Why?",
+      "question": "You save 10,000 new rows with `batch_size: 50`, but they still go one by one. What is a likely reason?",
       "options": [
-        "PostgreSQL does not support batched JDBC statements unless `open-in-view` is set to `true`",
-        "Batch size must be set to a power of two (such as 64) before Hibernate activates write-behind queuing",
-        "JDBC batching in Hibernate works only for `UPDATE` and `DELETE` statements and never batches `INSERT`s",
-        "`IDENTITY` forces Hibernate to execute each INSERT immediately to retrieve the database-generated key"
+        "The rows are saved in a transaction",
+        "The table has a `@Version` column",
+        "The connection pool is too small",
+        "The ID uses the `IDENTITY` strategy"
       ],
       "answerIndex": 3,
-      "explanation": "Hibernate disables insert batching for `GenerationType.IDENTITY` because it needs the generated primary key immediately upon persist. Switching to `GenerationType.SEQUENCE` with an `allocationSize` (like 50) pre-allocates IDs and enables true JDBC batch inserts. Full answer: `IDENTITY` forces Hibernate to execute each INSERT immediately to retrieve the database-generated key; switch to `SEQUENCE` with `allocationSize`.",
+      "explanation": "With `IDENTITY`, the database creates the ID during each insert, so Hibernate cannot group them. `SEQUENCE` can.",
       "level": "Advanced"
     },
     {
@@ -21847,15 +22015,15 @@
       "relatedCardId": "springboot-what-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "What does Spring Boot add on top of Spring?",
+      "question": "What does Spring Boot add to Spring?",
       "options": [
-        "A cloud service that hosts your application for you",
-        "A new container that replaces Spring's own bean container",
-        "Its own programming language with a faster compiler",
-        "Starters, auto-configuration, an embedded server and Actuator"
+        "A replacement for beans and injection",
+        "Ready-made setup and a built-in server",
+        "A new language that compiles to Java",
+        "A service that hosts your app online"
       ],
-      "answerIndex": 3,
-      "explanation": "Boot uses the same Spring container and annotations. It adds ready-made setup so that you write far less configuration.",
+      "answerIndex": 1,
+      "explanation": "The framework underneath is the same Spring. Boot takes away the setup work.",
       "level": "Beginner"
     },
     {
@@ -21863,15 +22031,15 @@
       "relatedCardId": "springboot-what-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "A transaction misbehaves in your Spring Boot app. Where does the behaviour really come from?",
+      "question": "`@Transactional` misbehaves in a Boot app. Whose documentation explains it?",
       "options": [
-        "The starter, because it holds its own transaction code",
-        "Tomcat, because it opens every transaction",
-        "Spring itself, because Boot only configures it",
-        "Boot, because it rewrites how transactions work"
+        "Tomcat's, because it runs each request",
+        "The database driver's, in every case",
+        "Spring's, because Boot only sets it up",
+        "Maven's, because it loads the library"
       ],
       "answerIndex": 2,
-      "explanation": "Boot sets things up but does not change how Spring works. Debugging a bean or transaction in Boot means debugging Spring.",
+      "explanation": "Boot does not change how Spring features work. It only saves you from configuring them.",
       "level": "Beginner"
     },
     {
@@ -21879,15 +22047,15 @@
       "relatedCardId": "springboot-starters-bom-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "Why can you leave out the version of most libraries in a Spring Boot `pom.xml`?",
+      "question": "Where does the version of Jackson come from when your `pom.xml` does not state it?",
       "options": [
-        "The starters contain a copy of each library's source",
-        "The BOM lists versions that are tested to work together",
-        "Maven always downloads the newest version by itself",
-        "Java ignores library versions when an app is running"
+        "From the list of versions in Boot's BOM",
+        "From the version of Java you have installed",
+        "Jackson checks its own version at runtime",
+        "Maven always takes the newest one online"
       ],
-      "answerIndex": 1,
-      "explanation": "The `spring-boot-dependencies` BOM sets versions through dependency management, so your own entries inherit them.",
+      "answerIndex": 0,
+      "explanation": "The Boot parent includes this list. Your dependencies inherit the versions from it.",
       "level": "Beginner"
     },
     {
@@ -21895,15 +22063,15 @@
       "relatedCardId": "springboot-starters-bom-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "You force a newer Jackson version than the one Boot chose. What is the risk?",
+      "question": "You want newer versions of all Spring libraries. What is the safest way?",
       "options": [
-        "You lose the guarantee that the versions work together",
-        "Maven downloads both and runs them together",
-        "The starter is removed from your project",
-        "Boot refuses to start with any changed version"
+        "Add a version to every dependency",
+        "Delete the starters and add single JARs",
+        "Copy the versions from another project",
+        "Raise the Spring Boot version"
       ],
-      "answerIndex": 0,
-      "explanation": "Boot tests its chosen set as a group. An override can be fine, but you need to run your full tests to be sure.",
+      "answerIndex": 3,
+      "explanation": "One change updates the whole tested set. Changing libraries one by one can break the fit.",
       "level": "Beginner"
     },
     {
@@ -21911,15 +22079,15 @@
       "relatedCardId": "springboot-startup-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "A Spring Boot app fails at startup while creating a bean. Which step is it in?",
+      "question": "When does code in an `ApplicationRunner` run?",
       "options": [
-        "Running the `ApplicationRunner` beans",
-        "Loading the environment and properties",
-        "Refreshing the application context",
-        "Publishing the `ApplicationReadyEvent`"
+        "At the start of every web request",
+        "When the application is being stopped",
+        "Before the settings files are read",
+        "Once, after all the beans are created"
       ],
-      "answerIndex": 2,
-      "explanation": "The context refresh is where beans are created and auto-configuration is applied, so most startup failures happen there.",
+      "answerIndex": 3,
+      "explanation": "It is a good place for a short startup task, such as filling a cache.",
       "level": "Intermediate"
     },
     {
@@ -21927,15 +22095,15 @@
       "relatedCardId": "springboot-startup-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "When does an `ApplicationRunner` run?",
+      "question": "The log stops with \"Port 8080 was already in use\". What is wrong?",
       "options": [
-        "After the context is ready and the web server has started",
-        "Before any property files are loaded",
-        "Each time a new request arrives",
-        "Only when the application is shutting down"
+        "Another program is using that port",
+        "A bean could not be created",
+        "The database rejected the login",
+        "The JAR file is damaged"
       ],
       "answerIndex": 0,
-      "explanation": "Runners execute near the end of startup. If one throws an error, an app that had already started is shut down again.",
+      "explanation": "Often it is an old copy of your own app. Stop it, or choose another `server.port`.",
       "level": "Intermediate"
     },
     {
@@ -21943,79 +22111,79 @@
       "relatedCardId": "springboot-config-precedence-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "`application.yml` sets the port to 8080, and the environment variable `SERVER_PORT` is 9090. Which one is used?",
+      "question": "`application.yml` says port 8080, and the variable `SERVER_PORT` is 9090. Which port is used?",
       "options": [
-        "Both, because the app listens on two ports",
-        "8080, because files beat environment variables",
-        "Neither, because the conflict stops startup",
-        "9090, because environment variables beat files"
+        "8080",
+        "Both",
+        "Neither",
+        "9090"
       ],
       "answerIndex": 3,
-      "explanation": "Environment variables have higher priority than config files. Boot also matches `SERVER_PORT` to `server.port` for you.",
-      "level": "Intermediate"
+      "explanation": "Environment variables are stronger than files. Boot matches `SERVER_PORT` to `server.port`.",
+      "level": "Beginner"
     },
     {
       "id": "q-springboot-config-precedence-1-2",
       "relatedCardId": "springboot-config-precedence-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "You cannot tell where a property value came from. What is the quickest way to find out?",
+      "question": "You start the app with the `prod` profile. Which files are read?",
       "options": [
-        "Delete the config files one by one",
-        "Check the Actuator `env` endpoint",
-        "Search the source code of Spring Boot",
-        "Turn off every profile and restart"
+        "`application.yml` and `application-prod.yml`",
+        "Only `application-prod.yml`",
+        "Only `application.yml`",
+        "Every `application-*.yml` file"
       ],
-      "answerIndex": 1,
-      "explanation": "The `env` endpoint shows each property with its source and order of priority. Keep it private, because it can reveal sensitive settings.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "The profile file is added on top. For the same setting, the profile file wins.",
+      "level": "Beginner"
     },
     {
       "id": "q-springboot-configprops-vs-value-1-1",
       "relatedCardId": "springboot-configprops-vs-value-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "You have six related settings for a payment client, and some need validation. What fits best?",
+      "question": "You have six settings for a payment client, and some must not be empty. What fits best?",
       "options": [
-        "A `@ConfigurationProperties` class",
-        "A static class with fixed values",
-        "One `@Value` holding a long string",
-        "Six separate `@Value` fields"
+        "One long text split by commas",
+        "A `@ConfigurationProperties` record",
+        "Six `@Value` fields in the service",
+        "Constants in a Java class"
       ],
-      "answerIndex": 0,
-      "explanation": "`@ConfigurationProperties` binds the whole group to typed fields and can validate them at startup. `@Value` suits a single simple setting.",
-      "level": "Intermediate"
+      "answerIndex": 1,
+      "explanation": "The group stays together, has proper types, and is checked when the app starts.",
+      "level": "Beginner"
     },
     {
       "id": "q-springboot-configprops-vs-value-1-2",
       "relatedCardId": "springboot-configprops-vs-value-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "You wrote a `@ConfigurationProperties` class, but it is never filled in. What is the likely reason?",
+      "question": "Your `@ConfigurationProperties` class cannot be injected. What did you probably forget?",
       "options": [
-        "The YAML file uses lower-case names",
-        "Its fields have more than one type",
-        "It has too many related fields",
-        "It was never registered as a bean"
+        "To register it, for example by scanning",
+        "To give each of its fields a `@Value`",
+        "To put it in the same file as the main class",
+        "To make all of its fields `static`"
       ],
-      "answerIndex": 3,
-      "explanation": "Register it with `@ConfigurationPropertiesScan`, `@EnableConfigurationProperties` or `@Component`. Lower-case, dashed names are the recommended style.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "The annotation alone does not create a bean. Add `@ConfigurationPropertiesScan` to the main class.",
+      "level": "Beginner"
     },
     {
       "id": "q-springboot-transactional-1-1",
       "relatedCardId": "springboot-transactional-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "A `@Transactional` method throws a checked exception. What happens by default?",
+      "question": "A `@Transactional` method throws an `IOException`. What happens by default?",
       "options": [
-        "The transaction rolls back",
-        "The exception is hidden from the caller",
-        "The transaction commits",
-        "The method runs a second time"
+        "The changes are committed",
+        "The method is run again",
+        "The changes are undone",
+        "The exception is hidden"
       ],
-      "answerIndex": 2,
-      "explanation": "By default Spring rolls back only for `RuntimeException` and `Error`. Use `rollbackFor` to include checked exceptions.",
+      "answerIndex": 0,
+      "explanation": "Only unchecked exceptions cause a rollback by default. Use `rollbackFor` to include checked ones.",
       "level": "Intermediate"
     },
     {
@@ -22023,15 +22191,15 @@
       "relatedCardId": "springboot-transactional-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "Method A calls `this.b()` in the same class, and only `b()` is `@Transactional`. What happens?",
+      "question": "A method catches every exception and only writes it to the log. What does its transaction do on an error?",
       "options": [
-        "Two transactions start, one for each method",
-        "No transaction starts, as the call skips the proxy",
-        "A transaction starts just as it normally would",
-        "Spring reports an error when the app starts"
+        "It is started again for a second attempt",
+        "It commits, because Spring sees no exception",
+        "It rolls back, because the log shows an error",
+        "It stays open until the app is restarted"
       ],
       "answerIndex": 1,
-      "explanation": "The transaction is handled by a proxy around the bean. A call on `this` never passes through it. Move `b()` to another bean.",
+      "explanation": "Spring decides by what leaves the method. Throw the exception again, or do not catch it.",
       "level": "Intermediate"
     },
     {
@@ -22039,15 +22207,15 @@
       "relatedCardId": "springboot-actuator-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "Which Actuator endpoint is exposed over HTTP by default?",
+      "question": "Which endpoint is available over the web by default?",
       "options": [
-        "`beans`",
+        "`metrics`",
+        "`heapdump`",
         "`health`",
-        "`env`",
-        "`heapdump`"
+        "`env`"
       ],
-      "answerIndex": 1,
-      "explanation": "Only `health` is exposed over HTTP unless you add others. Endpoints such as `env` and `heapdump` can reveal secrets.",
+      "answerIndex": 2,
+      "explanation": "The others must be switched on, because some of them can show sensitive data.",
       "level": "Intermediate"
     },
     {
@@ -22055,15 +22223,15 @@
       "relatedCardId": "springboot-actuator-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "What is a safe way to offer Actuator endpoints in production?",
+      "question": "Why should the liveness check not test the database?",
       "options": [
-        "Rename the endpoints so that nobody can find them",
-        "Expose everything, because the URLs are hard to guess",
-        "Expose only what you need, on a separate private port",
-        "Expose everything, but only during working hours"
+        "A database problem would restart healthy apps",
+        "Liveness runs only once, when the app starts",
+        "The database does not allow such small queries",
+        "Kubernetes cannot reach the app's database"
       ],
-      "answerIndex": 2,
-      "explanation": "Use `management.server.port` for a separate port, list only the endpoints you need, and protect them with authentication.",
+      "answerIndex": 0,
+      "explanation": "Restarting your app does not repair the database. It only makes the problem bigger.",
       "level": "Intermediate"
     },
     {
@@ -22071,15 +22239,15 @@
       "relatedCardId": "springboot-embedded-server-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "Kubernetes gives a Pod 20 seconds to stop, but the app allows 30 seconds to finish requests. What can happen?",
+      "question": "Kubernetes allows 20 seconds to stop. The app wants up to 30 seconds. What can go wrong?",
       "options": [
-        "Kubernetes waits for the extra ten seconds",
-        "New requests are sent to the stopping Pod for ever",
-        "The app refuses to start with these values",
-        "The Pod is killed while requests are still running"
+        "New requests go to the old app for ever",
+        "Kubernetes waits for the app to be finished",
+        "The app refuses to start with these settings",
+        "Requests still running after 20 s are cut off"
       ],
       "answerIndex": 3,
-      "explanation": "`terminationGracePeriodSeconds` must be longer than the app's own shutdown time, or Kubernetes stops it part-way.",
+      "explanation": "After the grace period the process is killed. Allow more time in Kubernetes than in the app.",
       "level": "Intermediate"
     },
     {
@@ -22087,15 +22255,15 @@
       "relatedCardId": "springboot-embedded-server-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "What does it mean that Spring Boot has an embedded server?",
+      "question": "What do you need to install on a server to run a Boot JAR?",
       "options": [
-        "The web server runs inside your application's process",
-        "Spring hosts the server on its own machines",
-        "You must install Tomcat before you run the app",
-        "The server runs in a separate container by default"
+        "Java and Tomcat",
+        "Only Java",
+        "Java and Maven",
+        "Java and Spring"
       ],
-      "answerIndex": 0,
-      "explanation": "The jar includes the server, so `java -jar app.jar` is enough to handle web requests.",
+      "answerIndex": 1,
+      "explanation": "The JAR contains your code, the libraries and the web server.",
       "level": "Intermediate"
     },
     {
@@ -22103,15 +22271,15 @@
       "relatedCardId": "springboot-autoconfig-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "You define your own `DataSource` bean. What does Boot's auto-configuration do?",
+      "question": "You define your own `ObjectMapper` bean. What does Boot do?",
       "options": [
-        "It replaces yours with its own",
-        "It fails, because there are two",
-        "It steps back and uses yours",
-        "It creates both and picks one at random"
+        "It creates both and picks one at random",
+        "It replaces yours with its default one",
+        "It uses yours and does not create its own",
+        "It fails, because two beans now exist"
       ],
       "answerIndex": 2,
-      "explanation": "Auto-configuration uses `@ConditionalOnMissingBean`, so it adds a default only when you have not supplied one.",
+      "explanation": "The default has the condition \"only if missing\". Your bean is there, so Boot steps back.",
       "level": "Advanced"
     },
     {
@@ -22119,15 +22287,15 @@
       "relatedCardId": "springboot-autoconfig-1",
       "category": "Spring & Frameworks",
       "topic": "Spring Boot",
-      "question": "An auto-configured bean is missing. What shows you why?",
+      "question": "A bean you expected from Boot is not there. How do you find out why?",
       "options": [
-        "Add `@Autowired` to every class in the project",
-        "Start the app with `--debug` and read the conditions report",
-        "Remove all of the starters and add them again",
-        "Increase the heap size and restart the application"
+        "Delete `application.yml` and restart",
+        "Add `@Autowired` to the main class",
+        "Reinstall Java and try it once more",
+        "Start with `--debug` and read the report"
       ],
-      "answerIndex": 1,
-      "explanation": "The report lists which conditions matched and which did not, so you can see exactly why a bean was skipped.",
+      "answerIndex": 3,
+      "explanation": "The report lists each auto-configuration with the condition that failed.",
       "level": "Advanced"
     },
     {
