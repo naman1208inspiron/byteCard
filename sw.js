@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bytecards-v9';
+const CACHE_NAME = 'bytecards-v10';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
