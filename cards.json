@@ -10088,42 +10088,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 1,
-      "title": "Why Containers: Solving 'Works on My Machine' Without a VM",
-      "summary": "Think of a **virtual machine** as renting an entire furnished apartment just to store one bookshelf, whereas a **container** is a neat modular shelf unit placed inside a shared room. Developers often hit the 'works on my machine' problem when their laptop runs a newer runtime, different environment variables, or extra system libraries than a teammate's machine or production server.\n\n**Containers** solve this by packaging an application together with its dependencies and runtime configuration into one portable unit. Instead of booting a full guest **operating system** with its own kernel, a container runs as an isolated **process** on the host machine's existing **kernel**.\n\nThis lightweight isolation gives you fast startup, higher density per server, and consistent behavior across laptops, CI pipelines, and cloud nodes. However, containers are not a security boundary as strong as a full hypervisor-backed virtual machine because all containers on one host share the same host kernel.",
+      "title": "Why Containers? \"It Works on My Machine\"",
+      "summary": "Your app runs on your laptop but not on the server. There, Java has another version, or a library is missing. Everybody knows this problem.\n\nA **container** packs the app **together with everything it needs**: the right Java, libraries, settings. This package runs the same way on every computer with Docker.\n\nIs that a small virtual machine? No. A **virtual machine** contains a complete operating system. It is large and takes minutes to start. A container uses the system that is already there and only gets a **fenced-off area**. So it starts in seconds or less, and dozens of them fit on one server.",
       "bullets": [
-        "**Containers** package code and dependencies together so the same environment runs consistently across laptops and servers.",
-        "Unlike a **virtual machine**, a container shares the host **kernel** instead of booting a full guest operating system.",
-        "Because containers start as isolated processes rather than full machines, they boot quickly and use less memory overhead.",
-        "Sharing one host **kernel** means a severe kernel flaw can affect every container on that machine."
+        "**Virtual machine:** own operating system, strong separation, heavy.",
+        "**Container:** shares the kernel of the host, light, quick.",
+        "Because the kernel is shared, the wall between containers is **thinner** than between virtual machines. Do not run unknown code in them without extra protection.",
+        "Containers for Linux need a Linux kernel. On Windows and Mac, Docker runs a small virtual machine for that in the background."
       ],
       "glossary": [
         {
           "term": "Container",
-          "meaning": "An isolated process running on the host kernel with its own packaged dependencies."
-        },
-        {
-          "term": "Virtual machine",
-          "meaning": "A full emulated computer running a separate guest operating system over a hypervisor."
+          "meaning": "A running program with its own files, separated from others."
         },
         {
           "term": "Kernel",
-          "meaning": "The core program of an operating system that manages hardware and processes."
-        }
-      ],
-      "code": "# Comparing how a VM vs a container sits on host hardware\n# Virtual Machine: Host OS -> Hypervisor -> Guest OS + App\n# Container:       Host OS (shared kernel) -> Isolated Process + App deps\n\n# Check current Linux kernel and running processes on the host\nuname -r\nps aux | head -n 10",
-      "codeLang": "text",
-      "interview": [
-        {
-          "q": "Why do teams choose containers over virtual machines for microservices, and what is the trade-off?",
-          "a": "Containers start faster and pack more services onto each server because they share the host kernel instead of booting a guest OS. The trade-off is weaker kernel isolation than a hypervisor-backed VM. For example, running untrusted multi-tenant workloads often favors VMs or stronger sandboxing."
+          "meaning": "The core of the operating system."
         },
         {
-          "q": "Is a Docker container really a tiny virtual machine?",
-          "a": "No, a container is just a regular Linux process with isolation and resource limits applied to it. There is no guest operating system inside it. That distinction matters because container processes still show up in host process tables and rely on the host kernel."
+          "term": "Host",
+          "meaning": "The computer on which containers run."
+        }
+      ],
+      "code": "# Try PostgreSQL without installing it\ndocker run --rm -d --name db \\\n  -e POSTGRES_PASSWORD=test \\\n  -p 5432:5432 postgres:17\n\ndocker ps            # what is running?\ndocker logs db       # what does it say?\ndocker stop db       # gone, nothing left\n\n# Virtual machine\n#   hardware -> hypervisor -> a whole\n#   operating system -> app\n#\n# Container\n#   hardware -> one operating system\n#   -> app A | app B | app C",
+      "codeLang": "bash",
+      "interview": [
+        {
+          "q": "What is the difference between a container and a virtual machine?",
+          "a": "A virtual machine has its own operating system with its own kernel. A container is an isolated process that shares the kernel of the host. So it is lighter and faster, but less strongly separated."
+        },
+        {
+          "q": "Which problem do containers solve?",
+          "a": "An app behaves differently on different machines, because versions and libraries differ. The container brings its own environment along."
         }
       ],
       "tldr": "A **container** packs an app with what it needs, so it behaves the same on every machine. It is lighter than a virtual machine.",
-      "analogy": "A lunch box: the same meal wherever you open it."
+      "analogy": "A lunch box: the same meal wherever you open it.",
+      "commonMistakes": []
     },
     {
       "id": "docker-image-container-layer-1",
@@ -10133,42 +10134,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 2,
-      "title": "Image vs Container vs Layer: Templates, Instances, and Copy-on-Write",
-      "summary": "A baking recipe is not a cake, and a **container image** is not a running **container**. An image is a static, **read-only** template containing your application files, runtime, and setup instructions, while a container is a live, running instance created from that image.\n\nUnder the hood, an image is built from stacked **layers**. Each layer records a set of filesystem changes—such as adding a runtime or copying a JAR file—and multiple images can share identical lower layers to save disk space.\n\nWhen you run `docker run`, Docker pulls the image if needed, creates a thin **writable layer** on top of the read-only layers, sets up networking and isolation, and starts the container's main process. Using **copy-on-write**, if a running container edits an existing file from a lower layer, Docker copies that file into the top writable layer first so the original image stays untouched.",
+      "title": "Image and Container: Recipe and Dish",
+      "summary": "Two words that are often confused:\n\nAn **image** is the **recipe**, or better a finished, frozen package. It never changes.\nA **container** is a **running copy** of it. You can start ten containers from one image.\n\nAn image consists of **layers**, one on top of the other: first the operating system files, then Java, then your app. Many images can share the same lower layers. This saves space and time when downloading.\n\nA container gets its own thin layer on top, for **writing**. The image below stays untouched. If you delete the container, this layer is gone, **and everything written in it too**.",
       "bullets": [
-        "An **image** is a **read-only** template, whereas a **container** is an active instance with a writable top layer.",
-        "Stacked **layers** let different images reuse common base files instead of duplicating them on disk.",
-        "**Copy-on-write** keeps underlying image layers immutable while letting a container modify files in its own top layer.",
-        "Running `docker run` turns an image into a live container by adding a writable layer and starting its command."
+        "Data that must stay belongs in a **volume** or a database, not in the container.",
+        "`docker ps` shows running containers, `docker ps -a` also stopped ones, and `docker images` the images.",
+        "`docker stop` only stops a container. `docker rm` deletes it.",
+        "Never \"repair\" something inside a running container. Change the image and start a new one."
       ],
       "glossary": [
         {
           "term": "Image",
-          "meaning": "A read-only packaged snapshot of files and metadata used to start containers."
+          "meaning": "A finished package that never changes."
         },
         {
           "term": "Layer",
-          "meaning": "An immutable filesystem diff stacked with other layers to form an image."
+          "meaning": "One part of an image. Layers lie on top of each other."
         },
         {
           "term": "Copy-on-write",
-          "meaning": "Copying a file to a writable layer only when a container modifies it."
+          "meaning": "A file is copied to the upper layer only when it is changed."
         }
       ],
-      "code": "# Inspect image layers and start a container from an image\ndocker image history eclipse-temurin:21-jre\ndocker run --rm -d --name demo-app nginx:alpine\ndocker ps\ndocker stop demo-app",
+      "code": "docker pull nginx:1.29      # get the image\n\n# two containers from one image\ndocker run -d --name web1 nginx:1.29\ndocker run -d --name web2 nginx:1.29\n\n# write something into web1\ndocker exec web1 touch /tmp/note\ndocker exec web2 ls /tmp    # not there!\n\ndocker rm -f web1           # note is gone\n\n# The layers of an image\ndocker history nginx:1.29\n\n#  [ writable: web1 ] [ writable: web2 ]\n#  [ nginx            ] shared, fixed\n#  [ system files     ] shared, fixed",
       "codeLang": "bash",
       "interview": [
         {
-          "q": "What happens to files inside a container when you stop and remove that container?",
-          "a": "Any changes written to the container's top writable layer are deleted when the container is removed. The underlying read-only image remains unchanged so you can start a fresh container later. For data that must survive container restarts or deletion, you attach external storage."
+          "q": "What is the difference between an image and a container?",
+          "a": "An image is a fixed template made of layers. A container is a running instance with its own writable layer on top."
         },
         {
-          "q": "Why does Docker use copy-on-write instead of copying the entire image when starting a container?",
-          "a": "Copying gigabytes of image files for every container would be slow and waste disk space. Copy-on-write makes container startup nearly instant and only duplicates a file if a container actually writes to it. Large frequent writes inside that layer can still hurt performance."
+          "q": "What happens to files that an app writes into its container?",
+          "a": "They are in the writable layer. They survive a stop, but not the deletion of the container. For lasting data I use a volume."
         }
       ],
       "tldr": "An **image** is a fixed template built from **layers**. A **container** is a running copy with its own thin writable layer.",
-      "analogy": "A printed worksheet, and a clear sheet on top where you write."
+      "analogy": "A printed worksheet, and a clear sheet on top where you write.",
+      "commonMistakes": []
     },
     {
       "id": "docker-dockerfile-1",
@@ -10178,42 +10180,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 3,
-      "title": "Dockerfile Basics: Building Images Layer by Layer",
-      "summary": "A `Dockerfile` is a plain-text recipe that tells Docker how to assemble an image step by step. `FROM` sets the starting base image, `WORKDIR` sets the working directory for later steps, `COPY` brings files from your build context into the image, `RUN` executes shell commands during build time, and `EXPOSE` documents which port the app listens on.\n\nEach `FROM`, `RUN`, and `COPY` instruction generally creates a new **layer** and caches the result. When you rebuild later, Docker reuses cached layers until it hits an instruction whose inputs or command changed.\n\nA `.dockerignore` file works like `.gitignore` for the build context. Without it, `COPY . .` can accidentally copy huge `.git` folders, local build targets, or secret files into the image, slowing builds and bloating size. For a basic Java app, you set `WORKDIR /app`, copy your built JAR, expose `8080`, and start `java -jar`.",
+      "title": "Your First Dockerfile",
+      "summary": "A **Dockerfile** is a text file with the steps for building an image:\n\n**`FROM`**: what do we start with? For example an image with Java.\n**`WORKDIR`**: in which folder do we work?\n**`COPY`**: copy files from your computer into the image.\n**`RUN`**: run a command **while building**.\n**`ENTRYPOINT`**: what starts when the container starts?\n\nEach step creates a layer, and Docker **remembers** it. If nothing has changed, it skips the step next time. But as soon as one step changes, **all steps after it** run again.\n\nSo the order matters: **what rarely changes comes first**, and your code comes last.",
       "bullets": [
-        "`FROM` picks the base image, `WORKDIR` sets the active path, and `EXPOSE` documents the container port.",
-        "`COPY` moves files into the image while `RUN` executes build-time commands and creates a new **layer**.",
-        "Adding a `.dockerignore` file keeps heavy local folders and stray files out of the **build context**.",
-        "Ordering stable instructions before frequently changing code helps Docker reuse the **layer cache**."
+        "`EXPOSE 8080` is only a **note**. You open the port with `-p 8080:8080` when starting.",
+        "Create a **`.dockerignore`** file with `.git`, `target` and `.env`. Otherwise, large or secret files get into the image.",
+        "**Never** copy passwords into an image. They stay in a layer, even if you delete them later.",
+        "Always write a version: `eclipse-temurin:25-jre`, not `latest`."
       ],
       "glossary": [
         {
+          "term": "Dockerfile",
+          "meaning": "The building instructions for an image."
+        },
+        {
           "term": "Build context",
-          "meaning": "The set of files from your directory sent to the Docker builder."
+          "meaning": "The folder whose files Docker may use while building."
         },
         {
           "term": "Layer cache",
-          "meaning": "Saved results from earlier build steps reused when inputs have not changed."
-        },
-        {
-          "term": ".dockerignore",
-          "meaning": "Rule list excluding unwanted local files from the Docker build context."
+          "meaning": "Docker reuses steps that have not changed."
         }
       ],
-      "code": "# Basic Java Dockerfile and matching .dockerignore\nFROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY target/orders-service.jar app.jar\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-jar\", \"/app/app.jar\"]\n\n# Companion .dockerignore entries (keep in a separate .dockerignore file)\n# .git\n# target/*.jar !target/orders-service.jar\n# *.env",
+      "code": "# Dockerfile\nFROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY target/shop.jar app.jar\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n\n# Build and start it:\n#   docker build -t shop:1.0 .\n#   docker run -p 8080:8080 shop:1.0\n#\n#   -p 8080:8080\n#      ^    ^ port in the container\n#      port on your computer\n#\n# .dockerignore\n#   .git\n#   .env\n#   *.md",
       "codeLang": "dockerfile",
       "interview": [
         {
-          "q": "Does `EXPOSE 8080` in a Dockerfile publish port 8080 to the host machine automatically?",
-          "a": "No, `EXPOSE 8080` is documentation metadata for humans and tooling; it does not publish the port to the host. You still pass `-p 8080:8080` on `docker run` to expose it externally. It also helps clarify which port the container process expects traffic on."
+          "q": "In which order do you arrange the steps in a Dockerfile, and why?",
+          "a": "From rarely changed to often changed: base image, dependencies, then the code. Docker reuses all steps up to the first change, so builds stay fast."
         },
         {
-          "q": "Why should you add a `.dockerignore` file when using `COPY . .`?",
-          "a": "Without `.dockerignore`, Docker sends everything in the directory—including `.git` history, temporary logs, or local secrets—into the build context. That slows down builds, can bust your cache, and may bake unwanted files into image layers. Ignoring unnecessary files keeps builds fast and clean."
+          "q": "What does `EXPOSE` do?",
+          "a": "It documents which port the app uses. It does not open anything. The port is published with `-p` when the container starts."
         }
       ],
       "tldr": "A **Dockerfile** lists the steps to build an image. Put steps that rarely change first, so builds stay fast.",
-      "analogy": "A recipe where the slow base is made ahead and only the topping changes."
+      "analogy": "A recipe where the slow base is made ahead and only the topping changes.",
+      "commonMistakes": []
     },
     {
       "id": "docker-cmd-entrypoint-1",
@@ -10223,177 +10226,181 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 4,
-      "title": "CMD vs ENTRYPOINT: Default Commands, Arguments, and Forms",
-      "summary": "When a container starts, it needs a main command to run. `ENTRYPOINT` defines the fixed executable that the container runs, while `CMD` provides default arguments to that executable—or serves as the default command itself if `ENTRYPOINT` is not set.\n\nWhen both are defined, Docker appends `CMD` arguments onto `ENTRYPOINT`. Passing extra arguments at the end of `docker run` overrides `CMD` without replacing `ENTRYPOINT`, which lets you easily pass flags or subcommands.\n\nInstructions can use **exec form** (`[\"java\", \"-jar\", \"app.jar\"]`) or **shell form** (`java -jar app.jar`). Exec form runs the program directly without wrapping it in `/bin/sh -c`, whereas shell form starts a shell that expands shell variables but sits in front of your app. A common mistake is writing `ENTRYPOINT` in shell form and expecting extra `docker run` arguments to append cleanly.",
+      "title": "ENTRYPOINT and CMD",
+      "summary": "Both say what runs when a container starts. The difference:\n\n**`ENTRYPOINT`**: the **program** that always runs.\n**`CMD`**: the **default options**, which you can easily replace.\n\nTogether: `ENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]` and `CMD [\"--mode=prod\"]`. If you start it with `docker run shop --mode=test`, only the option changes. The program stays the same.\n\nThere are two ways of writing them, and this matters:\n\n**With brackets** `[\"java\", \"-jar\", \"app.jar\"]`: your program starts **directly**. Good.\n**Without brackets** `java -jar app.jar`: a shell starts first, and then your program. The shell often does not pass on the **stop signal**, and your app is killed instead of closing properly.",
       "bullets": [
-        "`ENTRYPOINT` sets the main program to run, while `CMD` supplies default arguments that `docker run` can override.",
-        "When combined, `CMD` arguments append to `ENTRYPOINT` so you can pass runtime flags cleanly.",
-        "**Exec form** starts the target process directly without `/bin/sh -c`, avoiding extra shell wrapper behavior.",
-        "Putting `CMD` before `ENTRYPOINT` in a Dockerfile still lets them combine, though keeping `ENTRYPOINT` first is clearer."
+        "Rule: `ENTRYPOINT` with **brackets**, `CMD` for the options.",
+        "`CMD` alone is fine if people should be able to run something completely different.",
+        "With brackets, `$VARIABLES` are not replaced, because no shell is involved.",
+        "To look inside an image: `docker run -it --entrypoint sh shop`."
       ],
       "glossary": [
         {
           "term": "ENTRYPOINT",
-          "meaning": "The main executable configured to run when a container starts."
+          "meaning": "The program that runs when the container starts."
         },
         {
           "term": "CMD",
-          "meaning": "Default arguments or fallback command used when starting a container."
+          "meaning": "Default options, or a default command, that you can replace."
         },
         {
           "term": "Exec form",
-          "meaning": "JSON array syntax that runs the binary directly without a shell wrapper."
+          "meaning": "Writing it with brackets, without a shell in between."
         }
       ],
-      "code": "# Combining ENTRYPOINT (executable) and CMD (default arguments)\nFROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY app.jar /app/app.jar\nENTRYPOINT [\"java\", \"-jar\", \"/app/app.jar\"]\nCMD [\"--spring.profiles.active=prod\"]\n\n# Override CMD at runtime without changing ENTRYPOINT:\n# docker run my-java-app --spring.profiles.active=staging",
+      "code": "FROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY shop.jar app.jar\n\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\nCMD [\"--spring.profiles.active=prod\"]\n\n# docker run shop\n#   -> java -jar app.jar\n#      --spring.profiles.active=prod\n#\n# docker run shop \\\n#     --spring.profiles.active=test\n#   -> java -jar app.jar\n#      --spring.profiles.active=test\n#\n# Not like this (no brackets):\n#   ENTRYPOINT java -jar app.jar\n#   -> process 1 is a shell, and your app\n#      may not hear \"please stop\"",
       "codeLang": "dockerfile",
       "interview": [
         {
-          "q": "How do `ENTRYPOINT` and `CMD` work together when you pass arguments to `docker run`?",
-          "a": "`ENTRYPOINT` sets the main executable and `CMD` provides default arguments appended to it. If you pass arguments at the end of `docker run`, they override `CMD` while keeping `ENTRYPOINT` intact. For example, a Java image can default to `--spring.profiles.active=prod` and override it for staging."
+          "q": "How do `ENTRYPOINT` and `CMD` work together?",
+          "a": "`ENTRYPOINT` is the fixed program, and `CMD` provides default arguments. What you add to `docker run` replaces `CMD` only."
         },
         {
-          "q": "Why do engineers prefer exec form over shell form for `ENTRYPOINT`?",
-          "a": "Exec form runs the process directly without spawning `/bin/sh -c` in between. Shell form wraps the command in a shell, which can intercept signals and prevent clean shutdown behavior. Exec form also makes argument handling predictable when callers pass flags."
+          "q": "Why should you use the form with brackets?",
+          "a": "The app is then the first process and receives the stop signal directly. With a shell in between, the signal may get lost, and the app is killed after ten seconds."
         }
       ],
       "tldr": "`ENTRYPOINT` is the program that always runs. `CMD` gives default arguments you can easily replace.",
-      "analogy": "A coffee machine always makes coffee. \"Medium, no sugar\" is only the default."
+      "analogy": "A coffee machine always makes coffee. \"Medium, no sugar\" is only the default.",
+      "commonMistakes": []
     },
     {
       "id": "docker-volumes-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 5,
-      "title": "Volumes vs Bind Mounts: Persisting Data and Handling Permissions",
-      "summary": "Because a container's writable layer is tied to its lifecycle, database files or uploaded assets stored inside it vanish when the container is recreated. Docker offers **volumes** and **bind mounts** for persistent storage, plus `tmpfs` mounts that live only in memory.\n\nA **named volume** is managed by Docker inside its storage area (such as `/var/lib/docker/volumes`), making it clean for databases and state across container replacements. A **bind mount** maps a specific host path—like `./src` during local development—directly into the container, giving instant two-way visibility with your editor.\n\nIn production, prefer named volumes over bind mounts so containers do not depend on exact host directory paths or stray host files. Watch out for **permission mismatches**: if a container runs as a non-root user (say UID `10001`) while a volume or host folder is owned by `root`, writes fail with permission denied unless ownership or group permissions match. Also remember that on macOS and Windows, bind mounts cross a VM filesystem bridge and can be slower than volumes.\n\nNamed volumes also support volume drivers for remote or cloud block storage, and Docker can populate an empty named volume from files already present in the image at that path on first mount. Bind mounts bypass image initialization at that path because the host directory immediately masks it.",
+      "title": "Volumes: Keeping Data",
+      "summary": "A container forgets everything when it is deleted. For a database, that would be a disaster. So data is stored **outside**. There are two main ways:\n\n**Volume:** Docker manages a storage place with a name. You do not care where it is. **Right for databases** and everything that must stay.\n\n**Bind mount:** you connect a **folder of your computer** with the container. If you change a file there, the container sees it at once. **Right for developing**, or for passing in a settings file.\n\nYou delete the container and start a new one with the same volume. All data is still there.",
       "bullets": [
-        "Use **named volumes** for persistent service data in production so containers stay independent of host paths.",
-        "Use **bind mounts** mainly for local development code sync or injecting specific config files from the host.",
-        "Choose a **tmpfs mount** for sensitive temporary data or scratch files that should stay in memory and vanish on stop.",
-        "Non-root container users hit permission errors if mounted directories belong to `root` without matching access."
+        "**\"Permission denied\"?** The user in the container may not write to the folder. Adjust the owner or the user ID.",
+        "Add `:ro` if the container should only read: `./config:/app/config:ro`.",
+        "`docker compose down -v` also deletes the **volumes**. Careful!",
+        "A volume is **not a backup**. Save the data regularly to another place."
       ],
       "glossary": [
         {
-          "term": "Named volume",
-          "meaning": "Docker-managed persistent storage decoupled from specific host directory paths."
+          "term": "Volume",
+          "meaning": "Storage managed by Docker that survives the container."
         },
         {
           "term": "Bind mount",
-          "meaning": "Mount linking a specific host filesystem path directly into a container."
+          "meaning": "A folder of your computer that the container can see."
         },
         {
-          "term": "tmpfs mount",
-          "meaning": "In-memory temporary mount that never writes data to disk."
+          "term": "tmpfs",
+          "meaning": "Storage in memory that disappears when the container stops."
         }
       ],
-      "code": "# Create a named volume for PostgreSQL and mount it\ndocker volume create pgdata\ndocker run -d --name postgres-db \\\n  -e POSTGRES_PASSWORD=secret \\\n  -v pgdata:/var/lib/postgresql/data \\\n  postgres:17\n\n# Local dev bind mount for live config or code inspection\ndocker run --rm -v \"$(pwd)/config:/app/config:ro\" alpine ls -la /app/config",
+      "code": "# A volume for a database\ndocker volume create dbdata\n\ndocker run -d --name db \\\n  -e POSTGRES_PASSWORD=test \\\n  -v dbdata:/var/lib/postgresql/data \\\n  postgres:17\n\ndocker rm -f db          # container gone\ndocker run -d --name db2 \\\n  -e POSTGRES_PASSWORD=test \\\n  -v dbdata:/var/lib/postgresql/data \\\n  postgres:17            # data still there\n\n# A folder from your computer (read-only)\ndocker run --rm \\\n  -v \"$(pwd)/config:/app/config:ro\" \\\n  shop:1.0",
       "codeLang": "bash",
       "interview": [
         {
-          "q": "When should you pick a named volume over a bind mount, and when would you avoid both?",
-          "a": "Pick a named volume for persistent data like database files because Docker manages it outside the container lifecycle and away from hardcoded host paths. Use a bind mount mostly for local development or mounting specific host configs. Avoid disk persistence altogether with a `tmpfs` mount for short-lived scratch data or secrets you never want on disk."
+          "q": "What is the difference between a volume and a bind mount?",
+          "a": "A volume is managed by Docker and independent of folders on the host. It is good for data that must stay. A bind mount shows a certain folder of the host, which is practical for development."
         },
         {
-          "q": "Why does a non-root container sometimes fail to write to a newly mounted volume or host folder?",
-          "a": "New volumes and host folders are often owned by `root`, so a process running as a non-root UID cannot write to them. You fix this by creating the directory with proper ownership, setting group permissions, or running the container with a matching user ID."
+          "q": "Why can a container not write to a mounted folder?",
+          "a": "Usually its user has no permission there, for example because the folder belongs to root and the container runs as a normal user."
         }
       ],
       "tldr": "Data inside a container is lost when it is removed. **Volumes** keep it, and **bind mounts** link to a folder on your machine.",
-      "analogy": "Save to a USB stick, not to a computer that is wiped every night."
+      "analogy": "Save to a USB stick, not to a computer that is wiped every night.",
+      "commonMistakes": []
     },
     {
       "id": "docker-networking-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 6,
-      "title": "Docker Networking: Bridge Networks, DNS, and the Localhost Trap",
-      "summary": "Docker isolates each container's network stack so ports do not collide by default. On a **user-defined bridge network**, containers get private IPs on a virtual subnet and can reach each other by **container name** using Docker's embedded DNS server.\n\nBy contrast, the default `bridge` network does not resolve container names automatically, so user-defined networks are strongly preferred for multi-container apps. `host` networking removes network isolation on Linux so the container shares the host's network namespace directly, while `none` disables networking completely.\n\nTo let external or host traffic reach a container port, you **publish** ports with `-p hostPort:containerPort`. A classic trap for newcomers is configuring `SPRING_DATASOURCE_URL` with `localhost:5432` inside an app container: inside a container, `localhost` refers to that **same container**, not the host machine or a sibling database container. On a shared user-defined network, use the sibling container's service or container name instead, such as `postgres:5432`.\n\nOn a user-defined bridge network, Docker runs an internal DNS server at `127.0.0.11` inside each container's resolver configuration. When one container queries `db`, Docker translates the container or network alias name to that container's IP on the shared network, even if its IP changes across restarts.",
+      "title": "Containers Talking to Each Other",
+      "summary": "Your app runs in one container and the database in another. The app tries `localhost:5432` and fails. Why?\n\n**In a container, `localhost` means the container itself.** Not your computer, and not the neighbour.\n\nThe solution: put both into the same **network**. Then they find each other **by name**. If the database container is called `db`, the address is `db:5432`.\n\nTo reach a container from your **computer**, you open a port with `-p`: `-p 8080:80` means \"port 8080 on my computer leads to port 80 in the container\".",
       "bullets": [
-        "Create a **user-defined bridge** network so containers on it can discover each other by name via DNS.",
-        "Use **port publishing** (`-p 8080:8080`) to expose a container port to the host machine.",
-        "Inside a container, `localhost` points to that container itself, not the host or another container.",
-        "Skip `host` network mode for routine services because it weakens isolation and risks port conflicts on the host."
+        "**Between containers:** name and **inner** port (`db:5432`). You do not need `-p` for that.",
+        "**From your computer:** `localhost` and the **outer** port.",
+        "Names work only in a network **you created**, not in Docker's default one. Docker Compose creates one for you.",
+        "From the container to a program on your computer: `host.docker.internal`."
       ],
       "glossary": [
         {
-          "term": "User-defined bridge",
-          "meaning": "Isolated virtual network supporting automatic DNS resolution by container name."
+          "term": "Bridge network",
+          "meaning": "A private network for containers on one computer."
         },
         {
-          "term": "Port publishing",
-          "meaning": "Mapping a host port to a container port so external traffic can enter."
+          "term": "Publish a port",
+          "meaning": "Connecting a port of the computer with a container."
         },
         {
-          "term": "Host network mode",
-          "meaning": "Network mode sharing the host network stack directly with the container."
+          "term": "DNS",
+          "meaning": "Translates names such as `db` into addresses."
         }
       ],
-      "code": "# Create a user-defined bridge network so containers resolve by name\ndocker network create app-net\n\ndocker run -d --name db --network app-net -e POSTGRES_PASSWORD=pass postgres:17\ndocker run -d --name api --network app-net -p 8080:8080 \\\n  -e DB_HOST=db my-api:latest\n\n# Verify DNS resolution from inside the api container\ndocker exec api getent hosts db",
+      "code": "docker network create shop-net\n\ndocker run -d --name db \\\n  --network shop-net \\\n  -e POSTGRES_PASSWORD=test postgres:17\n\ndocker run -d --name app \\\n  --network shop-net \\\n  -p 8080:8080 \\\n  -e DB_URL=jdbc:postgresql://db:5432/postgres \\\n  shop:1.0\n#                              ^^ the name!\n\n# From your browser: localhost:8080\n# From app to db:    db:5432\n# Wrong in app:      localhost:5432\n\n# Test it from inside\ndocker exec app getent hosts db",
       "codeLang": "bash",
       "interview": [
         {
-          "q": "A Java service in Docker fails to connect to Postgres using `jdbc:postgresql://localhost:5432/app`. Why, and how do you fix it?",
-          "a": "Inside a container, `localhost` resolves to the app container's own loopback interface, not the host or the Postgres container. Put both containers on a user-defined bridge network or Compose network and connect to the database container's name, such as `db:5432`. Only use host-gateway addressing if Postgres is intentionally running outside Docker on the host."
+          "q": "Your app in a container cannot reach the database at `localhost`. Why?",
+          "a": "`localhost` is the app's own container. Both must be in the same user-defined network, and the app uses the name of the database container."
         },
         {
-          "q": "Why is a user-defined bridge network usually better than Docker's default `bridge` network?",
-          "a": "A user-defined bridge gives you automatic name-based DNS resolution between containers and cleaner isolation between apps. The default `bridge` network lacks built-in name resolution and makes it easier for unrelated containers to sit in the same default pool. It is cleaner and safer for multi-container setups."
+          "q": "When do you need `-p`?",
+          "a": "Only if something outside Docker needs access, such as my browser. Containers in the same network reach each other without it."
         }
       ],
       "tldr": "Containers on the same network reach each other **by name**. Inside a container, `localhost` means that container only.",
-      "analogy": "Saying \"my room\" means a different place for each hotel guest."
+      "analogy": "Saying \"my room\" means a different place for each hotel guest.",
+      "commonMistakes": []
     },
     {
       "id": "docker-compose-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "level": "Intermediate",
-      "difficulty": "Intermediate",
+      "level": "Beginner",
+      "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 7,
-      "title": "Docker Compose: Multi-Container Stacks, Health Checks, and Local Dev",
-      "summary": "Typing long `docker run` flags for several services quickly becomes error-prone. **Docker Compose** lets you declare a multi-container stack—such as a backend API, PostgreSQL, and Redis—in a single `compose.yaml` file and start or tear it down with one command.\n\nIn Compose, **services** define each container build or image, **networks** connect them so they reach each other by service name, and **volumes** persist state across restarts. A common pitfall is assuming `depends_on` means 'wait until the database is ready to accept queries': by default, `depends_on` only waits until the dependency container starts.\n\nPairing `healthcheck` with `condition: service_healthy` tells Compose to wait until the database actually passes its readiness probe before starting dependent services. For local development, Compose shines because a teammate can run `docker compose up` and get a matching database, cache, and API setup in minutes—though production orchestration usually uses Kubernetes or managed container platforms.\n\nCompose automatically creates a default network for the project so services resolve each other by service name (`db` in the example above). Note that `depends_on` controls startup ordering, not runtime resilience—your application should still retry transient connection failures if a database restarts later.",
+      "title": "Docker Compose: Everything with One Command",
+      "summary": "An app, a database, a cache: three long `docker run` commands, always in the right order. Nobody wants to type that every day.\n\nWith **Docker Compose**, you write everything into **one file**, `compose.yaml`. Then `docker compose up` starts it all, and `docker compose down` cleans up. A new colleague can start working in five minutes.\n\nCompose also creates a network. The services find each other by the name in the file, such as `db`.\n\n**One trap:** `depends_on` only waits until the database container has **started**, not until it is **ready**. So add a **health check**.",
       "bullets": [
-        "Compose groups **services**, **networks**, and **volumes** in one YAML file for repeatable local stacks.",
-        "`depends_on` alone only waits for container start, not internal service readiness like database initialization.",
-        "Combine a `healthcheck` with `condition: service_healthy` so apps wait until dependencies are ready.",
-        "Use Compose for local development and simple single-host setups rather than multi-node production clusters."
+        "Compose is made for **one** computer: development, tests, small servers. For many machines, there is Kubernetes.",
+        "Your app should still **try again** if the database is not there for a moment.",
+        "Put passwords into a `.env` file, and do not put this file into Git.",
+        "`docker compose logs -f app` shows the logs, and `docker compose up --build` builds again."
       ],
       "glossary": [
         {
+          "term": "Compose",
+          "meaning": "A tool that starts several containers from one file."
+        },
+        {
           "term": "Service",
-          "meaning": "A container definition in a Compose file specifying image, ports, env, and mounts."
+          "meaning": "One entry in the file, such as `db` or `app`."
         },
         {
-          "term": "Healthcheck",
-          "meaning": "A periodic command probing whether a container process is truly ready."
-        },
-        {
-          "term": "depends_on",
-          "meaning": "Compose setting controlling service startup order and readiness conditions."
+          "term": "Health check",
+          "meaning": "A command that finds out whether a service is ready."
         }
       ],
-      "code": "# Local dev stack with API and PostgreSQL using a readiness check\nservices:\n  db:\n    image: postgres:17\n    environment:\n      POSTGRES_DB: orders\n      POSTGRES_PASSWORD: dev\n    volumes:\n      - pg_data:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres -d orders\"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n  api:\n    build: .\n    ports:\n      - \"8080:8080\"\n    environment:\n      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/orders\n    depends_on:\n      db:\n        condition: service_healthy\nvolumes:\n  pg_data:",
+      "code": "# compose.yaml\nservices:\n  db:\n    image: postgres:17\n    environment:\n      POSTGRES_PASSWORD: test\n    volumes:\n      - dbdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\",\n             \"pg_isready -U postgres\"]\n      interval: 3s\n      retries: 10\n\n  app:\n    build: .\n    ports: [\"8080:8080\"]\n    environment:\n      DB_URL: jdbc:postgresql://db:5432/postgres\n      DB_PASSWORD: test\n    depends_on:\n      db:\n        condition: service_healthy  # ready!\n\nvolumes:\n  dbdata:",
       "codeLang": "yaml",
       "interview": [
         {
-          "q": "Why isn't `depends_on: [db]` enough when starting an API container against PostgreSQL in Compose?",
-          "a": "By default, `depends_on` waits only until the `db` container process starts, not until PostgreSQL finishes initializing and accepts connections. Your API can crash on startup if it connects too early. Adding a `healthcheck` on `db` with `condition: service_healthy` makes Compose wait until Postgres is ready."
+          "q": "Why is `depends_on` alone not enough?",
+          "a": "It waits only until the container has started. The database may need several more seconds. With a health check and `condition: service_healthy`, Compose waits until it is ready."
         },
         {
-          "q": "Where does Docker Compose fit best in a backend team's workflow?",
-          "a": "It fits local development best because developers can spin up databases, queues, and APIs consistently with one command. It can also work for small single-server deployments. For multi-node scaling, rolling updates, and self-healing across machines, teams usually move to Kubernetes or a cloud container service."
+          "q": "Where do you use Docker Compose?",
+          "a": "Mainly for local development and tests, so that everyone has the same environment. For production on several machines, I would use Kubernetes or a cloud service."
         }
       ],
       "tldr": "**Compose** starts several containers from one file. Use **health checks**, because \"started\" does not mean \"ready\".",
-      "analogy": "One switch turns on the oven, lights and radio, but the oven still needs to heat up."
+      "analogy": "One switch turns on the oven, lights and radio, but the oven still needs to heat up.",
+      "commonMistakes": []
     },
     {
       "id": "docker-multistage-1",
@@ -10403,42 +10410,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 8,
-      "title": "Multi-Stage Builds: Leaner, Safer Runtime Images",
-      "summary": "Building a Java application requires Maven or Gradle and a full JDK, but running the packaged JAR in production only needs a **JRE**. Shipping compilers, build tools, and source code inside a production image wastes bandwidth, slows pulls, and expands the **attack surface** with extra packages that could contain vulnerabilities.\n\n**Multi-stage builds** solve this by using multiple `FROM` stages in one `Dockerfile`. You compile and package the artifact in an early build stage, then use `COPY --from=build` in a later stage to copy only the finished artifact into a minimal runtime image.\n\nFor Java, you can build with a JDK image and copy the JAR into a **slim** or **distroless** runtime image that omits shells and package managers. Slim images keep a minimal OS base for light debugging, while distroless images strip almost everything except the runtime and dependencies—great for security, though harder to inspect interactively without debug tools.\n\nBecause `COPY --from=...` pulls only the selected files from an earlier stage, intermediate build layers and cached Maven dependencies in the builder stage do not become part of the final image's layers. That keeps registry pushes fast and reduces scanner noise from unused build packages.",
+      "title": "Multi-Stage Builds: Small and Clean Images",
+      "summary": "To **build** a Java app, you need Maven, a full JDK and the source code. To **run** it, you need only Java and the finished JAR. Why carry the whole workshop around?\n\nA **multi-stage build** has two parts in one Dockerfile:\n\n**Stage 1:** build the app with all the tools.\n**Stage 2:** start with a small, clean image and copy only the **result** into it.\n\nEverything from stage 1 is thrown away. The image is often less than half the size. It downloads faster, and an attacker finds fewer tools.",
       "bullets": [
-        "**Multi-stage builds** separate compile-time tooling from the runtime image, keeping final images small and clean.",
-        "Copying only the built JAR with `COPY --from=builder` excludes source files and build caches from production.",
-        "**Slim** images keep a small base OS with basic utilities, while **distroless** images cut shells to shrink the **attack surface**.",
-        "Distroless images improve runtime security, but troubleshooting inside them is harder because no shell is included."
+        "Copy `pom.xml` first and load the libraries, and only then copy the code. Then the libraries are not downloaded at every change.",
+        "**`-jre`** instead of `-jdk` for the second stage.",
+        "**Distroless** images do not even contain a shell. Very safe, but harder to look into.",
+        "**Alpine** is small but uses a different C library. Some Java libraries have problems with it, so test well."
       ],
       "glossary": [
         {
-          "term": "Multi-stage build",
-          "meaning": "A Dockerfile using multiple stages so build tools stay out of the final image."
+          "term": "Stage",
+          "meaning": "One part of a Dockerfile that begins with `FROM`."
         },
         {
-          "term": "Distroless image",
-          "meaning": "Minimal image containing only the app and runtime without a shell or package manager."
+          "term": "Distroless",
+          "meaning": "An image without a shell and other tools."
         },
         {
           "term": "Attack surface",
-          "meaning": "All software and entry points in an image that attackers could exploit."
+          "meaning": "Everything in an image that an attacker could use."
         }
       ],
-      "code": "# Multi-stage build: compile with Maven + JDK, run on a smaller JRE image\nFROM maven:3.9-eclipse-temurin-21 AS builder\nWORKDIR /workspace\nCOPY pom.xml .\nRUN mvn -B dependency:go-offline\nCOPY src ./src\nRUN mvn -B package -DskipTests\n\nFROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY --from=builder /workspace/target/*.jar /app/service.jar\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-jar\", \"/app/service.jar\"]",
+      "code": "# --- Stage 1: build ---\nFROM maven:3.9-eclipse-temurin-25 AS build\nWORKDIR /src\nCOPY pom.xml .\nRUN mvn -B dependency:go-offline\nCOPY src ./src\nRUN mvn -B package -DskipTests\n\n# --- Stage 2: run ---\nFROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY --from=build /src/target/*.jar app.jar\nUSER 10001\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n\n# In the final image:\n#   Java, app.jar\n# Not in it:\n#   Maven, the source code, the JDK,\n#   the downloaded build tools",
       "codeLang": "dockerfile",
       "interview": [
         {
-          "q": "Why use a multi-stage build for a Java service instead of installing Maven inside the runtime image?",
-          "a": "Maven and JDK build tools bloat image size, slow down container pulls, and add extra packages that can trigger security vulnerabilities. A multi-stage build compiles the JAR in one stage and copies only the artifact into a slim or distroless JRE stage. The trade-off is slightly more Dockerfile structure."
+          "q": "What is the advantage of a multi-stage build?",
+          "a": "Build tools and source code stay out of the final image. It is smaller, loads faster and offers less to attackers."
         },
         {
-          "q": "What is a practical downside of using a distroless base image in production?",
-          "a": "Distroless images usually lack a shell like `sh` or `bash` and debugging utilities, so you cannot easily `docker exec` a shell inside to poke around. You have to rely more on logs, metrics, health endpoints, or debug image variants. The security payoff is often worth it for stateless services."
+          "q": "What is the drawback of a distroless image?",
+          "a": "There is no shell, so `docker exec ... sh` does not work. For debugging, you need logs or a separate debug container."
         }
       ],
       "tldr": "Build the app in one stage and copy only the result into a **clean, small image**.",
-      "analogy": "Cook in a messy kitchen, but carry only the finished plate to the table."
+      "analogy": "Cook in a messy kitchen, but carry only the finished plate to the table.",
+      "commonMistakes": []
     },
     {
       "id": "docker-registries-tagging-1",
@@ -10448,42 +10456,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "Medium",
       "order": 9,
-      "title": "Registries and Tagging: Why 'latest' Is Risky and How Digests Help",
-      "summary": "A **container registry**—such as Docker Hub, Amazon ECR, or a private registry—stores and distributes images across teams and servers. Pushing uploads your image layers to a repository, while pulling downloads missing layers to a host or cluster.\n\nA **tag** (like `1.4.2` or `latest`) is a human-readable pointer to an image manifest, and tags are **mutable**: the same tag can be overwritten to point to a different build later. That makes `latest` dangerous in deployments because two nodes or two runs can pull different code under the same name, hiding rollbacks and breaking reproducibility.\n\nA **digest** (such as a `sha256` hash) uniquely identifies the exact immutable manifest content. A solid strategy tags builds with immutable identifiers like Git SHA or release versions in CI, and pins production deployments by immutable version or digest so you always know what is running.\n\nMulti-architecture images use an image index (manifest list) that maps architecture and OS pairs—like `linux/amd64` and `linux/arm64`—to architecture-specific manifests and digests. Pulling by digest or platform ensures an `arm64` cloud node does not accidentally get an incompatible image.",
+      "title": "Tags: Why \"latest\" Is Dangerous",
+      "summary": "A **registry** is a warehouse for images, such as Docker Hub or Amazon ECR. You upload images (**push**), and servers download them (**pull**).\n\nEach image has a **tag**, such as `shop:1.4.2`. A tag is only a **label**. You can take it off and stick it on another image. `latest` is such a label, and not \"the newest\" by magic.\n\nIf you use `latest` in production, then nobody knows **what is really running**. Two servers may have different versions. And how do you go back to the one before?\n\nSo: a **unique tag** for each build, for example with the Git commit. If you want to be completely sure, use the **digest**, a fingerprint of the content. It never changes.",
       "bullets": [
-        "A **registry** hosts repositories of images so CI, staging, and production servers can push and pull artifacts.",
-        "Tags are mutable labels, so `latest` can change silently and make deployments hard to audit or roll back.",
-        "A **digest** pins the exact content hash of an image manifest, guaranteeing bit-for-bit reproducibility.",
-        "Tagging builds with commit SHAs or semantic versions prevents accidental drift across environments."
+        "Never overwrite a tag you have used. Many registries can **forbid** it (immutable tags).",
+        "Use the **same image** in testing and in production. Do not build it again.",
+        "Mac with an M chip, but the server is Intel? Build for both: `--platform linux/amd64,linux/arm64`.",
+        "Delete old images automatically, or the registry becomes expensive."
       ],
       "glossary": [
         {
           "term": "Registry",
-          "meaning": "Service storing and serving container image repositories over the network."
+          "meaning": "A warehouse for images."
         },
         {
           "term": "Tag",
-          "meaning": "Mutable label pointing to an image manifest in a repository."
+          "meaning": "A label for an image that can be moved."
         },
         {
           "term": "Digest",
-          "meaning": "Content-addressed hash uniquely identifying an exact image manifest."
+          "meaning": "A fingerprint of an image. It always means the same content."
         }
       ],
-      "code": "# Tagging with an immutable version/SHA and inspecting the manifest digest\ndocker build -t 123456789012.dkr.ecr.ap-south-1.amazonaws.com/billing-api:v1.2.0-a1b2c3d .\ndocker push 123456789012.dkr.ecr.ap-south-1.amazonaws.com/billing-api:v1.2.0-a1b2c3d\n\n# Pull by exact immutable digest for strict reproducibility\ndocker pull 123456789012.dkr.ecr.ap-south-1.amazonaws.com/billing-api@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a82",
+      "code": "# A unique tag: version + commit\nTAG=1.4.2-$(git rev-parse --short HEAD)\n\ndocker build -t registry.example.com/shop:$TAG .\ndocker push registry.example.com/shop:$TAG\n#   shop:1.4.2-a1b2c3d\n\n# Not in production:\n#   image: shop:latest\n\n# Good:\n#   image: shop:1.4.2-a1b2c3d\n\n# Surest: the fingerprint of the content\n#   image: shop@sha256:9f86d081884c...\n\n# Which fingerprint does it have?\ndocker buildx imagetools inspect \\\n  registry.example.com/shop:$TAG",
       "codeLang": "bash",
       "interview": [
         {
-          "q": "Why is using the `latest` tag in production deployments considered risky?",
-          "a": "Because tags are mutable—`latest` just points to whichever build was pushed last with that label. If a bad build gets pushed or two nodes pull at different times, you can get inconsistent versions and messy rollbacks. Tagging with immutable versions or Git SHAs and pinning digests is much safer."
+          "q": "Why should you not use `latest` in production?",
+          "a": "The tag can point to another image at any time. You do not know which version is running, servers can differ, and going back is difficult."
         },
         {
-          "q": "What is the difference between an image tag and an image digest?",
-          "a": "A tag is a mutable name like `v2.1.0` or `latest` that can be reassigned to another image. A digest is a cryptographic hash of the manifest itself, so it always refers to that exact image content. Teams often use tags for readability and digests when strict immutability matters."
+          "q": "What is the difference between a tag and a digest?",
+          "a": "A tag is a movable name. A digest is calculated from the content, so it always refers to exactly this image."
         }
       ],
       "tldr": "A **registry** stores images. Tags such as `latest` can move, while a **digest** always means the exact same image.",
-      "analogy": "\"Today's special\" changes daily. A dish photographed and numbered does not."
+      "analogy": "\"Today's special\" changes daily. A dish photographed and numbered does not.",
+      "commonMistakes": []
     },
     {
       "id": "docker-java-containers-1",
@@ -10493,87 +10502,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 10,
-      "title": "Java in Containers: Heap Sizing, CPU Limits, and Layered JARs",
-      "summary": "Modern JVMs are **container-aware** and read cgroup memory and CPU limits instead of assuming the host machine's full resources. Still, setting the Java heap too close to the container's memory limit is a classic production mistake: a container also needs memory for non-heap JVM regions like **metaspace**, thread stacks, code cache, direct byte buffers, and native libraries.\n\nIf the heap takes 90% of a `1 GiB` container limit, a small spike in native or off-heap memory can push the container over `1 GiB`, triggering a Linux **OOM kill** (`exit code 137`). Use `-XX:MaxRAMPercentage` (for example `65.0` to `75.0`, tested under real load) rather than hardcoding a large fixed `-Xmx`.\n\nFor CPU, default thread pools sized by available processors can over-thread when CPU quotas are tight, causing context switching. Packaging Spring Boot or Java apps as **layered JARs**—or using tools like **Jib** to build images without a local Docker daemon—separates dependencies from application code for faster rebuilds.\n\nIf a container has a `500m` CPU quota, the JVM may see fractional or rounded processor counts depending on runtime and version, while some libraries read `/proc/cpuinfo` and still spin up many threads. Always benchmark under realistic CPU limits and explicitly cap thread pools where needed.",
+      "title": "Java in Containers: Memory Done Right",
+      "summary": "Your container may use 1 GB. You give Java `-Xmx1g`, and it is killed again and again: exit code **137**. Why?\n\n`-Xmx` limits only the **heap**, where your objects live. Java needs more on top: for threads, for class information, for the garbage collector and for buffers. Together, that is more than 1 GB, and the system stops the container.\n\nThe simple rule: give the heap about **75%** of the container's memory. Best as a percentage, so it adapts by itself: `-XX:MaxRAMPercentage=75`.\n\nIf you say nothing, Java takes only **25%**. Then you pay for memory you do not use.",
       "bullets": [
-        "Size the heap with `-XX:MaxRAMPercentage` below 100% so metaspace, thread stacks, and off-heap memory have room.",
-        "Exceeding the container memory limit triggers a kernel **OOM kill**, often showing exit code `137`.",
-        "Tune worker and thread pools carefully when a container has a fractional CPU limit to avoid contention.",
-        "Using **layered JARs** or **Jib** keeps third-party libraries cached while rebuilding only changed app classes."
+        "With small containers (512 MB or less), 75% may be too much. Measure, and rather take 60–65%.",
+        "With **less than 2 CPUs** or less than about 2 GB, Java chooses the simplest garbage collector. Set the one you want, for example `-XX:+UseG1GC`.",
+        "**Layers for Spring Boot:** libraries in one layer, your code in another. Then only a few KB change with each build.",
+        "**Jib** builds Java images from Maven or Gradle, without a Dockerfile."
       ],
       "glossary": [
         {
+          "term": "Heap",
+          "meaning": "The memory for Java objects."
+        },
+        {
+          "term": "Exit code 137",
+          "meaning": "The container was killed, usually because of too much memory."
+        },
+        {
           "term": "MaxRAMPercentage",
-          "meaning": "JVM flag capping maximum heap size as a percentage of container memory."
-        },
-        {
-          "term": "OOM kill",
-          "meaning": "Kernel termination of a process when its cgroup exceeds its memory limit."
-        },
-        {
-          "term": "Layered JAR",
-          "meaning": "Packaged Java archive split into separate dependency and app code layers."
+          "meaning": "The share of the container's memory that the heap may use."
         }
       ],
-      "code": "# Run a JVM service with container-aware heap sizing and GC logging\njava \\\n  -XX:+UseG1GC \\\n  -XX:MaxRAMPercentage=70.0 \\\n  -XX:InitialRAMPercentage=50.0 \\\n  -XX:+ExitOnOutOfMemoryError \\\n  -jar /app/orders-service.jar\n\n# Extract Spring Boot layers so dependencies stay in an earlier layer\njava -Djarmode=layertools -jar /app/orders-service.jar extract",
-      "codeLang": "text",
+      "code": "# Split the Spring Boot JAR into layers\nFROM eclipse-temurin:25-jre AS split\nWORKDIR /x\nCOPY target/shop.jar app.jar\nRUN java -Djarmode=tools -jar app.jar \\\n    extract --layers --destination out\n\nFROM eclipse-temurin:25-jre\nWORKDIR /app\n# rarely changes -> first\nCOPY --from=split /x/out/dependencies/ ./\nCOPY --from=split /x/out/spring-boot-loader/ ./\nCOPY --from=split /x/out/snapshot-dependencies/ ./\n# changes every time -> last\nCOPY --from=split /x/out/application/ ./\nENV JAVA_TOOL_OPTIONS=\"\\\n -XX:MaxRAMPercentage=75 \\\n -XX:+ExitOnOutOfMemoryError\"\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]",
+      "codeLang": "dockerfile",
       "interview": [
         {
-          "q": "Why shouldn't you set `-XX:MaxRAMPercentage=95` or set `-Xmx` equal to the container's memory limit?",
-          "a": "The container memory limit applies to the entire cgroup, not just the Java heap. Metaspace, thread stacks, JIT code cache, and native or off-heap buffers also consume memory inside that limit. If total usage crosses the cap, the kernel OOM-kills the container."
+          "q": "Why must the heap be smaller than the container's limit?",
+          "a": "The JVM needs memory outside the heap as well, for threads, metaspace, compiled code and buffers. If everything together exceeds the limit, the container is killed."
         },
         {
-          "q": "How do layered JARs or Jib improve Java container workflows?",
-          "a": "Dependencies change far less often than application code, so separating them into their own image layer lets Docker reuse cached dependency layers on most builds. Only the thin app layer changes, making builds and pushes faster. Jib can also build container images directly from Maven or Gradle without a local daemon."
+          "q": "How do you make Java images build and load faster?",
+          "a": "I put the libraries into their own layer before the code. They rarely change, so only a small layer has to be built and transferred."
         }
       ],
       "tldr": "Set the Java heap **below** the container's memory limit, because Java also uses memory outside the heap.",
-      "analogy": "Pack a suitcase below the weight limit, since the case itself weighs something."
-    },
-    {
-      "id": "docker-namespaces-cgroups-1",
-      "category": "Cloud & DevOps",
-      "topic": "Docker",
-      "level": "Advanced",
-      "difficulty": "Advanced",
-      "interviewFrequency": "High",
-      "order": 11,
-      "title": "Namespaces and cgroups: Linux Isolation Without a Hypervisor",
-      "summary": "A Linux container is not a separate kernel; it is a set of kernel **namespaces** combined with **control groups** (`cgroups`). **Namespaces** control what a process can *see*, giving each container its own isolated view of resources: `pid` isolates process IDs so a process can be PID 1 inside the container, `net` isolates network interfaces and routing tables, `mnt` isolates mount points, and `user` maps container UIDs to host UIDs.\n\nWhile namespaces provide isolation, **cgroups** control how much a process can *use*, enforcing limits on CPU time, memory, and I/O. In **cgroups v2**, resource limits and telemetry live under `/sys/fs/cgroup`, and you can inspect active namespaces on a host using `lsns`.\n\nIn production, misconfiguring cgroups or namespaces creates subtle failures. Setting a tight `memory.max` without accounting for page cache and JVM overhead leads to OOM kills, while tight CPU bandwidth quotas can cause tail-latency spikes (`p99`) even when average CPU usage looks low due to CFS quota throttling.\n\nUnder cgroups v2, `cpu.stat` exposes `nr_throttled` and `throttled_usec`, which reveal when a container hit its CPU quota within a period (`cpu.max`) and had to wait until the next period. High `nr_throttled` alongside elevated `p99` latency is a classic symptom of overly aggressive CPU limits on bursty backend services.",
-      "bullets": [
-        "**Namespaces** isolate visibility—such as `pid`, `net`, `mnt`, and `user`—so containers appear to have private environments.",
-        "**cgroups v2** enforces hard resource caps and tracks usage via `/sys/fs/cgroup` rather than creating virtual hardware.",
-        "Inspect active namespaces with `lsns` and check live cgroup limit and throttle counters under `/sys/fs/cgroup`.",
-        "Tight CPU quotas can raise `p99` latency through **CFS throttling** even when average host CPU looks idle."
-      ],
-      "glossary": [
-        {
-          "term": "Namespace",
-          "meaning": "Linux kernel feature isolating a process group's view of a resource."
-        },
-        {
-          "term": "cgroups v2",
-          "meaning": "Linux kernel mechanism enforcing resource limits and accounting across processes."
-        },
-        {
-          "term": "CFS throttling",
-          "meaning": "CPU quota delay when a cgroup exhausts its allocated period budget."
-        }
-      ],
-      "code": "# Inspect active Linux namespaces and cgroups v2 metrics on the host\nlsns -t pid,net,mnt,user\n\n# Example cgroups v2 inspection path for a container scope or slice\n# Replace <cgroup-path> with the target cgroup directory under /sys/fs/cgroup\nls -la /sys/fs/cgroup/<cgroup-path>\ncat /sys/fs/cgroup/<cgroup-path>/memory.current /sys/fs/cgroup/<cgroup-path>/memory.max\ncat /sys/fs/cgroup/<cgroup-path>/cpu.stat",
-      "codeLang": "text",
-      "interview": [
-        {
-          "q": "How do namespaces and cgroups differ in how they build a Linux container?",
-          "a": "Namespaces isolate what a process sees—such as its own PID tree, network stack, filesystem mounts, or user ID mapping—while cgroups limit and account for how much CPU, memory, and I/O it consumes. Both work together on one host kernel without a hypervisor. Missing either piece leaves gaps in isolation or resource protection."
-        },
-        {
-          "q": "A service has low average CPU usage, yet its `p99` latency spikes whenever traffic bursts. What cgroup behavior could cause this?",
-          "a": "If the container has a strict CPU quota in cgroups, short bursts of parallel work can exhaust the quota window and trigger CFS throttling. While throttled, runnable threads wait even if the host has spare CPU capacity elsewhere. Checking `cpu.stat` throttle counters and raising the CPU limit or tuning concurrency usually resolves it."
-        }
-      ],
-      "tldr": "**Namespaces** limit what a process can see. **cgroups** limit how much CPU and memory it can use.",
-      "analogy": "Walls between flats, and a separate meter for each one."
+      "analogy": "Pack a suitcase below the weight limit, since the case itself weighs something.",
+      "commonMistakes": []
     },
     {
       "id": "docker-pid1-signals-1",
@@ -10582,43 +10547,90 @@
       "level": "Advanced",
       "difficulty": "Advanced",
       "interviewFrequency": "Medium",
-      "order": 12,
-      "title": "PID 1 and Signals: Graceful Shutdown, Zombies, and Init Processes",
-      "summary": "Inside a PID namespace, the main container process runs as **PID 1**. On Linux, PID 1 has two special responsibilities that ordinary application processes rarely expect: forwarding termination signals cleanly and **reaping zombie processes** when child processes exit.\n\nWhen you run `docker stop`, Docker sends `SIGTERM` to PID 1, waits a grace period (10 seconds by default), and then sends `SIGKILL` if the process is still running. If your app runs under a shell-form `ENTRYPOINT` like `java -jar app.jar`, `/bin/sh` becomes PID 1 and may not forward `SIGTERM` to Java—causing shutdown hooks to be skipped and forcing a abrupt `SIGKILL` after timeout.\n\nFurthermore, if a child process exits and its parent does not call `wait`, the child becomes a **zombie** holding a PID table entry. Using an **init process**—such as `docker run --init` or `tini`—runs as PID 1, forwards signals properly, and reaps orphaned zombies.\n\nIn a traditional Linux OS, `systemd` or `init` is PID 1 and adopts orphaned processes when their parents die, reaping them via `waitpid`. In a container without an init wrapper, a Java or native process acting as PID 1 that spawns subprocesses can accumulate zombies if it never reaps exited children, potentially exhausting available PIDs over long uptimes.",
+      "order": 11,
+      "title": "Stopping Properly: Process Number 1",
+      "summary": "When Docker stops a container, it sends the signal **SIGTERM**: \"Please finish.\" Your app can complete its work, close connections and then end. If it has not ended after **10 seconds**, Docker kills it (**SIGKILL**).\n\nThe signal goes only to the **first process** in the container, number 1. If that is your app, all is well. If it is a **shell**, the shell often keeps the message to itself. Your app hears nothing and is killed in the middle of its work.\n\nThe solution: write `ENTRYPOINT` **with brackets**. If you need a start script, end it with **`exec`**, so your app takes over number 1.",
       "bullets": [
-        "**PID 1** inside a container must handle signals and reap finished child processes rather than leaving orphans.",
-        "Shell-form `ENTRYPOINT` puts a shell at PID 1, which can block `SIGTERM` from reaching your application cleanly.",
-        "If `SIGTERM` is not handled within the stop grace period, Docker sends `SIGKILL`, skipping graceful shutdown logic.",
-        "Passing `--init` or using `tini` gives containers a proper **init process** to forward signals and reap **zombie processes**."
+        "How to check: `docker exec NAME ps -p 1 -o comm=`. It should say `java`, not `sh`.",
+        "Do you need longer than 10 seconds? `docker stop -t 30 NAME`. In Kubernetes, 30 seconds is the default.",
+        "If your app starts many other programs, use **`docker run --init`**. A tiny helper then cleans up finished ones (**zombies**).",
+        "For Spring Boot, a proper end is on by default since 3.4."
       ],
       "glossary": [
         {
           "term": "PID 1",
-          "meaning": "First process inside a PID namespace, responsible for signals and zombie reaping."
+          "meaning": "The first process in a container."
         },
         {
-          "term": "Zombie process",
-          "meaning": "Terminated child entry kept in the process table until its parent reads exit status."
+          "term": "SIGTERM",
+          "meaning": "\"Please finish.\" The app can react to it."
         },
         {
-          "term": "Init process",
-          "meaning": "Lightweight PID 1 wrapper such as `tini` that forwards signals and reaps zombies."
+          "term": "SIGKILL",
+          "meaning": "Ends a process at once. The app cannot react."
         }
       ],
-      "code": "# Using --init so a lightweight init process acts as PID 1\ndocker run --init --rm --stop-timeout 20 my-service:latest\n\n# Or install tini explicitly in a Dockerfile for deterministic PID 1 handling\nFROM eclipse-temurin:21-jre\nRUN apt-get update && apt-get install -y --no-install-recommends tini \\\n  && rm -rf /var/lib/apt/lists/*\nCOPY app.jar /app/app.jar\nENTRYPOINT [\"/usr/bin/tini\", \"--\", \"java\", \"-jar\", \"/app/app.jar\"]",
-      "codeLang": "dockerfile",
+      "code": "# Wrong: the shell is number 1\n#   ENTRYPOINT java -jar app.jar\n# Right: Java is number 1\n#   ENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]\n\n# With a start script: use exec at the end\n#!/bin/sh\necho \"Preparing...\"\nexec java -jar app.jar \"$@\"\n#^^^ Java replaces the shell\n\n# What happens at docker stop\n#  0 s   SIGTERM to process 1\n#        app finishes its requests\n#  4 s   app ends by itself        good\n#\n#  or:   shell ignores it\n# 10 s   SIGKILL                   bad\n#        (exit code 137)",
+      "codeLang": "bash",
       "interview": [
         {
-          "q": "Why does `docker stop` sometimes wait the full timeout and force-kill a container instead of shutting down gracefully?",
-          "a": "Docker sends `SIGTERM` to PID 1, and if that process ignores it or does not forward it to the actual app—common with shell-form `ENTRYPOINT`—graceful shutdown never starts. After the timeout expires, Docker sends `SIGKILL`. Using exec form or an init wrapper like `--init` or `tini` ensures signals reach the app."
+          "q": "Why does an app in a container sometimes not shut down properly?",
+          "a": "The stop signal goes only to process 1. If this is a shell, because `ENTRYPOINT` was written without brackets, the app never gets it and is killed after the time limit."
         },
         {
-          "q": "What is a zombie process inside a container, and how does an init tool prevent it?",
-          "a": "A zombie process has already finished executing, but its entry remains in the process table until its parent collects its exit status. If a container spawns child processes and leaves orphaned zombies around PID 1, PIDs can leak. An init process such as `tini` reaps orphaned children cleanly."
+          "q": "What is a zombie process?",
+          "a": "A finished process whose parent has not collected its result. In containers, process 1 should do this. A small init such as `tini`, or `--init`, takes care of it."
         }
       ],
       "tldr": "The first process in a container must pass on stop signals. If it does not, the app is **killed suddenly** instead of closing cleanly.",
-      "analogy": "A receptionist who never passes on the message \"we close in ten minutes\"."
+      "analogy": "A receptionist who never passes on the message \"we close in ten minutes\".",
+      "commonMistakes": []
+    },
+    {
+      "id": "docker-namespaces-cgroups-1",
+      "category": "Cloud & DevOps",
+      "topic": "Docker",
+      "level": "Advanced",
+      "difficulty": "Advanced",
+      "interviewFrequency": "High",
+      "order": 12,
+      "title": "What a Container Really Is",
+      "summary": "There is no \"container\" in Linux. It is a **normal process** for which two features of the system are switched on:\n\n**Namespaces** decide what it can **see**. It sees only its own processes, its own network and its own files. So it thinks it is alone on the computer.\n\n**cgroups** decide how much it can **use**: this much memory, this much CPU.\n\nThat is all. No second operating system, no simulation.\n\nWhat happens at the limits? **Too much memory:** the process is killed. **Too much CPU:** it has to **pause** until the next time slice. This can make an app slow, although the computer is hardly busy.",
+      "bullets": [
+        "On the host, you can see container processes with a normal `ps`.",
+        "**Slow, but little CPU use?** Look for `nr_throttled` in `cpu.stat`. If it grows, the CPU limit is too tight.",
+        "User namespaces make \"root\" in the container an ordinary user outside. That is safer.",
+        "Kubernetes uses exactly the same tools for its requests and limits."
+      ],
+      "glossary": [
+        {
+          "term": "Namespace",
+          "meaning": "Limits what a process can see."
+        },
+        {
+          "term": "cgroup",
+          "meaning": "Limits how much a process can use."
+        },
+        {
+          "term": "Throttling",
+          "meaning": "A process must pause because its CPU share is used up."
+        }
+      ],
+      "code": "docker run -d --name demo \\\n  --memory 256m --cpus 0.5 nginx:1.29\n\n# It is just a process on the host\nps aux | grep nginx\n\n# Its limits (cgroups v2)\ndocker exec demo \\\n  cat /sys/fs/cgroup/memory.max\n# 268435456        = 256 MB\n\ndocker exec demo \\\n  cat /sys/fs/cgroup/cpu.max\n# 50000 100000     = 50 ms of each 100 ms\n\ndocker exec demo \\\n  cat /sys/fs/cgroup/cpu.stat\n# nr_throttled 42  = had to pause 42 times\n\n# Its namespaces\nsudo lsns -p $(docker inspect \\\n  -f '{{.State.Pid}}' demo)",
+      "codeLang": "bash",
+      "interview": [
+        {
+          "q": "How do namespaces and cgroups differ?",
+          "a": "Namespaces isolate the view: processes, network, files, users. cgroups limit and measure use: memory, CPU, disk. Together they make up a container."
+        },
+        {
+          "q": "An app is slow, but its average CPU use is low. What could it be?",
+          "a": "CPU throttling. It uses its share in short bursts and then has to wait. I check `cpu.stat` and raise or remove the CPU limit."
+        }
+      ],
+      "tldr": "**Namespaces** limit what a process can see. **cgroups** limit how much CPU and memory it can use.",
+      "analogy": "Walls between flats, and a separate meter for each one.",
+      "commonMistakes": []
     },
     {
       "id": "docker-buildkit-performance-1",
@@ -10628,42 +10640,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "Medium",
       "order": 13,
-      "title": "BuildKit and Build Performance: Cache Mounts, Secrets, and CI",
-      "summary": "**BuildKit** is Docker's modern build engine, offering parallel stage execution, smarter dependency analysis, and advanced mounts. In CI pipelines, slow builds usually come from busting the layer cache early—for example, copying all source files before downloading dependencies, so every one-line code edit invalidates dependency download layers.\n\nBuildKit's `--mount=type=cache` lets you persist package manager caches—such as `~/.m2` or `~/.gradle`—across builds without baking those caches into the final image layers. For private tokens or registry credentials needed during build, `--mount=type=secret` mounts secret files transiently during a single `RUN` step without writing them into any image layer, unlike `ARG` or `ENV` which can leak into image history.\n\nIn ephemeral CI runners where local disk cache starts empty, configuring **remote cache** (such as registry cache export and import) keeps builds fast across runners, while keeping build contexts slim and independent stages parallelizable.\n\nA common security trap is passing a secret via `ARG NPM_TOKEN` or `ENV API_KEY` and assuming a later `RUN rm -rf ...` command erases it; earlier image layers remain stored in the image history and can be inspected. With `--mount=type=secret`, BuildKit exposes the secret only for that command's execution and never commits its contents into an image layer.",
+      "title": "Faster and Safer Builds with BuildKit",
+      "summary": "**BuildKit** is Docker's modern build engine, and it is on by default. Three abilities are especially useful:\n\n**A memory for downloads.** `--mount=type=cache` keeps the Maven folder between builds. Even if `pom.xml` changes, only the **new** libraries are downloaded.\n\n**Safe passwords.** Sometimes a build needs an access key. With `ARG` or `ENV`, it stays in the image for ever. With **`--mount=type=secret`**, it is visible only during this one step and does not end up anywhere.\n\n**Shared cache for CI.** Build servers often start empty. BuildKit can store its cache in the registry and fetch it from there.",
       "bullets": [
-        "**BuildKit** builds independent stages in parallel and skips unreferenced stages when building a specific target.",
-        "Use `--mount=type=cache` for Maven or Gradle caches so CI avoids re-downloading dependencies on every commit.",
-        "Use `--mount=type=secret` instead of `ARG` or `ENV` so sensitive tokens are never recorded in image layers.",
-        "Configure remote registry cache in CI so ephemeral runners reuse prior build work across jobs."
+        "`docker history` shows everybody the values of `ARG` and `ENV`. **Never put secrets there.**",
+        "Deleting a file in a later step does not remove it from the image.",
+        "Independent stages are built at the same time.",
+        "First put the steps in the right order. That often helps more than anything else."
       ],
       "glossary": [
         {
           "term": "BuildKit",
-          "meaning": "Modern Docker build engine supporting parallel stages and advanced mounts."
+          "meaning": "The engine that builds images in modern Docker."
         },
         {
           "term": "Cache mount",
-          "meaning": "Build-time mount preserving package caches across builds outside image layers."
+          "meaning": "A folder that stays between builds but is not in the image."
         },
         {
           "term": "Secret mount",
-          "meaning": "Build-time mount exposing sensitive files to one step without persisting in layers."
+          "meaning": "A file that is visible only during one build step."
         }
       ],
-      "code": "# BuildKit cache mount for Maven and secret mount for private repo credentials\n# syntax=docker/dockerfile:1\nFROM maven:3.9-eclipse-temurin-21 AS builder\nWORKDIR /workspace\nCOPY pom.xml settings.xml ./\nRUN --mount=type=cache,target=/root/.m2 \\\n    --mount=type=secret,id=maven_creds,target=/root/.m2/settings-security.xml \\\n    mvn -B -s settings.xml dependency:go-offline\nCOPY src ./src\nRUN --mount=type=cache,target=/root/.m2 mvn -B package -DskipTests",
+      "code": "# syntax=docker/dockerfile:1\nFROM maven:3.9-eclipse-temurin-25 AS build\nWORKDIR /src\nCOPY pom.xml .\nCOPY src ./src\n\nRUN --mount=type=cache,target=/root/.m2/repository \\\n    --mount=type=secret,id=mvn,\\\ntarget=/root/.m2/settings.xml \\\n    mvn -B package -DskipTests\n\n# Build with the secret:\n#   docker build \\\n#     --secret id=mvn,src=settings.xml .\n\n# In CI: keep the cache in the registry\n#   docker buildx build \\\n#     --cache-from type=registry,\\\n# ref=reg.example.com/shop:cache \\\n#     --cache-to type=registry,\\\n# ref=reg.example.com/shop:cache,mode=max \\\n#     --push -t reg.example.com/shop:1.4 .",
       "codeLang": "dockerfile",
       "interview": [
         {
-          "q": "Why should you use `--mount=type=secret` instead of `ARG` or `ENV` for build-time credentials?",
-          "a": "`ARG` and `ENV` values can be recorded in Dockerfile metadata or image layer history, making secrets discoverable to anyone with image read access even if you delete a file later. `--mount=type=secret` mounts the secret temporarily during a single `RUN` step without persisting it in layers. That keeps credentials out of built artifacts."
+          "q": "How do you use a password during a build without leaving it in the image?",
+          "a": "With a BuildKit secret mount. The file is visible only during that `RUN` step and is not written into any layer. `ARG` and `ENV` would remain visible in the image."
         },
         {
-          "q": "How do you speed up Docker builds in CI when runners start fresh on every job?",
-          "a": "Order Dockerfile steps from least to most frequently changed, use `--mount=type=cache` for dependency directories, and enable remote build cache via a registry. Without remote cache, fresh CI runners lose local layer cache between runs. Balancing cache size against network transfer overhead keeps CI times predictable."
+          "q": "How do you speed up builds on CI servers?",
+          "a": "Right order of steps, cache mounts for libraries on servers that stay, and a shared cache in the registry for servers that start empty."
         }
       ],
       "tldr": "**BuildKit** runs steps in parallel, reuses downloads, and can use secrets without leaving them in the image.",
-      "analogy": "Keep a stocked pantry, rather than shopping again for each meal."
+      "analogy": "Keep a stocked pantry, rather than shopping again for each meal.",
+      "commonMistakes": []
     },
     {
       "id": "docker-security-rootless-1",
@@ -10673,42 +10686,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "High",
       "order": 14,
-      "title": "Container Security: Non-Root Users, Capabilities, Read-Only FS, and Profiles",
-      "summary": "By default, processes inside a container often run as `root` (UID 0). If an attacker escapes container isolation, running as `root` makes privilege escalation on the host far more dangerous; therefore, services should run as a dedicated **non-root user**, and **rootless Docker** can run the Docker daemon and containers as a non-root user on the host using user namespaces.\n\nDefense in depth also means **dropping Linux capabilities** (`--cap-drop=ALL`, adding back only what is strictly needed), mounting the container filesystem **read-only** (`--read-only` plus explicit writable paths like `/tmp` via `tmpfs`), and keeping **seccomp** and **AppArmor** profiles active to restrict risky system calls.\n\nIn addition, scan images in CI for known CVEs, pin base images, and never bake secrets into image layers or environment variables when runtime secret injection is available. Locking down filesystems and capabilities can break apps that write logs or temp files to `/app` or `/var/run`, so test those paths explicitly.\n\nCombining `--read-only` with `--security-opt=no-new-privileges:true` and `--cap-drop=ALL` shrinks what an exploited process can modify on disk or request from the kernel. If a Java application tries to write heap dumps, temp files, or embedded native libraries into a read-only path, it will fail unless directed to a writable mount like `/tmp`.",
+      "title": "Making Containers Secure",
+      "summary": "By default, many containers run as **root**, the user who may do everything. If an attacker gets into your app, he has these rights in the container, and it is easier to break out.\n\nFour simple measures make this much harder:\n\n1. **Do not run as root.** One line in the Dockerfile: `USER 10001`.\n2. **Take away special rights** that your app never needs: `--cap-drop=ALL`.\n3. **Make the file system read-only**, with only `/tmp` for writing. Then an attacker cannot store any programs.\n4. **Check images for known holes**, automatically at every build, for example with Trivy.",
       "bullets": [
-        "Run application processes as a **non-root user** and evaluate **rootless Docker** to limit host privilege impact.",
-        "Drop unneeded **Linux capabilities** with `--cap-drop=ALL` and mount the root filesystem read-only with `--read-only`.",
-        "Keep **seccomp** and **AppArmor** profiles enabled to block dangerous syscalls and constrain file or network access.",
-        "Scan images for vulnerabilities and keep secrets out of images, testing read-only paths before rollout."
+        "Never connect the **Docker socket** (`/var/run/docker.sock`) to a container. It gives control over the whole computer.",
+        "**Never use `--privileged`** for normal apps.",
+        "Update the base image regularly. Most holes are there, not in your code.",
+        "Rootless Docker runs Docker itself without root rights."
       ],
       "glossary": [
         {
-          "term": "Rootless Docker",
-          "meaning": "Running the Docker daemon and containers as a non-root host user."
+          "term": "root",
+          "meaning": "The user with all rights on a Linux system."
         },
         {
-          "term": "Linux capabilities",
-          "meaning": "Fine-grained root privileges split into discrete kernel permissions."
+          "term": "Capability",
+          "meaning": "One single special right, such as opening low ports."
         },
         {
-          "term": "seccomp",
-          "meaning": "Kernel filter restricting which system calls a process may invoke."
+          "term": "CVE",
+          "meaning": "A number for a publicly known security hole."
         }
       ],
-      "code": "# Hardened container run flags: non-root user, read-only rootfs, dropped caps\ndocker run -d --name hardened-api \\\n  --user 10001:10001 \\\n  --read-only \\\n  --tmpfs /tmp:rw,noexec,nosuid,size=64m \\\n  --cap-drop=ALL \\\n  --security-opt=no-new-privileges:true \\\n  my-hardened-api:v1.0.0",
+      "code": "# In the Dockerfile\n#   USER 10001\n\ndocker run -d --name shop \\\n  --user 10001 \\\n  --read-only \\\n  --tmpfs /tmp \\\n  --cap-drop=ALL \\\n  --security-opt no-new-privileges \\\n  --memory 1g \\\n  shop:1.4.2\n\n# Look for known holes\ntrivy image shop:1.4.2\n\n# The same in Kubernetes\n#   securityContext:\n#     runAsNonRoot: true\n#     readOnlyRootFilesystem: true\n#     allowPrivilegeEscalation: false\n#     capabilities: { drop: [\"ALL\"] }",
       "codeLang": "bash",
       "interview": [
         {
-          "q": "What practical steps harden a container beyond just picking a small base image?",
-          "a": "Run the process as a non-root user, drop unnecessary Linux capabilities with `--cap-drop=ALL`, set `--read-only` with writable `tmpfs` mounts where needed, and keep `no-new-privileges`, `seccomp`, and AppArmor active. Also scan images and avoid storing secrets in layers. The main trade-off is extra configuration if an app expects write access everywhere."
+          "q": "What do you do to secure a container?",
+          "a": "Run as a normal user, drop all capabilities, use a read-only file system with a writable `/tmp`, keep images small and up to date, scan them, and keep secrets out of them."
         },
         {
-          "q": "Why isn't running as `root` inside a container harmless just because of container isolation?",
-          "a": "A container shares the host kernel, so if a container escape or kernel vulnerability is exploited, a process running as UID 0 inside the container poses a higher privilege-escalation risk than a non-root user. Running as a non-root user and using rootless Docker or user namespaces reduces that blast radius."
+          "q": "Why is root in a container a risk, even though it is isolated?",
+          "a": "The container shares the kernel with the host. If someone breaks out through a hole, root rights make it far more dangerous."
         }
       ],
       "tldr": "Run containers as a **normal user**, remove extra permissions, and make the file system read-only where you can.",
-      "analogy": "Give a visitor a pass for one room, not the master key."
+      "analogy": "Give a visitor a pass for one room, not the master key.",
+      "commonMistakes": []
     },
     {
       "id": "cicd-pipeline-stages-1",
@@ -10718,46 +10732,43 @@
       "difficulty": "Beginner",
       "interviewFrequency": "High",
       "order": 1,
-      "title": "CI/CD Pipeline Stages: CI, CD, Artifacts, and Fast Feedback",
-      "summary": "Think of an assembly line in a car factory: every part is checked before moving to the next station so a faulty brake never reaches a finished car. Without automated checks, teams merge code into a shared branch, find out days later that things conflict or break, and ship releases through stressful manual steps.\n\n**Continuous Integration** (**CI**) means developers merge small code changes into a shared branch frequently, and an automated pipeline compiles the code, runs tests, scans for basic issues, and produces a versioned **artifact** such as a JAR or container image. **Continuous Delivery** keeps that tested artifact ready to ship to production with a human approval gate, while **Continuous Deployment** pushes every passing change to production automatically.\n\nTypical stages run in order: build, test, scan, package, and deploy. Putting fast unit tests before slower integration tests gives **fast feedback** so engineers catch mistakes within minutes while the context is still fresh.",
+      "title": "CI/CD: From a Commit to Production",
+      "summary": "In the past, developers worked alone for weeks and then put everything together. Nothing fitted, and each release was a stressful night.\n\n**CI** (continuous integration): everybody adds small changes to the common code **every day**. A server automatically builds and tests each one. Mistakes show up after minutes, not weeks.\n\n**CD** means two things:\n**Continuous delivery:** every tested version **could** go live. A person presses the button.\n**Continuous deployment:** it goes live **by itself**, if all tests are green.\n\nThe steps form a **pipeline**. Rule: **quick checks first**. If a simple test fails after one minute, nobody should wait 25 minutes for the slow ones.",
       "bullets": [
-        "**Continuous Integration** catches integration bugs early by building and testing every code change automatically.",
-        "**Continuous Delivery** stops short of automatic production release, whereas **Continuous Deployment** ships automatically after checks pass.",
-        "A pipeline typically runs build, test, scan, and package stages to produce a reusable **artifact** before deployment.",
-        "Running quick unit checks early provides **fast feedback** so developers fix issues before moving to slower tests."
+        "Build the package (JAR or image) **once** and use the same one everywhere. Do not build it again for production.",
+        "Keep the pipeline under about **10 minutes**. Otherwise people stop waiting for it.",
+        "If the main branch is red, repairing it comes first.",
+        "Never write passwords in the pipeline file. Use the secret store of your CI tool."
       ],
       "glossary": [
         {
-          "term": "Continuous Integration",
-          "meaning": "Frequently merging code changes and verifying them automatically via build and tests."
-        },
-        {
-          "term": "Continuous Delivery",
-          "meaning": "Keeping releasable artifacts verified and ready for production release at any time."
-        },
-        {
-          "term": "Continuous Deployment",
-          "meaning": "Automatically releasing every change that passes automated pipeline checks to production."
+          "term": "Pipeline",
+          "meaning": "The automatic steps from the code to the running app."
         },
         {
           "term": "Artifact",
-          "meaning": "Versioned build output such as a JAR or container image passed between stages."
-        }
-      ],
-      "code": "# Typical CI/CD pipeline flow from commit to artifact and release\n# 1. Checkout & Build  -> compile code (e.g., mvn test-compile)\n# 2. Fast Tests        -> unit tests first for fast feedback\n# 3. Scan & Package    -> security/quality checks + build versioned artifact\n# 4. Deploy            -> staging first, then prod (manual gate or auto)\n\ngit status\ngit log -n 3 --oneline",
-      "codeLang": "bash",
-      "interview": [
-        {
-          "q": "What is the difference between Continuous Delivery and Continuous Deployment?",
-          "a": "Continuous Delivery ensures every tested change produces a production-ready artifact and can be released anytime, often with a manual approval step for production. Continuous Deployment goes one step further and promotes passing builds straight to production automatically. Teams often pick Continuous Delivery when compliance or business timing requires explicit sign-off."
+          "meaning": "The finished package, such as a JAR or an image."
         },
         {
-          "q": "Why do pipelines run unit tests before slower integration or end-to-end tests?",
-          "a": "Unit tests finish quickly and give engineers fast feedback right after a commit or pull request. If a basic unit check fails, there is no need to spend minutes running heavy integration suites yet. Ordering fastest checks first keeps developer iteration loops short."
+          "term": "Branch",
+          "meaning": "A separate line of work in Git."
+        }
+      ],
+      "code": "# .github/workflows/build.yml\nname: build\non: [push]\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-java@v5\n        with:\n          distribution: temurin\n          java-version: 25\n          cache: maven\n\n      # 1. quick: compile and unit tests\n      - run: mvn -B test\n\n      # 2. slower: integration tests\n      - run: mvn -B verify\n\n      # 3. package it, once\n      - run: docker build\n             -t shop:${{ github.sha }} .",
+      "codeLang": "yaml",
+      "interview": [
+        {
+          "q": "What is the difference between continuous delivery and continuous deployment?",
+          "a": "In both, every change is built and tested automatically. With delivery, a person decides when it goes live. With deployment, it happens automatically."
+        },
+        {
+          "q": "How do you arrange the steps of a pipeline?",
+          "a": "From quick to slow: compile, unit tests, code checks, then integration tests, packaging and deployment. That way most mistakes are reported within a few minutes."
         }
       ],
       "tldr": "**CI** builds and tests every change. **CD** gets it ready to release, or releases it. Put the quick checks first.",
-      "analogy": "An airport: a quick ticket check comes before the longer security scan."
+      "analogy": "An airport: a quick ticket check comes before the longer security scan.",
+      "commonMistakes": []
     },
     {
       "id": "cicd-deployment-strategies-1",
@@ -10767,46 +10778,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 2,
-      "title": "Deployment Strategies: Rolling, Blue/Green, Canary, Shadow, and Flags",
-      "summary": "Once a pipeline builds a verified artifact, how should it reach live users without downtime or widespread errors? A **rolling deployment** replaces old instances gradually in batches with new ones, keeping capacity available while trading a mixed-version window during the rollout.\n\n**Blue/green** keeps two identical environments—blue (current live) and green (new version)—and switches traffic once green passes checks. It offers fast cutover and quick rollback by pointing traffic back, at the cost of paying for duplicate infrastructure during release.\n\nA **canary** release sends a small slice of real traffic (such as 5%) to the new version first, watching error rates and latency before ramping up. **Shadow** traffic mirrors live requests to the new service without returning its responses to users, validating behavior safely at the cost of extra compute and potential side effects on downstream systems. **Feature flags** decouple deployment from release by toggling behavior in code at runtime, letting you turn off a risky feature without rolling back the whole binary.\n\nWith shadow traffic, be careful with non-idempotent side effects like charging payments, sending emails, or writing duplicate orders unless writes are mocked or isolated. Also remember that a temporary mixed-version state during rolling or canary releases requires backward-compatible APIs and schemas.",
+      "title": "Rolling, Blue/Green, Canary: Ways to Go Live",
+      "summary": "How do you bring a new version to the users without an outage? There are four common ways:\n\n**Rolling:** replace the copies one after another. Simple and the usual way. For some minutes, old and new run side by side.\n\n**Blue/green:** build the new version completely beside the old one, test it, then **switch over**. If there is a problem, switch back at once. Costs double for a short time.\n\n**Canary:** give the new version to **5% of the users** first. If all is well, 25%, then all. A mistake hits only a few.\n\n**Feature flag:** the new code is already live but **switched off**. You turn it on when you want, and off again in seconds.",
       "bullets": [
-        "**Rolling** updates save extra environment cost, but run old and new versions side by side during rollout.",
-        "**Blue/green** supports fast traffic switching and rollback, while requiring duplicate capacity during cutover.",
-        "**Canary** releases limit blast radius to a small traffic slice while monitoring health metrics before scaling out.",
-        "**Shadow** deployments test real traffic safely without user impact, and **feature flags** let you disable features instantly."
+        "They can be combined: a rolling release plus a feature flag for the risky part.",
+        "A canary is useful only if you **watch the numbers**: errors and response times.",
+        "Old and new version share the database. So **both** must be able to work with it.",
+        "Remove old feature flags. Otherwise nobody understands the code any more."
       ],
       "glossary": [
         {
-          "term": "Rolling deployment",
-          "meaning": "Gradually replacing old service instances with new ones in batches."
-        },
-        {
-          "term": "Blue/green",
-          "meaning": "Switching traffic between two parallel environments to enable fast cutover and rollback."
-        },
-        {
-          "term": "Canary release",
-          "meaning": "Exposing a small percentage of live traffic to a new version first."
+          "term": "Canary",
+          "meaning": "A new version for a small group first."
         },
         {
           "term": "Feature flag",
-          "meaning": "Runtime switch enabling or disabling code behavior without redeploying."
+          "meaning": "A switch in the code that turns a feature on or off."
+        },
+        {
+          "term": "Rollback",
+          "meaning": "Going back to the version before."
         }
       ],
-      "code": "# Comparing traffic exposure across common release patterns\n# Rolling:    [v1 v1 v1 v1] -> [v2 v1 v1 v1] -> [v2 v2 v2 v2]\n# Blue/Green: Blue (100% live) | Green (idle/tested) -> switch router\n# Canary:     v1 (95% traffic) + v2 (5% traffic) -> monitor -> 100% v2\n# Shadow:     v1 (100% user response) + v2 (async mirrored copy)",
+      "code": "Rolling\n  [1][1][1][1] -> [2][1][1][1]\n               -> [2][2][2][2]\n\nBlue/green\n  users -> [blue: 1]   [green: 2] test\n  users    [blue: 1]   [green: 2] <- switch\n  problem? switch back\n\nCanary\n  95% -> [1]\n   5% -> [2]   watch: errors, speed\n  fine? 25% ... 100%\n\nFeature flag (Java)\n  if (flags.isOn(\"new-search\", user)) {\n      return newSearch(query);\n  }\n  return oldSearch(query);\n\nWhich one?\n  normal change          rolling\n  very risky change      canary or flag\n  must go back at once   blue/green, flag",
       "codeLang": "text",
       "interview": [
         {
-          "q": "How do blue/green and canary deployments differ in risk, cost, and rollback?",
-          "a": "Blue/green switches traffic between two full environments, giving fast rollback by flipping traffic back, but it costs extra for duplicate capacity during release. Canary ramps traffic gradually to a small slice first, limiting blast radius with lower extra capacity than a full duplicate stack. For example, high-risk payment changes often start as a canary or behind a feature flag."
+          "q": "What are the differences between blue/green and canary?",
+          "a": "Blue/green switches all users at once and can switch back quickly, but needs double capacity. Canary moves users over in small steps, so a mistake hits only a few, but you need good monitoring."
         },
         {
-          "q": "Why use a feature flag when you already have a deployment pipeline?",
-          "a": "Deployment puts new code onto servers, whereas a feature flag controls whether users actually hit that code path. If a new feature causes high latency or bugs, flipping the flag off disables it immediately without waiting for a full deployment or rollback. Over time, stale flags must be cleaned up to avoid code clutter."
+          "q": "What is the advantage of feature flags?",
+          "a": "Bringing code live and activating a feature become two separate things. A feature can be switched off in seconds without a new release."
         }
       ],
       "tldr": "**Rolling** replaces copies gradually, **blue/green** switches all at once, and **canary** tries a small group first.",
-      "analogy": "Tasting a spoonful before you serve the whole pot."
+      "analogy": "Tasting a spoonful before you serve the whole pot.",
+      "commonMistakes": []
     },
     {
       "id": "cicd-iac-terraform-1",
@@ -10816,46 +10824,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 3,
-      "title": "Infrastructure as Code: Terraform Plan, State, Drift, and Locking",
-      "summary": "Clicking through a cloud console to create VPCs, databases, and queues leaves no audit trail and leads to snowflake environments that drift apart. **Infrastructure as Code** (**IaC**) defines cloud resources in version-controlled files so environments are repeatable, reviewable in pull requests, and automated in pipelines.\n\n**Declarative** IaC (like Terraform) describes the desired end state and lets the tool figure out what to create, update, or destroy, whereas **imperative** scripts list step-by-step commands to run. Running `terraform plan` previews proposed changes against the current **state file**—which maps declared resources to real cloud IDs—and `terraform apply` executes them.\n\n**Drift** happens when someone changes a cloud resource manually outside Terraform, causing reality to diverge from state and config. **State locking** prevents two pipelines or engineers from modifying the state file at the same time and corrupting it, while **modules** package reusable resource patterns across services.\n\nStore Terraform state remotely in shared, access-controlled storage with locking enabled rather than on a single laptop, because state files can also contain sensitive attributes. Also watch for destructive replacements when changing immutable fields—always read `terraform plan` carefully before applying.",
+      "title": "Terraform: Servers from a File",
+      "summary": "You click together a database, a network and a server in the cloud console. Three months later you need the same for testing. What did you click?\n\n**Infrastructure as code** means: you write down in **files** what should exist. The files are in Git. So you can see who changed what, let colleagues check it, and build everything a second time.\n\n**Terraform** is the best-known tool. You describe the **goal**, not the steps:\n1. `terraform plan` shows what **would** change.\n2. `terraform apply` does it.\n\nTerraform remembers what it has created in the **state** file. This file is important and may contain secrets.",
       "bullets": [
-        "**Infrastructure as Code** keeps cloud setup versioned, peer-reviewed, and consistent across environments.",
-        "**Declarative** tools like Terraform target a desired state, unlike **imperative** scripts that spell out every step.",
-        "`terraform plan` previews changes and `terraform apply` updates infrastructure using the **state file**.",
-        "**State locking** stops concurrent applies from corrupting state, and **modules** standardize repeatable infrastructure."
+        "**Read the plan** every time. Watch for \"**must be replaced**\" and \"destroy\". With a database, that can mean losing data.",
+        "Keep the state in a **shared store with a lock** (such as S3), not on your laptop. Otherwise two people overwrite each other.",
+        "Nobody should change things by hand in the console. The difference that results is called **drift**.",
+        "Protect important things with `prevent_destroy`."
       ],
       "glossary": [
         {
-          "term": "Declarative IaC",
-          "meaning": "Specifying desired end state while the engine computes required changes."
+          "term": "Infrastructure as code",
+          "meaning": "Servers, networks and databases described in files."
         },
         {
-          "term": "State file",
-          "meaning": "Record tracking real cloud resources mapped to declared configuration."
+          "term": "State",
+          "meaning": "Terraform's list of what it has created."
         },
         {
           "term": "Drift",
-          "meaning": "Difference between actual cloud resource settings and expected IaC state."
-        },
-        {
-          "term": "State locking",
-          "meaning": "Concurrency guard preventing simultaneous writes to the Terraform state."
+          "meaning": "Reality and files no longer match."
         }
       ],
-      "code": "# Standard Terraform workflow: format, validate, preview plan, and apply\nterraform fmt -check\nterraform validate\nterraform plan -out=tfplan\nterraform apply tfplan",
-      "codeLang": "text",
+      "code": "terraform {\n  backend \"s3\" {           # shared state\n    bucket       = \"my-terraform-state\"\n    key          = \"shop/prod.tfstate\"\n    region       = \"ap-south-1\"\n    use_lockfile = true    # only one at a time\n  }\n}\n\nresource \"aws_s3_bucket\" \"pictures\" {\n  bucket = \"shop-pictures-prod\"\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n\n# terraform init     prepare\n# terraform plan     what would change?\n#   + create   ~ change   - destroy\n# terraform apply    do it",
+      "codeLang": "hcl",
       "interview": [
         {
-          "q": "Why does Terraform maintain a state file, and what happens without state locking in CI?",
-          "a": "The state file tracks metadata and real cloud IDs corresponding to your configuration so Terraform knows what exists, what changed, and what to destroy. Without state locking, two concurrent CI runs could modify state at once and corrupt it or race on resource updates. Remote state with locking prevents simultaneous writes."
+          "q": "What is the state file for?",
+          "a": "It connects the resources in the code with the real ones in the cloud. Terraform needs it to find out what must be created, changed or deleted. It belongs in shared storage with locking and restricted access."
         },
         {
-          "q": "What is configuration drift, and how do you handle it?",
-          "a": "Drift occurs when a resource is modified manually in the cloud console or via another tool outside Terraform. Running `terraform plan` surfaces the difference between actual state and desired code. You either reconcile the drift in Terraform code or revert the manual change so environments stay consistent."
+          "q": "What is drift, and what do you do about it?",
+          "a": "Someone changed something by hand, so reality differs from the code. `terraform plan` shows it. I either put the change into the code or let Terraform reverse it."
         }
       ],
       "tldr": "**Terraform** describes servers in files. It shows a **plan** of changes before applying them, and records what exists.",
-      "analogy": "A house blueprint you can review, share and build from again."
+      "analogy": "A house blueprint you can review, share and build from again.",
+      "commonMistakes": []
     },
     {
       "id": "cicd-rollback-1",
@@ -10865,42 +10870,43 @@
       "difficulty": "Intermediate",
       "interviewFrequency": "High",
       "order": 4,
-      "title": "Rollback and Database Migrations: Code vs Data and Expand-Contract",
-      "summary": "Rolling back stateless application code is usually straightforward—redeploy the previous image or shift traffic back—but rolling back **database changes** is much trickier. If a migration drops a column or rewrites existing rows and live traffic already wrote new data, simply reverting the schema can lose data or break running queries.\n\nTo keep code and schema compatible during rollouts and rollbacks, use **expand-and-contract** (parallel change) migrations. First, **expand** by adding a new nullable column or new table while keeping the old one working; deploy code that writes to both or reads safely; backfill data in batches; and only later **contract** by removing old columns after the new version is proven.\n\nKeep migrations **backward-compatible** so both the old and new application versions can run against the same schema during transitions. Pair rollouts with **automated rollback signals**—such as spikes in HTTP `5xx` errors, latency breaches, or failed health checks—so unhealthy releases revert quickly without waiting for manual detection.\n\nDestructive SQL operations—like `ALTER TABLE` locking large tables or dropping columns—can block queries or break rollbacks if run mid-traffic. In many production setups, teams prefer moving forward with a hotfix or feature-flag disable when data already changed, while keeping schema changes additive until safe to contract.",
+      "title": "Going Back: Code Is Easy, Data Is Hard",
+      "summary": "The new version has a bug. You put back the old one, done. That works for **code**. But what about the **database**?\n\nIf the new version has **deleted a column**, the old one no longer works, and the data is gone. So change databases in **small steps** that never break the old version. This is called **expand and contract**:\n\n1. **Add** the new column. The old one stays.\n2. New code writes to **both**. Copy the old data over.\n3. New code reads only the **new** column.\n4. Some days later, when all is well: **delete** the old one.\n\nAfter each step you can still go back.",
       "bullets": [
-        "Rolling back application code is often quick, whereas reverting destructive database changes can lose live data.",
-        "**Expand-and-contract** stages schema changes across releases so old and new code stay compatible during rollouts.",
-        "Avoid dropping columns or renaming fields in lockstep with a single big-bang code release.",
-        "**Automated rollback signals** like elevated error rates help detect bad releases and revert faster."
+        "**Never** delete or rename a column in the same release that stops using it.",
+        "Copy large amounts of data in **small portions**, so that the table is not blocked.",
+        "Let the system **watch itself**: if errors rise after a release, it goes back automatically.",
+        "Sometimes a quick repair forward is better than going back, especially when new data already exists."
       ],
       "glossary": [
         {
-          "term": "Expand-and-contract",
-          "meaning": "Gradual schema migration adding new structures before retiring old ones."
+          "term": "Migration",
+          "meaning": "A change to the structure of a database."
         },
         {
-          "term": "Backward-compatible",
-          "meaning": "Schema or API change that existing older code can still read and write."
+          "term": "Expand and contract",
+          "meaning": "Add the new first, remove the old later."
         },
         {
-          "term": "Rollback signal",
-          "meaning": "Automated telemetry trigger like error spikes or failed checks initiating revert."
+          "term": "Backward compatible",
+          "meaning": "The old version still works."
         }
       ],
-      "code": "# Expand-and-contract pattern for renaming orders.status -> orders.order_state\n# Release 1 (Expand): add nullable order_state column; old code still works\nALTER TABLE orders ADD COLUMN order_state VARCHAR(32);\n\n# Release 2: app writes both columns, backfills in batches, reads order_state\n# Release 3 (Contract, after verification): enforce constraints, drop old column\n# ALTER TABLE orders DROP COLUMN status;",
-      "codeLang": "text",
+      "code": "-- Goal: \"phone\" becomes \"phone_number\"\n\n-- Release 1: add (old code still works)\nALTER TABLE users\n  ADD COLUMN phone_number TEXT;\n\n-- Release 2: the app writes to both.\n-- Copy old data in small portions\nUPDATE users SET phone_number = phone\nWHERE phone_number IS NULL\n  AND id BETWEEN 1 AND 10000;\n-- ... then 10001 to 20000, and so on\n\n-- Release 3: the app reads only\n-- phone_number\n\n-- Release 4, days later: remove\nALTER TABLE users DROP COLUMN phone;\n\n-- Not like this, in one step:\n-- ALTER TABLE users\n--   RENAME COLUMN phone TO phone_number;",
+      "codeLang": "sql",
       "interview": [
         {
-          "q": "Why is rolling back a database migration harder than rolling back application code?",
-          "a": "Application code is stateless once redeployed, but a database holds persistent state written by live traffic. Dropping a column or transforming data irreversibly means a rollback can fail or lose recent writes. Using expand-and-contract migrations keeps old and new code compatible across deployments so you can revert code safely."
+          "q": "Why is it harder to roll back a database than code?",
+          "a": "Code can be exchanged at any time. But data that was deleted or changed does not come back, and users have written new data in the meantime. So changes must be made in a way that the old code still works."
         },
         {
-          "q": "Walk through how you safely rename a database column with zero downtime.",
-          "a": "First expand by adding the new column while keeping the old one intact. Deploy code that writes to both columns and backfills existing rows in small batches, then switch reads to the new column. Once verified in production without rollback risk, contract by removing the old column in a later release."
+          "q": "How do you rename a column without downtime?",
+          "a": "I add the new one, write to both, copy the old data, switch reading over, and only then remove the old one, in separate releases."
         }
       ],
       "tldr": "Code is easy to roll back, but data is not. Change databases in steps: **add new, move over, then remove old**.",
-      "analogy": "Build the new bridge before you take down the old one."
+      "analogy": "Build the new bridge before you take down the old one.",
+      "commonMistakes": []
     },
     {
       "id": "cicd-gitops-1",
@@ -10910,46 +10916,43 @@
       "difficulty": "Advanced",
       "interviewFrequency": "High",
       "order": 5,
-      "title": "GitOps: Pull-Based Reconciliation, Drift Control, and Secrets",
-      "summary": "**GitOps** treats a Git repository as the single **source of truth** for declarative cluster and environment state. Instead of a CI pipeline pushing credentials and `kubectl` or deployment commands directly into production clusters, a **pull-based** controller inside the cluster—such as **ArgoCD** or **Flux**—watches Git and reconciles live cluster state to match what is declared in Git.\n\nThis pull model reduces blast radius because the cluster does not expose inbound deployment credentials to external CI runners, and every change has a clear Git commit history and audit trail. Controllers continuously perform **drift detection**: if someone manually edits a live resource in the cluster, the controller flags or overwrites it back to the Git state.\n\nEnvironment **promotion** typically moves a tested image tag or digest from `dev` to `staging` to `prod` via pull requests or automated manifest updates in Git. Never commit plaintext secrets to Git; instead use encrypted secret management (such as sealed secrets or an external secret store synced at runtime) so Git remains safe to read while real secrets stay protected.\n\nA subtle GitOps pitfall is mutating tags like `latest` in Git: if the Git manifest does not change, the controller may not know a new image was pushed unless configured to watch digests or update pinned versions on each build. Also make sure controllers do not fight external autoscalers or controllers over the same live fields—ignore dynamically managed fields properly.",
+      "title": "GitOps: Git Decides What Runs",
+      "summary": "Normally the pipeline logs in to the cluster and changes something there. For this, it needs a **powerful key**. If someone steals it, he controls your production.\n\n**GitOps** turns this around. Git contains what should run. A program **inside** the cluster (**Argo CD** or **Flux**) looks into Git all the time and **fetches** changes by itself. The pipeline needs no key for the cluster.\n\nAnd if someone changes something in the cluster by hand? The program notices the difference and **puts it back**. So what is in Git is always what is running.\n\nGoing back means undoing a commit.",
       "bullets": [
-        "**GitOps** uses Git as the declarative source of truth with an in-cluster controller pulling changes rather than CI pushing.",
-        "Tools like **ArgoCD** and **Flux** run continuous reconciliation loops and handle **drift detection** automatically.",
-        "Promoting across environments via Git pull requests gives clear review, history, and easy Git-based rollbacks.",
-        "Keep plaintext secrets out of Git by using encrypted manifests or external secret stores injected at runtime."
+        "**No plain passwords in Git.** Use Sealed Secrets, or fetch them with External Secrets.",
+        "Use fixed image versions. If Git always says `latest`, nothing changes in Git, and so nothing is updated.",
+        "To move a version from testing to production, you change one line, with a pull request.",
+        "If an autoscaler sets the number of copies, do not write this number in Git. Otherwise the two fight each other."
       ],
       "glossary": [
         {
           "term": "GitOps",
-          "meaning": "Operating declarative infrastructure and apps using Git as the source of truth."
+          "meaning": "Git holds the desired state, and a program in the cluster applies it."
         },
         {
-          "term": "Reconciliation loop",
-          "meaning": "Controller cycle comparing live cluster state to Git and converging differences."
+          "term": "Pull",
+          "meaning": "The cluster fetches changes itself."
         },
         {
-          "term": "Drift detection",
-          "meaning": "Detecting and optionally reverting out-of-band changes made outside Git."
-        },
-        {
-          "term": "Environment promotion",
-          "meaning": "Advancing a verified release configuration across environments like dev, staging, and prod."
+          "term": "Self-heal",
+          "meaning": "Changes made by hand are put back."
         }
       ],
-      "code": "# Pull-based GitOps flow (ArgoCD / Flux style)\n# 1. CI builds image & pushes immutable tag/digest to registry\n# 2. CI or PR updates manifest/tag in Git (e.g., staging -> prod)\n# 3. In-cluster controller pulls Git change & reconciles live state\n# 4. Controller detects manual cluster edits (drift) and converges back",
-      "codeLang": "text",
+      "code": "# How a new version goes live\n# 1. CI builds shop:1.5 and uploads it\n# 2. CI changes one line in Git:\n#      image: shop:1.4 -> shop:1.5\n# 3. Argo CD sees the change in Git\n# 4. Argo CD updates the cluster\n\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: shop\n  namespace: argocd\nspec:\n  project: default\n  source:\n    repoURL: https://git.example.com/deploy.git\n    path: shop/prod\n    targetRevision: main\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: shop\n  syncPolicy:\n    automated:\n      prune: true      # delete what is gone\n      selfHeal: true   # undo manual changes",
+      "codeLang": "yaml",
       "interview": [
         {
-          "q": "How does a GitOps pull model differ from traditional push-based CI/CD deployments?",
-          "a": "In push-based CI/CD, the pipeline holds cluster credentials and pushes changes outward into environments. In GitOps, CI builds the artifact and updates Git, while an in-cluster controller like ArgoCD or Flux pulls from Git and reconciles cluster state. Pulling keeps deployment credentials inside the cluster perimeter and gives continuous drift detection."
+          "q": "What is the difference between GitOps and a normal deployment pipeline?",
+          "a": "In a normal pipeline, CI pushes changes into the cluster and needs access. In GitOps, a controller in the cluster pulls the desired state from Git and corrects differences."
         },
         {
-          "q": "How do you handle secrets safely in a GitOps workflow?",
-          "a": "Never store plaintext secrets in Git repositories, even in private repos. Instead, store encrypted secrets in Git or reference an external secret manager that syncs secrets into the cluster at runtime. That keeps Git auditable and declarative without exposing raw credentials."
+          "q": "How do you handle secrets with GitOps?",
+          "a": "Never in plain text. Either encrypted in Git, for example with Sealed Secrets, or only a reference, and an operator fetches the value from a store such as Vault."
         }
       ],
       "tldr": "**GitOps** keeps the desired setup in Git. A tool in the cluster keeps **pulling and applying** it.",
-      "analogy": "A gardener who keeps comparing the garden with the plan and fixing the differences."
+      "analogy": "A gardener who keeps comparing the garden with the plan and fixing the differences.",
+      "commonMistakes": []
     },
     {
       "id": "aws-cloud-basics-1",
@@ -20495,15 +20498,15 @@
       "relatedCardId": "docker-why-containers-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "How does a container differ fundamentally from a traditional virtual machine?",
+      "question": "Why does a container start much faster than a virtual machine?",
       "options": [
-        "A container shares the host kernel as an isolated process, while a VM runs a full guest OS",
-        "A container includes its own separate Linux kernel, while a VM shares the host OS kernel",
-        "A container can only run on bare metal without an OS, while a VM runs inside a browser",
-        "A container virtualizes hardware devices completely, while a VM only packages code files"
+        "It runs on a faster kind of processor",
+        "It does not have to start an operating system",
+        "It is always stored in the computer's memory",
+        "It contains no libraries and no settings"
       ],
-      "answerIndex": 0,
-      "explanation": "Containers run isolated processes on the host's existing kernel without booting a guest operating system. Virtual machines run full guest operating systems over a hypervisor. The second option reverses how containers and VMs use kernels.",
+      "answerIndex": 1,
+      "explanation": "It is a normal process on the existing system, just fenced off.",
       "level": "Beginner"
     },
     {
@@ -20511,15 +20514,15 @@
       "relatedCardId": "docker-why-containers-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Your team runs dozens of microservices on shared cloud hosts and asks whether containers give stronger kernel isolation than VMs. What is the right answer?",
+      "question": "What do all containers on one host share?",
       "options": [
-        "Containers provide stronger kernel isolation than VMs because each container boots a private kernel",
-        "Containers share one host kernel, so they provide lighter weight but weaker kernel isolation than VMs",
-        "Containers and VMs have identical kernel isolation because Docker replaces the host kernel per app",
-        "Containers have no isolation at all and cannot separate processes or filesystems from each other"
+        "The kernel of the operating system",
+        "The version of Java that they use",
+        "Their environment variables",
+        "The files of the installed apps"
       ],
-      "answerIndex": 1,
-      "explanation": "Because containers share the host kernel, a kernel-level vulnerability affects the host and its containers more directly than a hypervisor-isolated VM. Containers still isolate processes and resources, so they are not unisolated as the fourth option claims.",
+      "answerIndex": 0,
+      "explanation": "Everything else is separate. That is why a hole in the kernel concerns all of them.",
       "level": "Beginner"
     },
     {
@@ -20527,15 +20530,15 @@
       "relatedCardId": "docker-image-container-layer-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "What is the relationship between a Docker image and a Docker container?",
+      "question": "You start three containers from one image and change a file in the first. What do the other two see?",
       "options": [
-        "An image and a container are identical terms for a stopped virtual machine snapshot",
-        "An image is a mutable volume on disk, and a container is a network bridge connecting services",
-        "An image is a read-only template, and a container is a running instance with a writable layer",
-        "An image is a running process, and a container is a compressed archive stored only in registries"
+        "An error, because the image is changed",
+        "The original file from the image",
+        "No file, because it has been moved",
+        "The changed file, because they share it"
       ],
-      "answerIndex": 2,
-      "explanation": "An image is immutable and read-only, while a container is a live instance created from that image with a thin writable top layer. The second option swaps their roles.",
+      "answerIndex": 1,
+      "explanation": "The change is only in the writable layer of the first container.",
       "level": "Beginner"
     },
     {
@@ -20543,15 +20546,15 @@
       "relatedCardId": "docker-image-container-layer-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A running container modifies a configuration file that came from a read-only image layer. What happens under copy-on-write?",
+      "question": "You delete a container that saved uploaded pictures in its own file system. What happens to them?",
       "options": [
-        "Docker deletes the original image layer from disk to free up duplicate storage space",
-        "Docker blocks all file edits inside running containers unless the image is rebuilt first",
-        "Docker edits the file directly inside the shared image layer so all future containers see the edit",
-        "Docker copies the file into the container's top writable layer first and leaves the image unchanged"
+        "They are gone",
+        "They are in the image now",
+        "They move to the next container",
+        "They stay in Docker's trash"
       ],
-      "answerIndex": 3,
-      "explanation": "Copy-on-write copies the target file up to the container's writable layer before applying changes, keeping the read-only image intact. It does not mutate the underlying image layer or delete it.",
+      "answerIndex": 0,
+      "explanation": "The writable layer is deleted with the container. Use a volume for such data.",
       "level": "Beginner"
     },
     {
@@ -20559,15 +20562,15 @@
       "relatedCardId": "docker-dockerfile-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "What does the `EXPOSE` instruction in a `Dockerfile` actually do?",
+      "question": "You wrote `EXPOSE 8080`, but you cannot reach the app from your browser. What is missing?",
       "options": [
-        "It documents which port the container listens on and does not publish the port to the host by itself",
-        "It opens firewall rules on the host operating system and starts a reverse proxy automatically",
-        "It automatically binds a random host port and forwards all external internet traffic to the container",
-        "It compiles application source code and packages the final JAR before `RUN` executes"
+        "`RUN open 8080` in the Dockerfile",
+        "A second `EXPOSE` line for the browser",
+        "A larger base image with a browser",
+        "`-p 8080:8080` when starting the container"
       ],
-      "answerIndex": 0,
-      "explanation": "`EXPOSE` serves as port documentation for users and tools rather than publishing ports to the host; `-p` is still needed to publish ports. It does not configure host firewalls or compile code.",
+      "answerIndex": 3,
+      "explanation": "`EXPOSE` is just information. Only `-p` connects a port of your computer with the container.",
       "level": "Beginner"
     },
     {
@@ -20575,15 +20578,15 @@
       "relatedCardId": "docker-dockerfile-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Your `Dockerfile` uses `COPY . .` early, and builds become slow because local build artifacts and `.git` history get sent every time. What is the best fix?",
+      "question": "Each small change to your code makes Docker download all libraries again. Why?",
       "options": [
-        "Run `docker run` before `docker build` so existing containers supply the files instead",
-        "Add a `.dockerignore` file to exclude unneeded local files and order stable steps earlier",
-        "Replace `COPY` with `WORKDIR` so Docker skips copying files into the build context",
-        "Remove `FROM` from the `Dockerfile` so Docker reuses the host's local files directly"
+        "The base image is downloaded without a version",
+        "The code is copied before the libraries are loaded",
+        "The `.dockerignore` file excludes the libraries",
+        "Docker never remembers steps between two builds"
       ],
       "answerIndex": 1,
-      "explanation": "A `.dockerignore` file keeps unwanted files out of the build context, and ordering stable layers earlier preserves cache hits. `WORKDIR` sets a directory path rather than replacing `COPY`.",
+      "explanation": "The copy step has changed, so all steps after it run again. Load the libraries first and copy the code afterwards.",
       "level": "Beginner"
     },
     {
@@ -20591,15 +20594,15 @@
       "relatedCardId": "docker-cmd-entrypoint-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "How do `ENTRYPOINT` and `CMD` interact when both are specified in a `Dockerfile`?",
+      "question": "The image has `ENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]` and `CMD [\"--mode=prod\"]`. You run `docker run shop --mode=test`. What starts?",
       "options": [
-        "`ENTRYPOINT` runs only during `docker build`, while `CMD` runs only when stopping the container",
-        "Both instructions run in parallel as two separate background daemons inside the container",
-        "`ENTRYPOINT` sets the executable to run, and `CMD` provides default arguments that `docker run` can override",
-        "`CMD` sets the executable to run, and `ENTRYPOINT` is ignored whenever any `CMD` is present"
+        "`java -jar app.jar --mode=test`",
+        "Only the text `--mode=test`",
+        "`java -jar app.jar --mode=prod`",
+        "Both modes, one after another"
       ],
-      "answerIndex": 2,
-      "explanation": "`ENTRYPOINT` defines the main executable and `CMD` supplies default arguments appended to it, which arguments on `docker run` can override. Neither is ignored when paired properly, and both apply at runtime.",
+      "answerIndex": 0,
+      "explanation": "Your argument replaces `CMD`. `ENTRYPOINT` stays as it is.",
       "level": "Beginner"
     },
     {
@@ -20607,15 +20610,15 @@
       "relatedCardId": "docker-cmd-entrypoint-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "You want a container image to always run `java -jar /app/app.jar` and let callers override `--spring.profiles.active=prod` at runtime. Which setup fits best?",
+      "question": "`docker stop` always takes ten seconds, and your app never closes properly. What do you check?",
       "options": [
-        "Use shell form `ENTRYPOINT java -jar /app/app.jar` and put flags inside a `.dockerignore` file",
-        "Use `CMD [\"java\", \"-jar\", \"/app/app.jar\"]` with no `ENTRYPOINT` so flags cannot be changed",
-        "Use `FROM` to pass runtime flags because `CMD` cannot hold command-line arguments",
-        "Use exec form `ENTRYPOINT [\"java\", \"-jar\", \"/app/app.jar\"]` with `CMD [\"--spring.profiles.active=prod\"]`"
+        "If the image was built with an old version",
+        "If `ENTRYPOINT` is written without brackets",
+        "If the container has a name of its own",
+        "If `EXPOSE` has been set to the right port"
       ],
-      "answerIndex": 3,
-      "explanation": "Exec-form `ENTRYPOINT` sets the fixed command while `CMD` supplies default arguments that can be overridden cleanly on `docker run`. `.dockerignore` controls build context files, not runtime flags.",
+      "answerIndex": 1,
+      "explanation": "Then a shell is the first process, and it does not pass the signal on. After ten seconds, Docker kills everything.",
       "level": "Beginner"
     },
     {
@@ -20623,111 +20626,111 @@
       "relatedCardId": "docker-volumes-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Which storage option is best for persisting database data across container upgrades in production?",
+      "question": "You want to keep the data of a PostgreSQL container when you update it. What do you use?",
       "options": [
-        "A named volume managed by Docker, detached from specific host paths and container lifecycles",
-        "A hardcoded personal desktop path via a bind mount with no permission checks",
-        "A `tmpfs` mount so database files stay purely in volatile RAM across reboots",
-        "The container's default writable layer so data stays bundled inside each stopped container"
+        "A named volume",
+        "An environment variable",
+        "A larger image with the data inside",
+        "The container's own file system"
       ],
       "answerIndex": 0,
-      "explanation": "Named volumes are designed for persistent service state managed outside the container lifecycle and independent of host directory paths. `tmpfs` mounts live in memory and do not persist across reboots.",
-      "level": "Intermediate"
+      "explanation": "Then you can delete the old container and start the new one with the same volume.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-volumes-1-2",
       "relatedCardId": "docker-volumes-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A container running as a non-root user fails with permission denied when writing to a mounted directory owned by `root`. What is the cause and fix?",
+      "question": "While developing, changes to your files should be visible in the container at once. What fits?",
       "options": [
-        "Bind mounts only work if the process inside the container disables file permissions",
-        "The non-root user lacks write permission on the mounted path",
-        "Volumes are always read-only in Docker and cannot be written to by any container process",
-        "Changing the container name fixes filesystem permission bits on the mounted directory"
+        "A new image after every small change",
+        "A copy of the files with `RUN`",
+        "A bind mount of your project folder",
+        "A volume without a name"
       ],
-      "answerIndex": 1,
-      "explanation": "Linux file permissions apply to the mapped UID and GID writing to the mounted directory, so a `root`-owned path can block a non-root user. Volumes and bind mounts are not inherently read-only. Full answer: The non-root user lacks write permission on the mounted path; fix ownership or group permissions.",
-      "level": "Intermediate"
+      "answerIndex": 2,
+      "explanation": "The container sees your folder directly, without building again.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-networking-1-1",
       "relatedCardId": "docker-networking-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "What benefit does a user-defined bridge network give containers compared to the default `bridge` network?",
+      "question": "Your app and a Redis container named `cache` are in the same network. Which address does the app use?",
       "options": [
-        "Containers on a user-defined bridge run without IP addresses and communicate only via shared files",
-        "Containers on a user-defined bridge do not need port publishing to receive external traffic",
-        "Containers on a user-defined bridge can resolve each other by container name via built-in DNS",
-        "Containers on a user-defined bridge automatically bypass all network isolation and share root"
+        "`docker:6379`",
+        "`cache:6379`",
+        "`localhost:6379`",
+        "`127.0.0.1:6379`"
       ],
-      "answerIndex": 2,
-      "explanation": "User-defined bridge networks provide automatic DNS resolution by container name and better network isolation than the default bridge. External access still requires publishing ports.",
-      "level": "Intermediate"
+      "answerIndex": 1,
+      "explanation": "Docker translates the container's name into its address.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-networking-1-2",
       "relatedCardId": "docker-networking-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "An API container and a Redis container are both on `app-net`, and the API tries to connect to `localhost:6379` and fails. Why?",
+      "question": "What does `-p 9000:80` mean?",
       "options": [
-        "`localhost` inside any container automatically routes to port 80 on the host machine",
-        "Containers on a user-defined network can only talk over UDP and never over TCP",
-        "Redis cannot accept connections from other containers even when both share a network",
-        "`localhost` inside the API container refers to the API container itself, not the Redis container"
+        "Port 9000 on the computer leads to port 80 inside",
+        "The container gets two addresses, 9000 and 80",
+        "The container may use all ports from 80 to 9000",
+        "Port 80 on the computer leads to port 9000 inside"
       ],
-      "answerIndex": 3,
-      "explanation": "Each container has its own network namespace, so `localhost` inside the API container points to itself rather than Redis. Connecting to the Redis container's name on `app-net` resolves to Redis.",
-      "level": "Intermediate"
+      "answerIndex": 0,
+      "explanation": "First comes the outer port, then the inner one.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-compose-1-1",
       "relatedCardId": "docker-compose-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Why can `depends_on` alone cause startup errors between an application service and a database service in Compose?",
+      "question": "Your app crashes at the start, because the database is not ready yet. What helps?",
       "options": [
-        "By default, `depends_on` only waits for container start, not for the database to finish initializing",
-        "`depends_on` disables internal DNS so the application cannot resolve the database service name",
-        "`depends_on` deletes volumes between restarts so the database always starts empty",
-        "`depends_on` blocks the database from starting until after the application container exits"
+        "A health check and `condition: service_healthy`",
+        "A second database container as a reserve",
+        "The order of the services in the file",
+        "`depends_on: [db]` written twice"
       ],
       "answerIndex": 0,
-      "explanation": "A container can be running while the database inside it is still booting and not yet ready for queries. Pairing `healthcheck` with `condition: service_healthy` waits for actual readiness.",
-      "level": "Intermediate"
+      "explanation": "Compose then waits until the database answers, and only after that starts the app.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-compose-1-2",
       "relatedCardId": "docker-compose-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A new developer joins your team and needs a local API, PostgreSQL instance, and Redis cache running with minimal setup. How does Docker Compose help?",
+      "question": "Under which address does the app reach the service `db` in Compose?",
       "options": [
-        "It compiles Java code into native machine binaries that run without any container runtime",
-        "It defines services, networks, and volumes in one file so one command starts the local stack",
-        "It encrypts source code inside images so developers cannot inspect files locally",
-        "It automatically provisions multi-region cloud clusters and replaces production monitoring"
+        "`compose.db.local`",
+        "`localhost`",
+        "`db`",
+        "The computer's IP address"
       ],
-      "answerIndex": 1,
-      "explanation": "Compose lets developers describe multi-container local stacks declaratively and start them together with one command. It does not compile Java into native binaries or provision multi-region clusters.",
-      "level": "Intermediate"
+      "answerIndex": 2,
+      "explanation": "Compose puts all services into one network, in which the service name is the address.",
+      "level": "Beginner"
     },
     {
       "id": "q-docker-multistage-1-1",
       "relatedCardId": "docker-multistage-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "What is the main advantage of a multi-stage `Dockerfile` for a compiled application?",
+      "question": "What does `COPY --from=build` do?",
       "options": [
-        "It forces every layer to be rebuilt from scratch on every single code edit",
-        "It allows two different operating system kernels to run side by side inside one container",
-        "It keeps build tools out of the final image, resulting in smaller images and a smaller attack surface",
-        "It automatically eliminates all application bugs and network latency at runtime"
+        "It copies the finished image into a registry",
+        "It copies all tools into the final image",
+        "It copies files from the first stage into this one",
+        "It copies files from your computer into the image"
       ],
       "answerIndex": 2,
-      "explanation": "Multi-stage builds isolate compilers and build caches in earlier stages and copy only needed artifacts into the runtime stage. They do not run multiple kernels or magically fix runtime bugs.",
+      "explanation": "Only what you name is taken along. Everything else in the first stage is dropped.",
       "level": "Intermediate"
     },
     {
@@ -20735,15 +20738,15 @@
       "relatedCardId": "docker-multistage-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Your security team asks you to switch a production Java service from a standard OS base image to a distroless JRE image. What trade-off should you plan for?",
+      "question": "Your final image contains Maven and the full source code. What do you change?",
       "options": [
-        "No need for health checks or logs, because distroless images handle all errors automatically",
-        "Inability to run Java applications, because distroless images only support static HTML files",
-        "Larger image size, because distroless images bundle extra compilers and package managers",
-        "Smaller attack surface, but harder interactive shell debugging because no shell is included"
+        "Use a newer version of Maven in the image",
+        "Use a second stage and copy only the JAR",
+        "Delete Maven with `RUN rm` in the last line",
+        "Add the source code to the `.dockerignore`"
       ],
-      "answerIndex": 3,
-      "explanation": "Distroless images omit shells and package managers to shrink the attack surface, which makes interactive shell inspection inside the container harder. They are smaller, not larger, and can run Java runtimes.",
+      "answerIndex": 1,
+      "explanation": "Deleting later does not help, because the files stay in the lower layers.",
       "level": "Intermediate"
     },
     {
@@ -20751,15 +20754,15 @@
       "relatedCardId": "docker-registries-tagging-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "What is the key difference between a mutable image tag and an image digest?",
+      "question": "Two servers run `shop:latest` but behave differently. What is the most likely reason?",
       "options": [
-        "A tag can be moved to point to another build, while a digest identifies exact manifest content",
-        "A digest deletes old image layers automatically, while a tag keeps all versions forever",
-        "A tag works only on private registries, while a digest works only on local laptops",
-        "A digest can be edited in place to change code, while a tag is a cryptographic hash"
+        "One of the servers cannot read the `latest` tag",
+        "The image changes by itself while it is running",
+        "They downloaded different builds under the same tag",
+        "The tag `latest` is always different on each server"
       ],
-      "answerIndex": 0,
-      "explanation": "Tags like `latest` or release labels can be overwritten to point to a different manifest, whereas a digest is a content hash of that specific manifest. The second option swaps their meanings.",
+      "answerIndex": 2,
+      "explanation": "`latest` had been moved to a new build between the two downloads. Use unique tags.",
       "level": "Intermediate"
     },
     {
@@ -20767,15 +20770,15 @@
       "relatedCardId": "docker-registries-tagging-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "During a production incident, two replicas of a service appear to run different builds after deployments used `:latest`. What strategy prevents this?",
+      "question": "Which reference is guaranteed to always give you exactly the same image?",
       "options": [
-        "Disable image tags completely so every pull picks a random build from the registry",
-        "Tag builds with immutable identifiers like Git SHA or version and deploy by version or digest",
-        "Store the JAR file on a local developer laptop and copy it manually over SSH",
-        "Push every new commit to `:latest` and restart pods without checking image versions"
+        "`shop:stable`",
+        "`shop@sha256:9f86d0...`",
+        "`shop:1.4.2`",
+        "`shop:latest`"
       ],
       "answerIndex": 1,
-      "explanation": "Using immutable tags such as commit SHAs or release versions and pinning digests makes deployments traceable and reproducible. Reusing `:latest` is what caused the version drift.",
+      "explanation": "The digest is a fingerprint of the content. Each tag could be moved to another image.",
       "level": "Intermediate"
     },
     {
@@ -20783,15 +20786,15 @@
       "relatedCardId": "docker-java-containers-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Why should the maximum JVM heap inside a container be smaller than the container's total memory limit?",
+      "question": "The container has a limit of 1 GB. What is a good setting for Java?",
       "options": [
-        "Container memory limits only apply to background threads and ignore the Java heap",
-        "Setting heap equal to the container limit disables garbage collection across the entire host",
-        "Non-heap memory like metaspace, thread stacks, and native buffers also counts toward the limit",
-        "The JVM reserves half of the container memory for storing Docker image layers on disk"
+        "`-XX:MaxRAMPercentage=75`",
+        "`-XX:MaxRAMPercentage=100`",
+        "`-Xmx1g`",
+        "`-Xmx2g`"
       ],
-      "answerIndex": 2,
-      "explanation": "Cgroup memory limits cap total memory used by the container, including heap plus JVM non-heap and native allocations. Exceeding the total limit triggers an OOM kill.",
+      "answerIndex": 0,
+      "explanation": "About a quarter stays free for everything outside the heap.",
       "level": "Intermediate"
     },
     {
@@ -20799,15 +20802,15 @@
       "relatedCardId": "docker-java-containers-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A Java service in a `1 GiB` container keeps getting OOM-killed (`exit code 137`) after `-XX:MaxRAMPercentage=90.0` was set. What is the most direct fix?",
+      "question": "You set nothing at all. How much of a container with 2 GB does Java use for the heap?",
       "options": [
-        "Remove the container memory limit completely so Java can use unlimited host RAM",
-        "Increase `MaxRAMPercentage` to `120.0` so the JVM can borrow memory outside the container",
-        "Switch from a JAR to a `.zip` file so the JVM stops allocating heap memory",
-        "Lower `MaxRAMPercentage` (for example to `65.0` or `70.0`) and verify non-heap and native usage"
+        "About 50 MB",
+        "About 2 GB",
+        "About 1.5 GB",
+        "About 500 MB"
       ],
       "answerIndex": 3,
-      "explanation": "Setting `MaxRAMPercentage` to `90.0` leaves too little headroom for metaspace, thread stacks, and off-heap memory inside a `1 GiB` cap, causing an OOM kill. Lowering the percentage gives non-heap memory room.",
+      "explanation": "The default is a quarter of the memory. Often you can give it clearly more.",
       "level": "Intermediate"
     },
     {
@@ -20815,15 +20818,15 @@
       "relatedCardId": "docker-namespaces-cgroups-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "How do Linux namespaces and cgroups complement each other in a container?",
+      "question": "Which Linux feature makes sure that a container cannot use more than 256 MB?",
       "options": [
-        "Namespaces isolate what a process sees, while cgroups limit and meter resource usage",
-        "Namespaces cap CPU and memory limits, while cgroups assign container hostnames and ports",
-        "Namespaces only apply to storage volumes, while cgroups only apply to network interfaces",
-        "Namespaces replace the Linux kernel with a hypervisor, while cgroups manage image registries"
+        "Layers",
+        "cgroups",
+        "Volumes",
+        "Namespaces"
       ],
-      "answerIndex": 0,
-      "explanation": "Namespaces scope visibility such as PIDs, mounts, and network views, while cgroups enforce resource limits and accounting like CPU and memory. The second option swaps their roles.",
+      "answerIndex": 1,
+      "explanation": "cgroups limit the use. Namespaces only limit what the container can see.",
       "level": "Advanced"
     },
     {
@@ -20831,15 +20834,15 @@
       "relatedCardId": "docker-namespaces-cgroups-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A container has a strict CPU quota and experiences `p99` latency spikes during traffic bursts even though average host CPU is low. What should you check?",
+      "question": "What is a container, technically?",
       "options": [
-        "Change the container's `pid` namespace to `net` namespace so threads run without scheduling",
-        "Check `cpu.stat` throttling metrics in cgroups and evaluate raising the CPU quota or tuning concurrency",
-        "Check whether the container's `.dockerignore` file is missing a `cpu.stat` entry",
-        "Delete `/sys/fs/cgroup` on the host so the kernel stops enforcing time slices"
+        "A normal process with a limited view and limits",
+        "A small computer with its own operating system",
+        "A compressed file that contains a whole server",
+        "A program that translates Windows into Linux"
       ],
-      "answerIndex": 1,
-      "explanation": "Strict CPU quotas can throttle bursty workloads (`nr_throttled` and `throttled_usec` in `cpu.stat`), adding wait latency even when average host CPU looks low. Deleting `/sys/fs/cgroup` is unsafe and invalid.",
+      "answerIndex": 0,
+      "explanation": "It runs directly on the kernel of the host. That is why it starts so fast.",
       "level": "Advanced"
     },
     {
@@ -20847,15 +20850,15 @@
       "relatedCardId": "docker-pid1-signals-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Why can a shell-form `ENTRYPOINT` interfere with graceful shutdown when stopping a container?",
+      "question": "Your start script ends with the line `java -jar app.jar`. What is better?",
       "options": [
-        "Shell form automatically converts the application into a rootkit on the host machine",
-        "Shell form disables all environment variables inside the container when `docker stop` is called",
-        "The shell becomes PID 1 and may not forward `SIGTERM` to your app before the stop timeout expires",
-        "Shell form prevents Docker from ever sending `SIGKILL` even after the timeout finishes"
+        "`exec java -jar app.jar`",
+        "`java -jar app.jar &`",
+        "`sh -c \"java -jar app.jar\"`",
+        "`sleep 10; java -jar app.jar`"
       ],
-      "answerIndex": 2,
-      "explanation": "In shell form, `/bin/sh` runs as PID 1 and may not forward `SIGTERM` to the child application, causing the container to wait until `SIGKILL` interrupts shutdown. Docker still sends `SIGKILL` after the timeout.",
+      "answerIndex": 0,
+      "explanation": "With `exec`, Java replaces the shell, becomes process 1 and receives the stop signal.",
       "level": "Advanced"
     },
     {
@@ -20863,15 +20866,15 @@
       "relatedCardId": "docker-pid1-signals-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "A long-running container spawns short-lived child processes that leave exited entries behind, and you want clean signal forwarding and child reaping. What helps?",
+      "question": "How long does `docker stop` wait before it kills the container, if you set nothing?",
       "options": [
-        "Use `docker kill -9` on every deployment instead of graceful `docker stop` signals",
-        "Set `ENTRYPOINT` to a `sleep infinity` command and ignore all child process exit statuses",
-        "Mount `/proc` as read-only so exited child processes cannot register in the process table",
-        "Run with `--init` or use an init process like `tini` as PID 1 to forward signals and reap zombies"
+        "60 seconds",
+        "For ever",
+        "10 seconds",
+        "1 second"
       ],
-      "answerIndex": 3,
-      "explanation": "An init wrapper such as `--init` or `tini` acts as PID 1, forwards termination signals, and reaps orphaned child processes so zombies do not accumulate. Ignoring exit statuses or killing abruptly harms reliability.",
+      "answerIndex": 2,
+      "explanation": "You can change it with `docker stop -t`. Your app should be done within this time.",
       "level": "Advanced"
     },
     {
@@ -20879,15 +20882,15 @@
       "relatedCardId": "docker-buildkit-performance-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "How does `--mount=type=secret` in BuildKit differ from passing a secret via `ARG` or `ENV`?",
+      "question": "A Dockerfile contains `ARG TOKEN` and uses it to download a library. What is the problem?",
       "options": [
-        "It exposes the secret during that step without persisting it in image layers or history",
-        "It converts build secrets into public environment variables printed in build logs",
-        "It encrypts the secret with a public key and stores it permanently inside the final image",
-        "It shares the secret automatically with every container running on every host in the cluster"
+        "`ARG` works only with numbers, not with text",
+        "The token can be read from the image later",
+        "The token expires as soon as the build ends",
+        "The download is slower than without a token"
       ],
-      "answerIndex": 0,
-      "explanation": "BuildKit secret mounts expose sensitive data only to the specific build command without recording it in image layers, whereas `ARG` or `ENV` can leak into layer history. They are not meant to be baked into final images.",
+      "answerIndex": 1,
+      "explanation": "It appears in the image's history. Use `--mount=type=secret`.",
       "level": "Advanced"
     },
     {
@@ -20895,15 +20898,15 @@
       "relatedCardId": "docker-buildkit-performance-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "In CI, Maven downloads all dependencies from scratch on every commit because `COPY . .` runs before `mvn dependency:go-offline`. How do you fix this?",
+      "question": "You copy a key into the image and delete it with `RUN rm key` in the next step. Is it gone?",
       "options": [
-        "Put `COPY . .` on line 1 and add `--no-cache` to every `docker build` command in CI",
-        "Copy `pom.xml` first, run dependency resolution with `--mount=type=cache`, and copy `src` afterward",
-        "Move `ENTRYPOINT` above `FROM` so Docker caches the final container instead of build steps",
-        "Delete the local Maven repository after every build step so layers stay small"
+        "No, it is still in the lower layer",
+        "Yes, `rm` deletes it completely",
+        "No, but nobody can ever find it",
+        "Yes, if the image is pushed later"
       ],
-      "answerIndex": 1,
-      "explanation": "Copying `pom.xml` before `src` and using a BuildKit cache mount for the Maven cache keeps dependencies cached across source edits. Passing `--no-cache` disables caching completely.",
+      "answerIndex": 0,
+      "explanation": "Every layer stays. Anyone with the image can take the key out of it.",
       "level": "Advanced"
     },
     {
@@ -20911,15 +20914,15 @@
       "relatedCardId": "docker-security-rootless-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "Why is dropping Linux capabilities with `--cap-drop=ALL` and running as a non-root user recommended?",
+      "question": "With `--read-only`, your app fails because it wants to write to `/tmp`. What is the clean solution?",
       "options": [
-        "It automatically backs up container volumes to remote cloud storage every minute",
-        "It eliminates the need to patch vulnerabilities in application dependencies or base images",
-        "It limits what an attacker can do if a container is compromised, shrinking the blast radius",
-        "It speeds up network throughput by bypassing TCP congestion control in the kernel"
+        "Use `--privileged` instead",
+        "Add `--tmpfs /tmp`",
+        "Run the container as root",
+        "Remove `--read-only` again"
       ],
-      "answerIndex": 2,
-      "explanation": "Running as a non-root user and dropping unneeded capabilities reduces privileges available if a container is breached. It does not replace patching dependencies or back up volumes.",
+      "answerIndex": 1,
+      "explanation": "Only this one folder is writable and lives in memory. Everything else stays protected.",
       "level": "Advanced"
     },
     {
@@ -20927,15 +20930,15 @@
       "relatedCardId": "docker-security-rootless-1",
       "category": "Cloud & DevOps",
       "topic": "Docker",
-      "question": "You add `--read-only` to a hardened container and the app fails when trying to write temporary scratch files to `/tmp`. What is the cleanest fix?",
+      "question": "Which option gives a container nearly full control over the host?",
       "options": [
-        "Remove `--read-only` and make the entire root filesystem world-writable (`chmod 777`)",
-        "Disable `seccomp` so the kernel ignores read-only filesystem mount flags",
-        "Switch the container to `host` network mode so `/tmp` writes go over the network",
-        "Attach a writable `tmpfs` mount at `/tmp` while keeping the rest of the container filesystem read-only"
+        "Setting an environment variable",
+        "Using a volume with a name",
+        "Connecting the Docker socket",
+        "Opening port 8080 with `-p`"
       ],
-      "answerIndex": 3,
-      "explanation": "Mounting `/tmp` as a `tmpfs` gives the app a writable scratch area in memory while keeping the rest of the container filesystem read-only. Making the root filesystem world-writable weakens security.",
+      "answerIndex": 2,
+      "explanation": "Whoever can use the socket can start any container, even one with access to all files of the host.",
       "level": "Advanced"
     },
     {
@@ -21231,15 +21234,15 @@
       "relatedCardId": "cicd-pipeline-stages-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "What distinguishes Continuous Delivery from Continuous Deployment?",
+      "question": "The slow 25-minute tests run before the unit tests of one minute. What is the problem?",
       "options": [
-        "Continuous Delivery applies only to databases, while Continuous Deployment applies only to front-end code",
-        "Continuous Delivery and Continuous Deployment both require manual server logins for every build",
-        "Continuous Delivery keeps builds ready to release, while Continuous Deployment pushes passing builds to production automatically",
-        "Continuous Delivery skips automated tests, while Continuous Deployment runs tests only after production release"
+        "The unit tests cannot run after other tests",
+        "The package is built twice in the pipeline",
+        "The slow tests find fewer mistakes this way",
+        "Simple mistakes are reported much too late"
       ],
-      "answerIndex": 2,
-      "explanation": "Continuous Delivery ensures changes are verified and ready to ship anytime (often with a manual production gate), whereas Continuous Deployment automates the production release itself after checks pass. Neither skips automated testing.",
+      "answerIndex": 3,
+      "explanation": "Put quick checks first. Then a simple mistake is known after a minute.",
       "level": "Beginner"
     },
     {
@@ -21247,15 +21250,15 @@
       "relatedCardId": "cicd-pipeline-stages-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "A team's CI pipeline takes 35 minutes because a 25-minute end-to-end suite runs before basic unit tests. How can you improve feedback speed?",
+      "question": "What describes continuous deployment?",
       "options": [
-        "Remove all automated tests from CI and let production monitoring catch every error",
-        "Merge every pull request directly into production before compiling the code",
-        "Combine all tests into a single step that runs only once a week at midnight",
-        "Run fast unit tests and build checks first so broken commits fail in minutes before slow suites run"
+        "Each change waits for the manager's approval",
+        "Each tested change goes live automatically",
+        "Changes are only built but not tested",
+        "All the changes go live together once a month"
       ],
-      "answerIndex": 3,
-      "explanation": "Placing quick checks ahead of slow integration or end-to-end suites gives developers fast feedback on obvious failures. Skipping tests or delaying them to once a week slows down bug discovery.",
+      "answerIndex": 1,
+      "explanation": "If a person still has to press a button, it is continuous delivery.",
       "level": "Beginner"
     },
     {
@@ -21263,15 +21266,15 @@
       "relatedCardId": "cicd-deployment-strategies-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "Which deployment approach sends a small fraction of live traffic to a new version first while monitoring health metrics?",
+      "question": "You change the payment process and want a mistake to hit as few customers as possible. What do you choose?",
       "options": [
-        "Canary deployment, which limits blast radius before shifting remaining traffic",
-        "Shadow deployment, which discards all responses from the existing production version",
-        "Feature flag, which requires rebuilding and redeploying the image to toggle behavior",
-        "Blue/green deployment, which never switches traffic between environments"
+        "Blue/green with all users at once",
+        "No release until there are no bugs",
+        "A release for all users at midnight",
+        "A canary release with a few percent"
       ],
-      "answerIndex": 0,
-      "explanation": "A canary deployment routes a small percentage of live traffic to the new release first so issues affect fewer users while metrics are checked. Feature flags toggle behavior without redeploying.",
+      "answerIndex": 3,
+      "explanation": "You see problems with real users while only a small group is affected.",
       "level": "Intermediate"
     },
     {
@@ -21279,15 +21282,15 @@
       "relatedCardId": "cicd-deployment-strategies-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "Your team launches a new recommendation algorithm behind a feature flag and sees elevated latency right after turning it on. What is the fastest mitigation?",
+      "question": "A new feature behind a flag makes the site slow. What is the quickest solution?",
       "options": [
-        "Disable all health checks across every load balancer in all regions",
-        "Turn off the feature flag to stop execution of the new path without waiting for a full rollback",
-        "Delete the production database and restore from a backup taken last month",
-        "Rename the production cluster so incoming traffic stops reaching the servers"
+        "Build a new version and release it",
+        "Restore the database from yesterday",
+        "Switch the flag off",
+        "Double the number of servers"
       ],
-      "answerIndex": 1,
-      "explanation": "Disabling the feature flag switches traffic off the problematic code path immediately without a full deployment cycle. Deleting databases or disabling health checks would cause severe outages.",
+      "answerIndex": 2,
+      "explanation": "It works immediately and without a release. Then you can look for the cause in peace.",
       "level": "Intermediate"
     },
     {
@@ -21295,15 +21298,15 @@
       "relatedCardId": "cicd-iac-terraform-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "What is the role of Terraform's state file and state locking in a team environment?",
+      "question": "`terraform plan` says that your production database \"must be replaced\". What do you do?",
       "options": [
-        "State replaces cloud IAM permissions, and locking encrypts network packets between VPCs",
-        "State stores application source code, and locking prevents developers from opening pull requests",
-        "State maps declared resources to real cloud objects, and locking prevents simultaneous writes from corrupting it",
-        "State runs unit tests automatically, and locking deletes unused container images"
+        "Run `apply`, since Terraform knows best",
+        "Delete the state file and start again",
+        "Stop, and find out which change causes this",
+        "Run the plan again until it is gone"
       ],
       "answerIndex": 2,
-      "explanation": "The state file tracks real cloud resources managed by Terraform, and state locking coordinates concurrent runs so two applies do not collide on state updates. It does not store app code or manage IAM permissions.",
+      "explanation": "Replaced means deleted and created again. You could lose all data.",
       "level": "Intermediate"
     },
     {
@@ -21311,15 +21314,15 @@
       "relatedCardId": "cicd-iac-terraform-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "An engineer changes a security group rule directly in the cloud console during an emergency. When Terraform runs later, what is this discrepancy called?",
+      "question": "Two colleagues run `terraform apply` at the same moment. What protects the state?",
       "options": [
-        "A canary rollback, visible as a sudden drop in container image layer count",
-        "A feature flag toggle, visible as a runtime change inside application memory",
-        "A zombie process, visible as an uncollected child process in the PID table",
-        "Configuration drift, visible in `terraform plan` as a difference between actual and declared state"
+        "A copy of the state on each laptop",
+        "The order in which they started",
+        "A second file with the same content",
+        "A lock on the shared state"
       ],
       "answerIndex": 3,
-      "explanation": "Out-of-band changes made directly in the cloud console outside IaC cause configuration drift, which `terraform plan` detects. The other terms belong to feature flags, rollouts, and Linux processes.",
+      "explanation": "The second one has to wait until the first is finished.",
       "level": "Intermediate"
     },
     {
@@ -21327,15 +21330,15 @@
       "relatedCardId": "cicd-rollback-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "Why is an expand-and-contract pattern useful for database schema migrations during zero-downtime releases?",
+      "question": "You want to rename a column while old and new versions run side by side. What is the first step?",
       "options": [
-        "It adds new schema elements first and retires old ones later so old and new code stay compatible",
-        "It removes the need to test schema changes against production-like data",
-        "It compresses database rows into a single text file so migrations never lock tables",
-        "It automatically rolls back every SQL query executed by users over the past 24 hours"
+        "Stop all servers until everything is done",
+        "Delete the old column and add the new one",
+        "Rename the column directly in the database",
+        "Add the new column and keep the old one"
       ],
-      "answerIndex": 0,
-      "explanation": "Expand-and-contract stages additions and removals across releases so both old and new application versions can operate safely during transitions. It does not compress rows or automatically undo user data writes.",
+      "answerIndex": 3,
+      "explanation": "The old version still uses the old column. It can be removed only when nobody needs it.",
       "level": "Intermediate"
     },
     {
@@ -21343,15 +21346,15 @@
       "relatedCardId": "cicd-rollback-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "You want to rename `users.phone` to `users.phone_number` while running rolling updates with old and new app versions live together. What should you do first?",
+      "question": "When may you delete the old column?",
       "options": [
-        "Lock the entire `users` table for an hour until every client disconnects",
-        "Add `phone_number` first (expand) while keeping `phone` active so existing code does not break",
-        "Drop `users.phone` immediately before deploying any code that knows about `phone_number`",
-        "Delete old user rows that have a `phone` value so only new rows remain"
+        "Before the data has been copied to the new one",
+        "In a later release, when nothing uses it any more",
+        "In the same release that adds the new column",
+        "Immediately after the first test on your laptop"
       ],
       "answerIndex": 1,
-      "explanation": "Adding `phone_number` first keeps existing queries on `phone` working while you migrate writes, backfill data, and later contract the old column. Dropping `phone` first would break running code.",
+      "explanation": "As long as you may have to go back, the old version needs it.",
       "level": "Intermediate"
     },
     {
@@ -21359,15 +21362,15 @@
       "relatedCardId": "cicd-gitops-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "How does a GitOps pull model work with controllers like ArgoCD or Flux?",
+      "question": "Someone changes the number of copies by hand in the cluster. Argo CD has `selfHeal` turned on. What happens?",
       "options": [
-        "Developers edit live cluster YAML directly and Git copies changes backward automatically",
-        "The controller deletes Git history after each deployment to save repository storage",
-        "An in-cluster controller watches Git and reconciles live cluster state to match the declared configuration",
-        "The Git server pushes SSH commands directly into every container without a cluster agent"
+        "Argo CD stops working until it is repaired",
+        "Argo CD writes the new value into Git",
+        "Nothing, because Git was not changed",
+        "Argo CD sets it back to the value in Git"
       ],
-      "answerIndex": 2,
-      "explanation": "In GitOps, an in-cluster controller pulls desired state from Git and reconciles live resources to match it, rather than external CI pushing credentials into the cluster. Git remains the source of truth.",
+      "answerIndex": 3,
+      "explanation": "Git is the truth. If you want another number, change it there.",
       "level": "Advanced"
     },
     {
@@ -21375,15 +21378,15 @@
       "relatedCardId": "cicd-gitops-1",
       "category": "Cloud & DevOps",
       "topic": "CI/CD",
-      "question": "Your team uses GitOps and needs to manage database passwords and API tokens for production services. Which approach is safest?",
+      "question": "What is a security advantage of GitOps?",
       "options": [
-        "Disable authentication on secret stores so controllers can read them without credentials",
-        "Embed production API keys as plain strings inside public container tags",
-        "Commit raw `.env` files with production passwords into a public or shared Git branch",
-        "Keep plaintext secrets out of Git and use encrypted secrets or an external secret store synced at runtime"
+        "The CI server needs no access to the cluster",
+        "The cluster no longer needs any permissions",
+        "Nobody can see the changes that were made",
+        "Passwords can be stored in Git in plain text"
       ],
-      "answerIndex": 3,
-      "explanation": "Plaintext secrets in Git risk accidental exposure; using encrypted secret manifests or external secret stores injected at runtime keeps secrets protected. Disabling authentication or committing raw `.env` files is unsafe.",
+      "answerIndex": 0,
+      "explanation": "The cluster fetches changes by itself. A stolen CI key does not open production directly.",
       "level": "Advanced"
     },
     {
